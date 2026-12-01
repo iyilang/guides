@@ -1,0 +1,11 @@
+{
+  "name": "iyi-guides-mock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.mjs"
+  },
+  "dependencies": {
+    "marked": "14.1.4"
+  }
+}

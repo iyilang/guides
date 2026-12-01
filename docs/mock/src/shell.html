@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>The iyi guides</title>
+<!--
+  ART DIRECTION: the guides are a bound book with ebru endpapers.
+
+  iyi is Turkish for "good", and ebru is the Turkish craft of floating ink on
+  sized water and lifting it onto paper: the marbled sheets that lined the
+  covers of Ottoman books. These guides are the language's handbook, so they
+  are set as a book. The title spread opens on a marbled endpaper; each of the
+  six parts is "bound" in a different traditional pattern (battal, taraklı,
+  gelgit, bülbül yuvası, şal, hatip), shown beside the part in the contents
+  and as the part's marbled edge above every chapter. The patterns are not
+  photographs or drawings: each is one run of Jaffer and Lu's mathematical
+  marbling model (ink drops pushing ink outward, tines pulled through it),
+  computed once with a fixed seed and inlined as WebP.
+
+  The palette is the marbler's tray: çivit indigo for links and keywords,
+  ochre, madder and celadon for what a reader must notice, on a cool sized-paper
+  ground. Dark is not an inversion: it is indigo-dyed paper with saffron ink.
+  Type: Literata, a book face drawn for long reading on screens, with its
+  optical sizes doing the display work; Atkinson Hyperlegible Mono for code,
+  because it keeps 0/O, 1/l/I and the Turkish dotted and dotless i (i/ı/İ)
+  apart. Both are SIL Open Font License 1.1, which permits embedding.
+  Margin notes, leader-dotted contents and roman part numbers come from the
+  book, not from a web template.
+-->
+<style>
+/*FONTS*/
+/*STYLE*/
+</style>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("iyi-guides-theme"); } catch (e) {}
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+})();
+</script>
+</head>
+<body data-view="landing">
+<button type="button" class="skip">Skip to the text</button>
+<header class="bar">
+  <button type="button" class="icon-btn menu" aria-controls="sidebar" aria-expanded="false" aria-label="Open the contents">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+  </button>
+  <a class="mark" href="#/" aria-label="The iyi guides, contents"><b>iyi</b> <i>guides</i></a>
+  <span class="edition">for iyi 0.22.0</span>
+  <form class="search" role="search" autocomplete="off">
+    <label class="vh" for="q">Search the guides</label>
+    <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6 17 17"/></svg>
+    <input id="q" name="q" type="text" inputmode="search" placeholder="Search the guides" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" spellcheck="false">
+    <kbd class="slash" aria-hidden="true">/</kbd>
+    <button type="submit" class="vh" tabindex="-1">Go to the first result</button>
+    <div id="results" class="results" role="listbox" aria-label="Search results" hidden></div>
+  </form>
+  <button type="button" class="icon-btn theme" aria-label="Colour scheme: follows your system. Switch to light">
+    <svg class="i-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13a6.5 6.5 0 0 0 0-13z" class="fill"/></svg>
+    <svg class="i-light" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2 16 16M4 16l1.8-1.8M14.2 5.8 16 4"/></svg>
+    <svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z"/></svg>
+  </button>
+</header>
+<div class="frame">
+  <nav id="sidebar" class="sidebar" aria-label="Chapters"></nav>
+  <div class="scrim" hidden></div>
+  <main id="main" tabindex="-1"></main>
+  <aside class="outline" aria-label="On this page"></aside>
+</div>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <p id="copy-title" class="copy-title">This page cannot reach your clipboard. The text is selected below: copy it with your keyboard.</p>
+  <textarea readonly rows="10" spellcheck="false" aria-labelledby="copy-title"></textarea>
+  <button type="button" class="plain-btn close-dialog">Close</button>
+</dialog>
+<!--TEMPLATES-->
+<script>
+/*DATA*/
+const ENDPAPER = "{{ENDPAPER}}";
+const SWATCH = {{SWATCHES}};
+/*APP*/
+</script>
+</body>
+</html>

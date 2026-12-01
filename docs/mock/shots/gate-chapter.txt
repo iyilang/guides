@@ -1,0 +1,17 @@
+=== DESIGN GATE EVALUATION ===
+URL: http://127.0.0.1:8732/guides-mock.html#/guides/first-program
+Measured at: 2026-12-01T23:51:52.587Z
+
+FAILED: Template tells detected (1):
+  - [imagery-starves-after-hero] Imagery starves after the hero section:
+      Hero has 80127px photo area, but only 0 photo(s) totaling 0% of page area below the 900px viewport fold (scrollHeight: 6427px)
+
+Nearest registered sites (registry: 16 sites, threshold: 0.59):
+  [ok] iocore-demo (https://iocore-demo-tbc.web.app/): 0.413 (skel: 0.250, shape: 0.500, pal: 0.938, type: 0.000, img: 0.000)
+  [ok] relic (https://relik.link/): 0.365 (skel: 0.250, shape: 0.500, pal: 0.448, type: 0.000, img: 0.500)
+  [ok] endmetaltheft-demo (https://endmetaltheft-demo-tbc.web.app/): 0.356 (skel: 0.100, shape: 0.500, pal: 0.880, type: 0.000, img: 0.000)
+  [ok] baseplot (https://baseplot.app/): 0.328 (skel: 0.250, shape: 0.350, pal: 0.738, type: 0.000, img: 0.000)
+  [ok] omni (https://omni.phoneware.cloud/signin): 0.282 (skel: 0.250, shape: 0.125, pal: 0.598, type: 0.000, img: 0.500)
+
+
+OVERALL VERDICT: REJECTED

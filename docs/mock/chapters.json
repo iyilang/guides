@@ -1,0 +1,162 @@
+[
+  {
+    "slug": "introduction",
+    "title": "Introduction",
+    "part": "getting-started",
+    "status": "partial",
+    "words": 545,
+    "proseWords": 538,
+    "checks": 2,
+    "headings": 4
+  },
+  {
+    "slug": "installing",
+    "title": "Installing",
+    "part": "getting-started",
+    "status": "partial",
+    "words": 581,
+    "proseWords": 469,
+    "checks": 3,
+    "headings": 5
+  },
+  {
+    "slug": "first-program",
+    "title": "Your first program",
+    "part": "getting-started",
+    "status": "verified",
+    "words": 1022,
+    "proseWords": 704,
+    "checks": 1,
+    "headings": 6
+  },
+  {
+    "slug": "tooling",
+    "title": "Tooling at a glance",
+    "part": "getting-started",
+    "status": "partial",
+    "words": 550,
+    "proseWords": 378,
+    "checks": 2,
+    "headings": 4
+  },
+  {
+    "slug": "values-and-types",
+    "title": "Values and types",
+    "part": "language-basics",
+    "status": "verified",
+    "words": 307,
+    "proseWords": 191,
+    "checks": 0,
+    "headings": 4
+  },
+  {
+    "slug": "modules-and-imports",
+    "title": "Modules and imports",
+    "part": "language-basics",
+    "status": "verified",
+    "words": 893,
+    "proseWords": 582,
+    "checks": 1,
+    "headings": 5
+  },
+  {
+    "slug": "traits-and-impls",
+    "title": "Traits and impls",
+    "part": "language-basics",
+    "status": "verified",
+    "words": 420,
+    "proseWords": 242,
+    "checks": 1,
+    "headings": 3
+  },
+  {
+    "slug": "errors-are-values",
+    "title": "Errors are values",
+    "part": "language-basics",
+    "status": "verified",
+    "words": 385,
+    "proseWords": 269,
+    "checks": 0,
+    "headings": 3
+  },
+  {
+    "slug": "tasks-and-groups",
+    "title": "Tasks and groups",
+    "part": "concurrency",
+    "status": "verified",
+    "words": 813,
+    "proseWords": 605,
+    "checks": 2,
+    "headings": 5
+  },
+  {
+    "slug": "channels",
+    "title": "Channels",
+    "part": "concurrency",
+    "status": "verified",
+    "words": 316,
+    "proseWords": 204,
+    "checks": 0,
+    "headings": 4
+  },
+  {
+    "slug": "dependencies",
+    "title": "Dependencies with iyi get",
+    "part": "packages",
+    "status": "partial",
+    "words": 488,
+    "proseWords": 392,
+    "checks": 4,
+    "headings": 4
+  },
+  {
+    "slug": "using-a-database",
+    "title": "Using a database",
+    "part": "packages",
+    "status": "verified",
+    "words": 319,
+    "proseWords": 198,
+    "checks": 0,
+    "headings": 2
+  },
+  {
+    "slug": "writing-tests",
+    "title": "Writing tests",
+    "part": "testing",
+    "status": "verified",
+    "words": 669,
+    "proseWords": 420,
+    "checks": 0,
+    "headings": 6
+  },
+  {
+    "slug": "testing-concurrent-code",
+    "title": "Testing concurrent code",
+    "part": "testing",
+    "status": "verified",
+    "words": 309,
+    "proseWords": 194,
+    "checks": 2,
+    "headings": 2
+  },
+  {
+    "slug": "coming-from-crystal",
+    "title": "Coming from Crystal",
+    "part": "crystal-and-targets",
+    "status": "partial",
+    "words": 434,
+    "proseWords": 409,
+    "checks": 3,
+    "headings": 4
+  },
+  {
+    "slug": "targets-and-linking",
+    "title": "Targets and linking",
+    "part": "crystal-and-targets",
+    "status": "partial",
+    "words": 334,
+    "proseWords": 308,
+    "checks": 5,
+    "headings": 4
+  }
+]

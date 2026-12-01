@@ -1,0 +1,48 @@
+{
+  "url": "http://127.0.0.1:8732/guides-mock.html#/",
+  "measuredAt": "2026-12-01T23:51:52.163Z",
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "tells": [],
+  "fingerprint": {
+    "typography": {
+      "h1Family": "Literata Guides",
+      "h1Class": "unknown",
+      "h2Family": "Literata Guides",
+      "h2Class": "unknown",
+      "bodyFamily": "Literata Guides",
+      "bodyClass": "unknown"
+    },
+    "palette": {
+      "groundLightness": 0.95,
+      "groundWarmth": 0.02,
+      "ink": "rgb(27, 32, 48)",
+      "inkLightness": 0.13,
+      "accentHues": [
+        225
+      ],
+      "darkBandCount": 0
+    },
+    "shape": {
+      "medianRadius": 3,
+      "pillCount": 0,
+      "shadowUsage": 0
+    },
+    "skeleton": {
+      "sections": [
+        "hero",
+        "cta-band",
+        "gallery"
+      ],
+      "eyebrowRatio": 0,
+      "twoToneHeadline": false,
+      "heroAlignment": "left"
+    },
+    "imagery": {
+      "photoAreaShare": 0.137,
+      "photoCount": 7
+    }
+  }
+}

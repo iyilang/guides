@@ -1,0 +1,50 @@
+{
+  "url": "http://127.0.0.1:8732/guides-mock.html#/guides/first-program",
+  "measuredAt": "2026-12-01T23:51:52.587Z",
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "tells": [
+    {
+      "id": "imagery-starves-after-hero",
+      "label": "Imagery starves after the hero section",
+      "evidence": "Hero has 80127px photo area, but only 0 photo(s) totaling 0% of page area below the 900px viewport fold (scrollHeight: 6427px)"
+    }
+  ],
+  "fingerprint": {
+    "typography": {
+      "h1Family": "Literata Guides",
+      "h1Class": "unknown",
+      "h2Family": "Literata Guides",
+      "h2Class": "unknown",
+      "bodyFamily": "Literata Guides",
+      "bodyClass": "unknown"
+    },
+    "palette": {
+      "groundLightness": 0.95,
+      "groundWarmth": 0.02,
+      "ink": "rgb(27, 32, 48)",
+      "inkLightness": 0.13,
+      "accentHues": [
+        225
+      ],
+      "darkBandCount": 0
+    },
+    "shape": {
+      "medianRadius": 3,
+      "pillCount": 0,
+      "shadowUsage": 0
+    },
+    "skeleton": {
+      "sections": [],
+      "eyebrowRatio": 0,
+      "twoToneHeadline": false,
+      "heroAlignment": "center"
+    },
+    "imagery": {
+      "photoAreaShare": 0.009,
+      "photoCount": 1
+    }
+  }
+}
