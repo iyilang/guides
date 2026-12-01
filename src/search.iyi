@@ -1,0 +1,115 @@
+module src/search
+
+import src/text::{fold}
+
+# One chapter as search.json stores it: its title, summary, headings and text.
+pub class SearchEntry
+  getter slug : String
+  getter title : String
+  getter part : String
+  getter summary : String
+  getter headings : Array(String)
+  getter heading_ids : Array(String)
+  getter text : String
+  getter order : Int32
+
+  def initialize(@slug : String, @title : String, @part : String, @summary : String, @headings : Array(String), @heading_ids : Array(String), @text : String, @order : Int32)
+  end
+end
+
+pub class Hit
+  getter slug : String
+  getter title : String
+  getter heading : String
+  getter url : String
+  getter snippet : String
+  getter score : Int32
+
+  def initialize(@slug : String, @title : String, @heading : String, @url : String, @snippet : String, @score : Int32)
+  end
+end
+
+# One searchable item, the way the mock indexes a guide: a chapter (its title
+# and summary), a heading, or the chapter's text. Its hay is folded, and it
+# matches only when every query word appears in it.
+class Item
+  getter kind : String
+  getter slug : String
+  getter title : String
+  getter heading : String
+  getter url : String
+  getter hay : String
+  getter weight : Int32
+  getter summary : String
+
+  def initialize(@kind : String, @slug : String, @title : String, @heading : String, @url : String, @hay : String, @weight : Int32, @summary : String)
+  end
+end
+
+# The query's words, folded, in order. Empty words are dropped.
+pub def tokens(query : String) : Array(String)
+  fold(query).split(' ').reject { |word| word.empty? }
+end
+
+def items_for(entries : Array(SearchEntry)) : Array(Item)
+  items = [] of Item
+  entries.each do |entry|
+    items << Item.new("chapter", entry.slug, entry.title, "", "/#{entry.slug}", fold(entry.title + " " + entry.summary), 3, entry.summary)
+    entry.headings.each_with_index do |heading, i|
+      items << Item.new("heading", entry.slug, entry.title, heading, "/#{entry.slug}##{entry.heading_ids[i]}", fold(heading), 2, entry.summary)
+    end
+    items << Item.new("text", entry.slug, entry.title, "", "/#{entry.slug}", fold(entry.text), 1, entry.summary)
+  end
+  items
+end
+
+# Ranks items for a query the way the mock's search does (app.js:351-366):
+# every word must appear in the item's hay; the score is the weight times ten,
+# plus 5 when the title starts with the first word, plus 8 when every word is
+# in the title. Scores sort high to low, stable in book order. A chapter
+# already matched by name or heading gets no text hit, and each chapter gets
+# at most one. The browser's search (assets/search.js) follows these rules
+# exactly; ci/search-parity.mjs holds the two to identical answers.
+pub def rank(entries : Array(SearchEntry), query : String, limit : Int32) : Array(Hit)
+  words = tokens(query)
+  hits = [] of Hit
+  return hits if words.empty?
+  scored = [] of Tuple(Item, Int32)
+  items_for(entries).each do |item|
+    matched = true
+    words.each do |word|
+      matched = false unless item.hay.includes?(word)
+    end
+    next unless matched
+    score = item.weight * 10
+    score += 5 if fold(item.title).starts_with?(words[0])
+    score += 8 if words.all? { |word| fold(item.title).includes?(word) }
+    scored << {item, score}
+  end
+
+  # Stable insertion sort, score descending.
+  sorted = [] of Tuple(Item, Int32)
+  scored.each do |pair|
+    at = sorted.size
+    while at > 0 && sorted[at - 1][1] < pair[1]
+      at -= 1
+    end
+    sorted.insert(at, pair)
+  end
+
+  named = {} of String => Bool
+  sorted.each do |pair|
+    named[pair[0].slug] = true unless pair[0].kind == "text"
+  end
+  texted = {} of String => Bool
+  sorted.each do |pair|
+    item = pair[0]
+    if item.kind == "text"
+      next if named[item.slug]? || texted[item.slug]?
+      texted[item.slug] = true
+    end
+    hits << Hit.new(item.slug, item.title, item.heading, item.url, item.summary, pair[1])
+    break if hits.size >= limit
+  end
+  hits
+end

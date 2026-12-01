@@ -1,0 +1,242 @@
+module src/serve
+
+import std/dir::{Dir}
+import std/file::{File}
+import std/http::{HTTP, Request, Response, Server}
+import std/json::{JSON}
+import std/socket::{IyiSocket}
+import std/text
+import std/uri::{URI}
+
+import src/negotiation::{markdown_accepted?}
+import src/render::{COMPILER}
+import src/search::{SearchEntry, rank}
+import src/text::{esc, json_string}
+
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+# One served file, with the placeholders already replaced.
+pub class Stored
+  getter body : String
+  getter content_type : String
+
+  def initialize(@body : String, @content_type : String)
+  end
+end
+
+# The whole site in memory, keyed by its path ("/installing.html").
+pub class Site
+  getter files : Hash(String, Stored)
+  getter entries : Array(SearchEntry)
+  getter base : String
+  getter robots : String
+  getter try_url : String
+  getter front : String?
+
+  def initialize(@files : Hash(String, Stored), @entries : Array(SearchEntry), @base : String, @robots : String, @try_url : String, @front : String?)
+  end
+end
+
+def content_type_for(path : String) : String
+  return "text/html; charset=utf-8" if path.ends_with?(".html")
+  return "text/markdown; charset=utf-8" if path.ends_with?(".md")
+  return "text/css; charset=utf-8" if path.ends_with?(".css")
+  return "text/javascript; charset=utf-8" if path.ends_with?(".js")
+  return "application/json; charset=utf-8" if path.ends_with?(".json")
+  return "application/xml; charset=utf-8" if path.ends_with?(".xml")
+  return "text/plain; charset=utf-8" if path.ends_with?(".txt")
+  return "image/svg+xml" if path.ends_with?(".svg")
+  return "font/woff2" if path.ends_with?(".woff2")
+  "application/octet-stream"
+end
+
+# Loads a built tree. Every text file has the placeholders replaced once, from
+# the environment, so each absolute URL is correct for the hostname serving it.
+pub def load_site(target : String, base : String, robots : String, try_url : String, front : String?) : Site
+  files = {} of String => Stored
+  Dir.glob("#{target}/**/*").each do |file|
+    next if File.symlink?(file) || Dir.exists?(file)
+    name = file[target.size, file.size - target.size]
+    type = content_type_for(name)
+    body = File.read(file)
+    if type.starts_with?("text/") || type.includes?("json") || type.includes?("xml")
+      body = body.gsub("__BASE__", base).gsub("__ROBOTS__", robots).gsub("__TRY__", try_url)
+    end
+    files[name] = Stored.new(body, type)
+  end
+  raise "#{target} holds no search.json" unless files["/search.json"]?
+  entries = parse_entries(files["/search.json"].body)
+  Site.new(files, entries, base, robots, try_url, front)
+end
+
+# Reads search.json back into the entries the ranking uses.
+pub def parse_entries(json : String) : Array(SearchEntry)
+  entries = [] of SearchEntry
+  JSON.parse(json).as_a.each_with_index do |item, order|
+    heads = [] of String
+    ids = [] of String
+    item["h"].as_a.each do |h|
+      heads << h["t"].as_s
+      url = h["u"].as_s
+      hash = url.index("#")
+      ids << (hash ? url[hash + 1, url.size - hash - 1] : "")
+    end
+    entries << SearchEntry.new(item["u"].as_s[1, item["u"].as_s.size - 1], item["t"].as_s, item["g"].as_s, item["s"].as_s, heads, ids, item["x"].as_s, order)
+  end
+  entries
+end
+
+def security_headers(site : Site) : Hash(String, String)
+  robots = site.robots.starts_with?("noindex") ? "noindex, nofollow" : "index, follow"
+  {
+    "X-Robots-Tag"               => robots,
+    "Content-Security-Policy"    => CSP,
+    "Referrer-Policy"            => "strict-origin-when-cross-origin",
+    "X-Content-Type-Options"     => "nosniff",
+    "Permissions-Policy"         => "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy" => "same-origin",
+  }
+end
+
+def problem(status : Int32, code : String, title : String, detail : String) : Response
+  body = "{\"type\":#{json_string("/problems/#{code}")},\"title\":#{json_string(title)},\"status\":#{status},\"detail\":#{json_string(detail)}}"
+  Response.new(status, body, {"Content-Type" => "application/problem+json", "Cache-Control" => "no-store"})
+end
+
+# A response with the page's content type, the security headers and the
+# cache policy the path carries (G7: pages five minutes, assets forever).
+def served(site : Site, stored : Stored, status : Int32, path : String, extra : Hash(String, String)) : Response
+  headers = security_headers(site)
+  headers["Content-Type"] = stored.content_type
+  if path.starts_with?("/assets/")
+    headers["Cache-Control"] = "public, max-age=31536000, immutable"
+  elsif path.ends_with?(".json") || path.ends_with?(".txt") || path.ends_with?(".xml")
+    headers["Cache-Control"] = "public, max-age=300"
+  else
+    headers["Cache-Control"] = "public, max-age=300, s-maxage=600"
+  end
+  extra.each { |k, v| headers[k] = v }
+  Response.new(status, stored.body, headers)
+end
+
+# The negotiated answer for an HTML route: Markdown when the client named it,
+# HTML otherwise, with Vary and the alternate link the contract names.
+def negotiated(site : Site, slug_path : String, status : Int32, accept : String) : Response?
+  html = site.files[slug_path + ".html"]? || (slug_path == "/" ? site.files["/index.html"]? : nil)
+  markdown_path = slug_path == "/" ? "/index.md" : slug_path + ".md"
+  return nil unless html
+  twin = site.files[markdown_path]?
+  return nil unless twin
+  if markdown_accepted?(accept)
+    return served(site, twin, status, markdown_path, {"Vary" => "Accept", "Content-Location" => markdown_path})
+  end
+  served(site, html, status, slug_path == "/" ? "/index.html" : slug_path + ".html", {"Vary" => "Accept", "Link" => "<#{markdown_path}>; rel=\"alternate\"; type=\"text/markdown\""})
+end
+
+def decode_query(query : String?, key : String) : String?
+  return nil unless query
+  query.split('&').each do |pair|
+    eq = pair.index("=")
+    name = eq ? pair[0, eq] : pair
+    next unless name == key
+    value = eq ? pair[eq + 1, pair.size - eq - 1] : ""
+    return URI.decode_www_form?(value)
+  end
+  nil
+end
+
+# GET /search?q= answers the same ranking as the browser's search, in the
+# representation the client asked for.
+def search_response(site : Site, request : Request) : Response
+  query = decode_query(request.query, "q") || ""
+  if query.strip.empty?
+    return problem(400, "invalid-request", "Invalid request", "search needs a q parameter")
+  end
+  hits = rank(site.entries, query, 8)
+  accept = request.headers["Accept"]? || ""
+  if accept.includes?("application/json")
+    items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }
+    return Response.new(200, "{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", {"Content-Type" => "application/json; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+  end
+  if markdown_accepted?(accept)
+    lines = hits.map { |h| "- [#{h.title}](#{site.base}#{h.url}): #{h.snippet}" }
+    body = "# Search results for #{query}\n\n" + (lines.empty? ? "No guide matches every word.\n" : lines.join("\n") + "\n")
+    return Response.new(200, body, {"Content-Type" => "text/markdown; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+  end
+  items = hits.map { |h| "<li><a href=\"#{esc(h.url)}\">#{esc(h.title)}</a>#{h.heading.empty? ? "" : " in " + esc(h.heading)}<p>#{esc(h.snippet)}</p></li>\n" }
+  page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n<main id=\"main\"><h1>Search</h1>\n<form role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label><input id=\"q\" name=\"q\" type=\"search\" value=\"#{esc(query)}\"><button type=\"submit\">Search</button></form>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n</body>\n</html>\n"
+  Response.new(200, page, {"Content-Type" => "text/html; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+end
+
+# Forwards /api/** and /mcp to the front, for local development only. The
+# production site has Hosting do this rewrite, so this never runs there.
+def proxy(site : Site, request : Request) : Response
+  front = site.front
+  return problem(404, "not-found", "Not found", "no route #{request.path}") unless front
+  query = request.query
+  url = front + request.path + (query ? "?" + query : "")
+  headers = {} of String => String
+  ["Content-Type", "Accept", "Mcp-Method", "Mcp-Name"].each do |name|
+    value = request.headers[name]?
+    headers[name] = value if value
+  end
+  answer = HTTP.request(request.method, url, body: request.body, headers: headers)
+  if answer.is_a?(Response)
+    return Response.new(answer.status, answer.body, {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"})
+  end
+  problem(502, "runner-failed", "Front unavailable", "the local front did not answer")
+end
+
+# Answers one request. Unknown routes get the 404 page, in the representation
+# the client accepts.
+pub def handle(site : Site, request : Request) : Response
+  path = request.path
+  path = path[0, path.size - 1] if path.size > 1 && path.ends_with?("/")
+  accept = request.headers["Accept"]? || ""
+
+  if path.starts_with?("/api/") || path == "/mcp" || path == "/api"
+    return proxy(site, request)
+  end
+  unless request.method == "GET" || request.method == "HEAD"
+    return Response.new(405, "", {"Allow" => "GET, HEAD", "Cache-Control" => "no-store"})
+  end
+  return Response.new(200, "ok\n", {"Content-Type" => "text/plain; charset=utf-8", "Cache-Control" => "no-store"}) if path == "/health"
+  if path == "/robots.txt"
+    robots = "User-agent: *\nAllow: /\n"
+    robots = robots + "Sitemap: #{site.base}/sitemap.xml\n" if site.robots.starts_with?("index")
+    return served(site, Stored.new(robots, "text/plain; charset=utf-8"), 200, "/robots.txt", {} of String => String)
+  end
+  return search_response(site, request) if path == "/search"
+
+  if path == "/"
+    answer = negotiated(site, "/", 200, accept)
+    return answer if answer
+  end
+  if !path.ends_with?(".md") && !path.includes?(".") && path != "/"
+    answer = negotiated(site, path, 200, accept)
+    return answer if answer
+  end
+  if stored = site.files[path]?
+    return served(site, stored, 200, path, {} of String => String)
+  end
+  if path == "/" || path == "/index.html" || path == "/index.md"
+    return served(site, site.files["/index.md"], 200, "/index.md", {} of String => String) if site.files["/index.md"]? && markdown_accepted?(accept)
+  end
+  not_found = markdown_accepted?(accept) ? site.files["/404.md"]? : site.files["/404.html"]?
+  if not_found
+    return served(site, not_found, 404, path, {"Vary" => "Accept"})
+  end
+  problem(404, "not-found", "Not found", "no page at #{path}")
+end
+
+# Serves a built tree on port. Environment: PUBLIC_BASE_URL (the absolute URL
+# of this site), ROBOTS (index or noindex; noindex is the default), TRY_URL
+# (the try site, for links), FRONT_URL (development proxy for /api and /mcp).
+pub def serve(target : String, port : Int32) : Nil
+  base = ENV.fetch("PUBLIC_BASE_URL", "http://127.0.0.1:#{port}")
+  robots = ENV.fetch("ROBOTS", "noindex") == "index" ? "index, follow" : "noindex, nofollow"
+  front = ENV.fetch("FRONT_URL", "")
+  site = load_site(target, base, robots, ENV.fetch("TRY_URL", ""), front.empty? ? nil : front)
+  listener = IyiSocket.listen(port)
+  Server.serve(listener, workers: 1) { |request| handle(site, request) }
+end

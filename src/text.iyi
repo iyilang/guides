@@ -1,0 +1,114 @@
+module src/text
+
+import std/text
+
+# HTML-escapes text the generator interpolates. Quotes are escaped too, so the
+# result is safe in attribute values as well as in element content.
+pub def esc(value : String) : String
+  value.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub("\"", "&quot;").gsub("'", "&#39;")
+end
+
+# A JSON string literal for value, with the characters JSON requires escaped
+# and everything else written as it is.
+pub def json_string(value : String) : String
+  acc = "\""
+  value.chars.each do |c|
+    if c == '"'
+      acc = acc + "\\\""
+    elsif c == '\\'
+      acc = acc + "\\\\"
+    elsif c == '\n'
+      acc = acc + "\\n"
+    elsif c == '\r'
+      acc = acc + "\\r"
+    elsif c == '\t'
+      acc = acc + "\\t"
+    elsif c.ord < 32
+      acc = acc + "\\u00" + hex2(c.ord)
+    else
+      acc = acc + c.to_s
+    end
+  end
+  acc + "\""
+end
+
+def hex2(n : Int32) : String
+  digits = "0123456789abcdef"
+  digits[(n / 16).to_i].to_s + digits[n % 16].to_s
+end
+
+# The search key of a text, as the mock folds it (app.js:342-343): dotless and
+# dotted I fold to i, the Turkish letters to their ASCII letters, a curly
+# apostrophe to a straight one, and ASCII letters are lowered. Other characters
+# stay as written. The browser's search (assets/search.js) applies the same
+# rule, and ci/search-parity.mjs holds the two to the same answers.
+pub def fold(value : String) : String
+  acc = ""
+  value.chars.each do |c|
+    if c == 'ı' || c == 'İ'
+      acc = acc + "i"
+    elsif c == 'ş' || c == 'Ş'
+      acc = acc + "s"
+    elsif c == 'ç' || c == 'Ç'
+      acc = acc + "c"
+    elsif c == 'ğ' || c == 'Ğ'
+      acc = acc + "g"
+    elsif c == 'ö' || c == 'Ö'
+      acc = acc + "o"
+    elsif c == 'ü' || c == 'Ü'
+      acc = acc + "u"
+    elsif c == '’'
+      acc = acc + "'"
+    elsif c >= 'A' && c <= 'Z'
+      acc = acc + (c.ord + 32).chr.to_s
+    else
+      acc = acc + c.to_s
+    end
+  end
+  acc
+end
+
+# A heading's anchor: lowercased, each run of characters outside a-z and 0-9
+# becomes one "-", and the ends are trimmed.
+pub def slugify(value : String) : String
+  acc = ""
+  dash = false
+  value.chars.each do |c|
+    if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+      acc = acc + c.to_s
+      dash = false
+    elsif c >= 'A' && c <= 'Z'
+      acc = acc + (c.ord + 32).chr.to_s
+      dash = false
+    elsif !acc.empty? && !dash
+      acc = acc + "-"
+      dash = true
+    end
+  end
+  acc.ends_with?("-") ? acc[0, acc.size - 1] : acc
+end
+
+# Removes one wrapping <p>...</p> and the newline after it, which Markd adds
+# to a single paragraph of inline text.
+pub def strip_p(html : String) : String
+  text = html.strip
+  if text.starts_with?("<p>") && text.ends_with?("</p>")
+    inner = text[3, text.size - 7]
+    return inner unless inner.includes?("<p>")
+  end
+  text
+end
+
+# Plain text of a Markdown inline span, for ids and search: emphasis, code and
+# link markers removed.
+pub def plain(value : String) : String
+  acc = ""
+  skip = false
+  value.chars.each do |c|
+    if c == '`' || c == '*' || c == '_'
+      next
+    end
+    acc = acc + c.to_s
+  end
+  acc.strip
+end

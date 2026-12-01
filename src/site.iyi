@@ -1,0 +1,266 @@
+module src/site
+
+import std/dir::{Dir}
+import std/file::{File}
+import std/text
+import std/digest::{SHA256}
+
+import src/model::{Chapter, Group, Guides, load}
+import src/render::{COMPILER, Rendered, render_chapter}
+import src/search::{SearchEntry}
+import src/text::{esc, json_string, plain}
+
+# Placeholders the build writes where an absolute URL belongs. The pages
+# server replaces them at request time from its environment, so a custom
+# domain needs no rebuild.
+BASE   = "__BASE__"
+ROBOTS = "__ROBOTS__"
+TRY    = "__TRY__"
+
+# The search index must stay under this size (G6).
+SEARCH_LIMIT = 300000
+
+pub class Assets
+  getter names : Hash(String, String)
+
+  def initialize(@names : Hash(String, String))
+  end
+
+  # The served path of an asset by its source name, such as "site.css".
+  def path(name : String) : String
+    hashed = @names[name]? || raise "no asset named #{name}"
+    "/assets/#{hashed}"
+  end
+end
+
+# Hashes an asset into its served name: site.css becomes site.<12 hex>.css.
+def hashed_name(name : String, content : String) : String
+  dot = name.rindex(".")
+  stem = dot ? name[0, dot] : name
+  ext = dot ? name[dot, name.size - dot] : ""
+  digest = SHA256.hexdigest(content)
+  "#{stem}.#{digest[0, 12]}#{ext}"
+end
+
+# Copies assets/ into target/assets under hashed names and returns the mapping.
+def write_assets(source : String, target : String) : Assets
+  names = {} of String => String
+  dir = "#{source}/assets"
+  Dir.mkdir_p("#{target}/assets")
+  Dir.glob("#{dir}/*").sorted.each do |path|
+    name = path.split('/').last
+    content = File.read(path)
+    hashed = hashed_name(name, content)
+    File.write("#{target}/assets/#{hashed}", content)
+    names[name] = hashed
+  end
+  Assets.new(names)
+end
+
+def head_html(title : String, description : String, path : String, robots : String, assets : Assets, commit : String, alternate : String?) : String
+  alt = alternate ? "<link rel=\"alternate\" type=\"text/markdown\" href=\"#{esc(alternate)}\">\n" : ""
+  "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+    "<title>#{esc(title)} · iyi guides</title>\n" +
+    "<meta name=\"description\" content=\"#{esc(description)}\">\n" +
+    "<meta name=\"robots\" content=\"#{ROBOTS}\">\n" +
+    "<link rel=\"canonical\" href=\"#{BASE}#{esc(path)}\">\n" +
+    "<meta name=\"iyi-guides-commit\" content=\"#{esc(commit)}\">\n" +
+    "<meta property=\"og:title\" content=\"#{esc(title)}\">\n" +
+    "<meta property=\"og:description\" content=\"#{esc(description)}\">\n" +
+    "<meta property=\"og:url\" content=\"#{BASE}#{esc(path)}\">\n" +
+    alt +
+    "<link rel=\"stylesheet\" href=\"#{assets.path("site.css")}\">\n" +
+    "<script src=\"#{assets.path("theme.js")}\"></script>\n</head>\n"
+end
+
+def chrome_html(guides : Guides, current : String?, body : String, outline : String, footer : String, assets : Assets, sidebar : Bool) : String
+  nav = ""
+  guides.groups.each do |part|
+    items = guides.chapters.select { |c| c.part.dir == part.dir }
+    next if items.empty?
+    nav = nav + "<h2 class=\"nav-part\">#{esc(part.title)}</h2>\n<ul>\n"
+    items.each do |c|
+      current_attr = current == c.slug ? " aria-current=\"page\"" : ""
+      nav = nav + "<li><a href=\"/#{c.slug}\"#{current_attr}>#{esc(c.title)}</a></li>\n"
+    end
+    nav = nav + "</ul>\n"
+  end
+  side = sidebar ? "<nav class=\"chapters\" aria-label=\"Chapters\">\n#{nav}</nav>\n" : ""
+  aside = outline.empty? ? "" : "<aside class=\"outline\" aria-label=\"On this page\"><h2>On this page</h2>\n#{outline}</aside>\n"
+  "<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n" +
+    "<header class=\"site-header\"><a class=\"home\" href=\"/\">iyi guides</a>\n" +
+    "<form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label>\n" +
+    "<input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form>\n" +
+    "<button type=\"button\" class=\"theme\" data-theme-toggle>Theme: system</button></header>\n" +
+    "<div class=\"layout\">\n#{side}<main id=\"main\" tabindex=\"-1\">\n#{body}</main>\n#{aside}</div>\n" +
+    "<footer class=\"site-footer\">#{footer}</footer>\n" +
+    "<script src=\"#{assets.path("search.js")}\" defer></script>\n" +
+    "<script src=\"#{assets.path("site.js")}\" defer></script>\n</body>\n</html>\n"
+end
+
+def outline_html(rendered : Rendered) : String
+  items = rendered.headings.select { |h| h.level == 2 || h.level == 3 }
+  return "" if items.empty?
+  target = "<ul>\n"
+  items.each do |h|
+    target = target + "<li class=\"level-#{h.level}\"><a href=\"##{h.id}\">#{esc(h.text)}</a></li>\n"
+  end
+  target + "</ul>\n"
+end
+
+def prev_next(guides : Guides, chapter : Chapter) : String
+  index = guides.chapters.index { |c| c.slug == chapter.slug } || 0
+  before = index > 0 ? guides.chapters[index - 1] : nil
+  after = index + 1 < guides.chapters.size ? guides.chapters[index + 1] : nil
+  target = "<nav class=\"pager\" aria-label=\"Chapter steps\">"
+  target = target + "<a rel=\"prev\" href=\"/#{before.slug}\">Previous: #{esc(before.title)}</a>" if before
+  target = target + "<a rel=\"next\" href=\"/#{after.slug}\">Next: #{esc(after.title)}</a>" if after
+  target + "</nav>\n"
+end
+
+def footer_for(commit : String, chapter : Chapter?) : String
+  source = chapter ? "<a href=\"https://github.com/iyilang/guides/blob/#{esc(commit)}/#{esc(chapter.path.split("/guides/").last)}\">Source of this page</a>. " : ""
+  "#{source}Checked with iyi #{COMPILER}. Apache-2.0 licence."
+end
+
+def unverified_intro(chapter : Chapter) : String
+  if chapter.verified == COMPILER
+    ""
+  else
+    "> [!UNVERIFIED]\n> Not checked against iyi #{COMPILER} yet. Each claim here is either checked or marked above; marks below say which.\n\n"
+  end
+end
+
+# Writes one chapter's HTML and Markdown twin.
+def write_chapter(guides : Guides, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
+  description = chapter.summary
+  body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{rendered.html}\n#{prev_next(guides, chapter)}</article>\n"
+  html = head_html(chapter.title, description, "/#{chapter.slug}", ROBOTS, assets, commit, "/#{chapter.slug}.md") +
+         chrome_html(guides, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
+  File.write("#{target}/#{chapter.slug}.html", html)
+  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{rendered.md}"
+  File.write("#{target}/#{chapter.slug}.md", twin)
+end
+
+# The index and the Markdown twin of the index list every chapter by part.
+def write_index(guides : Guides, target : String, assets : Assets, commit : String) : Nil
+  body = "<section class=\"home\">\n<h1>iyi guides</h1>\n<p>Guides to the iyi programming language, with runnable examples. Every page is also available as Markdown.</p>\n"
+  md = "# iyi guides\n\nGuides to the iyi programming language, with runnable examples. Every page is also available as Markdown.\n\n"
+  guides.groups.each do |part|
+    items = guides.chapters.select { |c| c.part.dir == part.dir }
+    next if items.empty?
+    body = body + "<h2>#{esc(part.title)}</h2>\n<ol>\n"
+    md = md + "## #{part.title}\n\n"
+    items.each do |c|
+      body = body + "<li><a href=\"/#{c.slug}\">#{esc(c.title)}</a> <span class=\"summary\">#{esc(c.summary)}</span></li>\n"
+      md = md + "- [#{c.title}](#{BASE}/#{c.slug}.md): #{c.summary}\n"
+    end
+    body = body + "</ol>\n"
+    md = md + "\n"
+  end
+  body = body + "</section>\n"
+  html = head_html("Guides", "Guides to the iyi programming language, with runnable examples.", "/", ROBOTS, assets, commit, "/index.md") +
+         chrome_html(guides, nil, body, "", footer_for(commit, nil), assets, false)
+  File.write("#{target}/index.html", html)
+  File.write("#{target}/index.md", md)
+end
+
+def write_not_found(target : String, assets : Assets, commit : String) : Nil
+  body = "<section data-page=\"not-found\" class=\"not-found\">\n<h1>Page not found</h1>\n<p>No guide lives at this address. Start at the <a href=\"/\">index</a>, or search.</p>\n</section>\n"
+  html = head_html("Page not found", "No guide lives at this address.", "/404", "noindex, nofollow", assets, commit, nil) +
+         chrome_html(Guides.new([] of Group, [] of Chapter), nil, body, "", footer_for(commit, nil), assets, false)
+  File.write("#{target}/404.html", html)
+  File.write("#{target}/404.md", "# Page not found\n\nNo guide lives at this address. Start at [the index](#{BASE}/index.md), or search.\n")
+end
+
+# Plain text of a chapter body for search: prose only, without fenced code.
+def search_text(md : String) : String
+  target = [] of String
+  in_fence = false
+  md.lines.each do |line|
+    if line.strip.starts_with?("```")
+      in_fence = !in_fence
+      next
+    end
+    next if in_fence || line.starts_with?(">") || line.strip.empty?
+    target << plain(line.gsub("[", "").gsub("]", "").gsub("(", " ").gsub(")", " ").gsub("#", ""))
+  end
+  target.join(" ")
+end
+
+def search_json(entries : Array(SearchEntry)) : String
+  parts = [] of String
+  entries.each do |e|
+    heads = [] of String
+    e.headings.each_with_index do |h, i|
+      heads << "{\"t\":#{json_string(h)},\"u\":#{json_string("/#{e.slug}##{e.heading_ids[i]}")}}"
+    end
+    parts << "{\"t\":#{json_string(e.title)},\"g\":#{json_string(e.part)},\"u\":#{json_string("/#{e.slug}")},\"s\":#{json_string(e.summary)},\"h\":[#{heads.join(",")}],\"x\":#{json_string(e.text)}}"
+  end
+  "[" + parts.join(",\n") + "]\n"
+end
+
+def write_discovery(guides : Guides, target : String, commit : String, rendered : Hash(String, Rendered)) : Nil
+  parts = guides.groups.map do |part|
+    chapters = guides.chapters.select { |c| c.part.dir == part.dir }.map do |c|
+      verified = c.verified == COMPILER ? json_string(COMPILER) : "null"
+      spec = c.spec.map { |s| json_string(s) }.join(",")
+      "{\"slug\":#{json_string(c.slug)},\"title\":#{json_string(c.title)},\"order\":#{c.order},\"summary\":#{json_string(c.summary)},\"url\":#{json_string("#{BASE}/#{c.slug}")},\"markdown_url\":#{json_string("#{BASE}/#{c.slug}.md")},\"spec\":[#{spec}],\"verified\":#{verified}}"
+    end
+    "{\"id\":#{json_string(part.dir)},\"title\":#{json_string(part.title)},\"chapters\":[#{chapters.join(",")}]}"
+  end
+  File.write("#{target}/guides.json", "{\"compiler\":#{json_string(COMPILER)},\"commit\":#{json_string(commit)},\"parts\":[#{parts.join(",")}]}\n")
+
+  llms = "# iyi guides\n\n> Guides to the iyi programming language, with runnable examples. Every page has a Markdown twin at the same address with .md, and the same page is served as Markdown to a client that asks for text/markdown.\n\n"
+  guides.groups.each do |part|
+    items = guides.chapters.select { |c| c.part.dir == part.dir }
+    next if items.empty?
+    llms = llms + "## #{part.title}\n\n"
+    items.each do |c|
+      llms = llms + "- [#{c.title}](#{BASE}/#{c.slug}.md): #{c.summary}\n"
+    end
+    llms = llms + "\n"
+  end
+  llms = llms + "## Try it\n\n- [Run iyi code](#{TRY}/llms.txt): the playground, its run API, examples and tour\n- [Run API reference](#{BASE}/api/v1): OpenAPI and limits, same origin\n- [MCP server](#{BASE}/mcp): streamable HTTP tools run_snippet, explain_error, list_guides, read_guide, search_guides\n"
+  File.write("#{target}/llms.txt", llms)
+
+  full = "# iyi guides (full text)\n\n> Every chapter, in book order. Source: #{BASE}\n\n"
+  guides.chapters.each do |c|
+    full = full + "\n---\n\n" + File.read("#{target}/#{c.slug}.md") + "\n"
+  end
+  File.write("#{target}/llms-full.txt", full)
+
+  urls = ["#{BASE}/"] + guides.chapters.map { |c| "#{BASE}/#{c.slug}" }
+  xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+  urls.each do |u|
+    xml = xml + "<url><loc>#{esc(u)}</loc></url>\n"
+  end
+  File.write("#{target}/sitemap.xml", xml + "</urlset>\n")
+end
+
+# Builds the whole site from source into target. Every link, every example and
+# every check runs before the files are written, so a failure leaves no site.
+pub def build(source : String, target : String, commit : String, compiler : String) : Nil
+  raise "this build is for iyi #{COMPILER}, not #{compiler}" unless compiler == COMPILER
+  raise "--commit must be a full commit id" unless commit.size == 40
+  guides = load(source)
+  rendered = {} of String => Rendered
+  guides.chapters.each do |chapter|
+    rendered[chapter.slug] = render_chapter(chapter, guides, source, unverified_intro(chapter))
+  end
+  Dir.mkdir_p(target)
+  assets = write_assets(source, target)
+  write_index(guides, target, assets, commit)
+  write_not_found(target, assets, commit)
+  entries = [] of SearchEntry
+  guides.chapters.each_with_index do |chapter, order|
+    r = rendered[chapter.slug]
+    write_chapter(guides, chapter, r, target, assets, commit, source)
+    entries << SearchEntry.new(chapter.slug, chapter.title, chapter.part.title, chapter.summary, r.headings.map { |h| h.text }, r.headings.map { |h| h.id }, search_text(r.md), order)
+  end
+  index = search_json(entries)
+  raise "search.json is #{index.size} bytes, over the #{SEARCH_LIMIT} limit" if index.size > SEARCH_LIMIT
+  File.write("#{target}/search.json", index)
+  write_discovery(guides, target, commit, rendered)
+end

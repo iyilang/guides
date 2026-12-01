@@ -1,0 +1,4 @@
+# The groups, in book order. A directory under guides/ that is not listed here
+# is refused by the build. A group with no chapters is left out of the site.
+- dir: getting-started
+  title: Getting started

@@ -1,0 +1,488 @@
+module src/render
+
+import markd/markd
+import std/file::{File}
+import std/regex
+import std/text
+
+import src/highlight::{highlight, plain_html}
+import src/model::{Chapter, Guides}
+import src/text::{esc, plain, slugify, strip_p}
+
+# The compiler every recorded output and every example was checked against.
+pub COMPILER = "0.22.0"
+
+pub class Heading
+  getter level : Int32
+  getter text : String
+  getter id : String
+
+  def initialize(@level : Int32, @text : String, @id : String)
+  end
+end
+
+# One fenced example, as the examples check and the guides JSON need it.
+# kind: "check" (iyi, check and fmt), "run" (iyi run against output),
+# "predict" (run against output the reader guesses first), "challenge"
+# (solution run against expect), "fragment", "console", "text".
+pub class Block
+  getter kind : String
+  getter chapter : String
+  getter line : Int32
+  getter source : String
+  getter output : String?
+  getter exit_code : Int32
+  getter solution : String?
+  getter cell : Int32
+
+  def initialize(@kind : String, @chapter : String, @line : Int32, @source : String, @output : String?, @exit_code : Int32, @solution : String?, @cell : Int32)
+  end
+end
+
+pub class Rendered
+  getter html : String
+  getter md : String
+  getter headings : Array(Heading)
+  getter blocks : Array(Block)
+  getter links : Array(String)
+
+  def initialize(@html : String, @md : String, @headings : Array(Heading), @blocks : Array(Block), @links : Array(String))
+  end
+end
+
+CALLOUTS = {"NOTE" => "note", "TIP" => "tip", "WARNING" => "warning", "UNVERIFIED" => "unverified", "CHECK" => "check"}
+
+# Accumulates one chapter's output. Methods append to the lists; render_lines
+# is called recursively for the body of a callout.
+class Ctx
+  @chapter : Chapter
+  @guides : Guides
+  @root : String
+  @headings = [] of Heading
+  @blocks = [] of Block
+  @links = [] of String
+  @ids = {} of String => Int32
+  @cells = 0
+
+  def initialize(@chapter : Chapter, @guides : Guides, @root : String)
+  end
+
+  def chapter : Chapter
+    @chapter
+  end
+
+  def guides : Guides
+    @guides
+  end
+
+  def root : String
+    @root
+  end
+
+  def headings : Array(Heading)
+    @headings
+  end
+
+  def blocks : Array(Block)
+    @blocks
+  end
+
+  def links : Array(String)
+    @links
+  end
+
+  def add_heading(heading : Heading) : Nil
+    @headings << heading
+  end
+
+  def add_block(block : Block) : Nil
+    @blocks << block
+  end
+
+  def add_link(target : String) : Nil
+    @links << target
+  end
+
+  # A unique anchor for a heading text: the second and later uses get -2, -3...
+  def unique_id(base : String) : String
+    count = @ids[base]? || 0
+    @ids[base] = count + 1
+    count == 0 ? base : "#{base}-#{count + 1}"
+  end
+
+  def next_cell : Int32
+    @cells += 1
+    @cells
+  end
+end
+
+class Part
+  getter html : String
+  getter md : String
+
+  def initialize(@html : String, @md : String)
+  end
+end
+
+# The recorded-output block every runnable cell and prediction shows.
+def recorded_html(output : String) : String
+  "<div class=\"recorded\"><p class=\"recorded-label\">Recorded with iyi #{COMPILER}</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(output)}</code></pre></div>\n"
+end
+
+def md_output(output : String) : String
+  "Recorded with iyi #{COMPILER}:\n\n```output\n#{output}```\n\n"
+end
+
+# Rewrites every Markdown link destination: a chapter's .md file becomes its
+# page path, anything else relative is refused. Recorded as a link to check.
+def rewrite_links(text : String, where : String, ctx : Ctx) : String
+  acc = ""
+  rest = text
+  while true
+    idx = rest.index("](")
+    break unless idx
+    close = rest.index(")", idx + 2)
+    break unless close
+    dest = rest[idx + 2, close - idx - 2]
+    acc = acc + rest[0, idx + 2] + rewrite_dest(dest, where, ctx)
+    rest = rest[close, rest.size - close]
+  end
+  acc + rest
+end
+
+def rewrite_dest(dest : String, where : String, ctx : Ctx) : String
+  return dest if dest.includes?("://") || dest.starts_with?("#") || dest.starts_with?("mailto:")
+  hash = dest.index("#")
+  file = hash ? dest[0, hash] : dest
+  fragment = hash ? dest[hash + 1, dest.size - hash - 1] : ""
+  match = file.match(/(?:\A|\/)\d\d-([a-z0-9]+(?:-[a-z0-9]+)*)\.md\z/)
+  raise "#{where}: link #{dest} is not a chapter link (NN-slug.md, optionally #anchor)" unless match
+  slug = match[1]
+  target = ctx.guides.chapter(slug)
+  raise "#{where}: link #{dest} names no chapter" unless target
+  ctx.add_link("#{slug}#{fragment.empty? ? "" : "##{fragment}"}")
+  "/#{slug}#{fragment.empty? ? "" : "##{fragment}"}"
+end
+
+# Renders Markdown prose through Markd, after its links are rewritten.
+def prose_html(text : String) : String
+  Markd.to_html(text)
+end
+
+# Renders a sequence of body lines, returning the HTML and the Markdown twin.
+pub def render_lines(lines : Array(String), first_line : Int32, ctx : Ctx) : Part
+  html = ""
+  md = ""
+  prose = [] of String
+  prose_line = first_line
+  index = 0
+  while index < lines.size
+    line = lines[index]
+    where = "#{ctx.chapter.path}:#{first_line + index}"
+    stripped = line.strip
+
+    if stripped.starts_with?("```") || stripped.starts_with?("~~~")
+      flushed = flush(prose, prose_line, ctx)
+      html = html + flushed.html
+      md = md + flushed.md
+      prose = [] of String
+      marker = stripped[0, 3]
+      info = stripped[3, stripped.size - 3].strip
+      body = [] of String
+      index += 1
+      start_line = first_line + index - 1
+      while index < lines.size && lines[index].strip != marker
+        body << lines[index]
+        index += 1
+      end
+      raise "#{ctx.chapter.path}:#{start_line}: a code fence is not closed" if index >= lines.size
+      index += 1
+      source = body.empty? ? "" : body.join("\n") + "\n"
+      part = fence(info, source, start_line, lines, index, ctx)
+      index = part[0]
+      html = html + part[1].html
+      md = md + part[1].md
+      next
+    end
+
+    if stripped.starts_with?("> [!")
+      close = stripped.index("]") || 0
+      kind = close > 0 ? CALLOUTS[stripped[4, close - 4]]? : nil
+      if kind
+        flushed = flush(prose, prose_line, ctx)
+        html = html + flushed.html
+        md = md + flushed.md
+        prose = [] of String
+        inner = [] of String
+        source_lines = [] of String
+        start_line = first_line + index
+        index += 1
+        while index < lines.size && lines[index].strip.starts_with?(">")
+          raw = lines[index].strip
+          content = raw[1, raw.size - 1]
+          content = content[1, content.size - 1] if content.starts_with?(" ")
+          inner << content
+          source_lines << lines[index]
+          index += 1
+        end
+        inner_part = render_lines(inner, start_line + 1, ctx)
+        label = kind.capitalize
+        label = "Not checked against iyi #{COMPILER}" if kind == "unverified"
+        label = "Check against #{COMPILER}" if kind == "check"
+        html = html + "<aside class=\"callout\" data-kind=\"#{kind}\"><p class=\"callout-title\">#{esc(label)}</p>\n" + inner_part.html + "</aside>\n"
+        md = md + "> [!#{stripped[4, close - 4]}]\n" + inner.map { |l| l.empty? ? ">" : "> #{l}" }.join("\n") + "\n\n"
+        next
+      end
+    end
+
+    if stripped.starts_with?("#")
+      level = 0
+      while level < stripped.size && stripped[level] == '#'
+        level += 1
+      end
+      if level < stripped.size && stripped[level] == ' '
+        raise "#{where}: a body starts at ## (the page writes the h1 from title)" if level == 1
+        raise "#{where}: headings go to level 4 at most" if level > 4
+        flushed = flush(prose, prose_line, ctx)
+        html = html + flushed.html
+        md = md + flushed.md
+        prose = [] of String
+        text = stripped[level + 1, stripped.size - level - 1].strip
+        id = ctx.unique_id(slugify(plain(text)))
+        ctx.add_heading(Heading.new(level, plain(text), id))
+        inline = strip_p(prose_html(rewrite_links(text, where, ctx)))
+        html = html + "<h#{level} id=\"#{id}\">#{inline}</h#{level}>\n"
+        md = md + "#{"#" * level} #{rewrite_links(text, where, ctx)}\n\n"
+        index += 1
+        next
+      end
+    end
+
+    if stripped.starts_with?("|") && index + 1 < lines.size && delimiter_row?(lines[index + 1])
+      flushed = flush(prose, prose_line, ctx)
+      html = html + flushed.html
+      md = md + flushed.md
+      prose = [] of String
+      table_lines = [] of String
+      while index < lines.size && lines[index].strip.starts_with?("|")
+        table_lines << lines[index]
+        index += 1
+      end
+      table = table_html(table_lines, where, ctx)
+      html = html + table.html
+      md = md + table.md
+      next
+    end
+
+    if prose.empty?
+      prose_line = first_line + index
+    end
+    prose << line
+    index += 1
+  end
+  flushed = flush(prose, prose_line, ctx)
+  Part.new(html + flushed.html, md + flushed.md)
+end
+
+def flush(prose : Array(String), first_line : Int32, ctx : Ctx) : Part
+  return Part.new("", "") if prose.join("").strip.empty?
+  where = "#{ctx.chapter.path}:#{first_line}"
+  text = rewrite_links(prose.join("\n") + "\n", where, ctx)
+  Part.new(prose_html(text), text + "\n")
+end
+
+def delimiter_row?(line : String) : Bool
+  stripped = line.strip
+  return false unless stripped.starts_with?("|")
+  stripped.chars.all? { |c| c == '|' || c == '-' || c == ':' || c == ' ' } && stripped.includes?("-")
+end
+
+def split_row(row : String) : Array(String)
+  text = row.strip
+  text = text[1, text.size - 1] if text.starts_with?("|")
+  text = text[0, text.size - 1] if text.ends_with?("|") && !text.ends_with?("\\|")
+  cells = [] of String
+  current = ""
+  ticks = false
+  escaped = false
+  text.chars.each do |c|
+    if escaped
+      current = current + "\\" + c.to_s unless c == '|'
+      current = current + "|" if c == '|'
+      escaped = false
+    elsif c == '\\'
+      escaped = true
+    elsif c == '`'
+      ticks = !ticks
+      current = current + c.to_s
+    elsif c == '|' && !ticks
+      cells << current.strip
+      current = ""
+    else
+      current = current + c.to_s
+    end
+  end
+  cells << current.strip
+  cells
+end
+
+def table_html(lines : Array(String), where : String, ctx : Ctx) : Part
+  header = split_row(lines[0])
+  delimiters = split_row(lines[1])
+  raise "#{where}: a table's delimiter row has #{delimiters.size} columns, its header #{header.size}" unless delimiters.size == header.size
+  aligns = delimiters.map do |d|
+    if d.starts_with?(":") && d.ends_with?(":")
+      "align-center"
+    elsif d.starts_with?(":")
+      "align-left"
+    elsif d.ends_with?(":")
+      "align-right"
+    else
+      ""
+    end
+  end
+  html = "<div class=\"table-wrap\" role=\"region\" tabindex=\"0\" aria-label=\"Table\"><table><thead><tr>"
+  header.each_with_index do |cell, i|
+    klass = aligns[i].empty? ? "" : " class=\"#{aligns[i]}\""
+    html = html + "<th scope=\"col\"#{klass}>#{strip_p(prose_html(rewrite_links(cell, where, ctx)))}</th>"
+  end
+  html = html + "</tr></thead><tbody>"
+  lines[2..].each do |row|
+    cells = split_row(row)
+    raise "#{where}: a table row has #{cells.size} cells, its header #{header.size}" unless cells.size == header.size
+    html = html + "<tr>"
+    cells.each_with_index do |cell, i|
+      klass = aligns[i].empty? ? "" : " class=\"#{aligns[i]}\""
+      html = html + "<td#{klass}>#{strip_p(prose_html(rewrite_links(cell, where, ctx)))}</td>"
+    end
+    html = html + "</tr>"
+  end
+  html = html + "</tbody></table></div>\n"
+  Part.new(html, lines.join("\n") + "\n\n")
+end
+
+# Renders one fence. Returns the index of the first line after it (and after
+# any output or expect fence it consumed) with the parts.
+def fence(info : String, source : String, start_line : Int32, lines : Array(String), index : Int32, ctx : Ctx) : Tuple(Int32, Part)
+  words = info.split(' ').reject { |w| w.empty? }
+  lang = words.empty? ? "" : words[0]
+  flags = words.size > 1 ? words[1, words.size - 1] : [] of String
+  where = "#{ctx.chapter.path}:#{start_line}"
+  chapter = ctx.chapter.slug
+  cell = 0
+
+  if lang == "iyi"
+    kind = flags.empty? ? "check" : flags[0]
+    raise "#{where}: iyi fences take one kind: run, fragment, predict or challenge" unless flags.empty? || ["run", "fragment", "predict", "challenge"].includes?(kind)
+    if kind == "check"
+      raise "#{where}: an iyi fence takes no flags" if flags.size > 0
+      ctx.add_block(Block.new("check", chapter, start_line, source, nil, 0, nil, 0))
+      return {index, Part.new("<figure class=\"code\" data-lang=\"iyi\" data-check=\"check\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n", "```iyi\n#{source}```\n\n")}
+    end
+    if kind == "fragment"
+      raise "#{where}: iyi fragment takes no flags" if flags.size > 1
+      return {index, Part.new("<figure class=\"code\" data-lang=\"iyi\" data-check=\"fragment\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n", "```iyi\n#{source}```\n\n")}
+    end
+    if kind == "run" || kind == "predict"
+      raise "#{where}: iyi #{kind} takes no flags" if flags.size > 1
+      next_index = index
+      while next_index < lines.size && lines[next_index].strip.empty?
+        next_index += 1
+      end
+      raise "#{where}: iyi #{kind} must be followed by an output fence" unless next_index < lines.size && lines[next_index].strip.starts_with?("```output")
+      out_start = next_index
+      out_body = [] of String
+      next_index += 1
+      while next_index < lines.size && lines[next_index].strip != "```"
+        out_body << lines[next_index]
+        next_index += 1
+      end
+      raise "#{where}: the output fence is not closed" if next_index >= lines.size
+      next_index += 1
+      output = out_body.empty? ? "" : out_body.join("\n") + "\n"
+      cell = ctx.next_cell
+      ctx.add_block(Block.new(kind, chapter, start_line, source, output, 0, nil, cell))
+      figure = "<figure class=\"code\" data-lang=\"iyi\" data-check=\"#{kind}\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n"
+      if kind == "run"
+        html = "<section class=\"cell\" data-kind=\"run\" id=\"cell-#{cell}\" aria-label=\"Runnable example #{cell}\">\n" + figure + recorded_html(output) + "</section>\n"
+        md = "```iyi\n#{source}```\n\n" + md_output(output)
+      else
+        html = "<section class=\"cell\" data-kind=\"predict\" id=\"cell-#{cell}\" aria-label=\"Predict the output #{cell}\">\n" + figure + "<details class=\"predict-answer\"><summary>Show the output</summary><pre class=\"output\" tabindex=\"0\"><code>#{esc(output)}</code></pre></details>\n</section>\n"
+        md = "```iyi\n#{source}```\n\n## Answer\n\n" + md_output(output)
+      end
+      return {next_index, Part.new(html, md)}
+    end
+    if kind == "challenge"
+      solution_name = nil
+      flags[1, flags.size - 1].each do |flag|
+        if flag.starts_with?("solution=")
+          solution_name = flag[9, flag.size - 9]
+        else
+          raise "#{where}: iyi challenge takes solution=NAME, not #{flag}"
+        end
+      end
+      raise "#{where}: iyi challenge needs solution=NAME" unless solution_name
+      raise "#{where}: solution name #{solution_name.inspect} is not a plain name" unless solution_name.match(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/)
+      solution_path = "#{ctx.root}/solutions/#{solution_name}.iyi"
+      raise "#{where}: solutions/#{solution_name}.iyi does not exist" unless File.exists?(solution_path)
+      solution = File.read(solution_path)
+      next_index = index
+      while next_index < lines.size && lines[next_index].strip.empty?
+        next_index += 1
+      end
+      raise "#{where}: iyi challenge must be followed by an expect fence" unless next_index < lines.size && lines[next_index].strip.starts_with?("```expect")
+      expect_flags = lines[next_index].strip[9, lines[next_index].strip.size - 9].strip
+      exit_code = 0
+      unless expect_flags.empty?
+        raise "#{where}: expect takes exit=N, not #{expect_flags}" unless expect_flags.starts_with?("exit=")
+        exit_code = expect_flags[5, expect_flags.size - 5].to_i
+      end
+      next_index += 1
+      expect_body = [] of String
+      while next_index < lines.size && lines[next_index].strip != "```"
+        expect_body << lines[next_index]
+        next_index += 1
+      end
+      raise "#{where}: the expect fence is not closed" if next_index >= lines.size
+      next_index += 1
+      expected = expect_body.empty? ? "" : expect_body.join("\n") + "\n"
+      cell = ctx.next_cell
+      ctx.add_block(Block.new("challenge", chapter, start_line, source, expected, exit_code, solution, cell))
+      html = "<section class=\"cell\" data-kind=\"challenge\" id=\"cell-#{cell}\" aria-label=\"Challenge #{cell}\">\n" + "<figure class=\"code\" data-lang=\"iyi\" data-check=\"challenge\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n" + "<div class=\"expect\"><p class=\"expect-title\">Expected output</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(expected)}</code></pre></div>\n" + "<details class=\"solution\"><summary>Show solution</summary><figure class=\"code\" data-lang=\"iyi\" data-check=\"solution\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(solution)}</code></pre></figure></details>\n</section>\n"
+      md = "```iyi\n#{source}```\n\nExpected output:\n\n```output\n#{expected}```\n\n## Answer\n\n```iyi\n#{solution}```\n\n"
+      return {next_index, Part.new(html, md)}
+    end
+  end
+
+  if lang == "console" || lang == "sh"
+    raise "#{where}: #{lang} takes no flags" unless flags.empty?
+    rows = source.lines.map do |row|
+      if row.starts_with?("$ ")
+        "<span class=\"prompt\">$ </span><span class=\"cmd\">#{esc(row[2, row.size - 2])}</span>"
+      else
+        "<span class=\"out\">#{esc(row)}</span>"
+      end
+    end
+    ctx.add_block(Block.new("console", chapter, start_line, source, nil, 0, nil, 0))
+    return {index, Part.new("<figure class=\"code\" data-lang=\"#{lang}\" data-check=\"none\"><pre tabindex=\"0\"><code class=\"language-#{lang}\">#{rows.join("")}</code></pre></figure>\n", "```#{lang}\n#{source}```\n\n")}
+  end
+
+  if lang == "output" || lang == "expect"
+    raise "#{where}: an #{lang} fence must follow an iyi run, predict or challenge block"
+  end
+
+  raise "#{where}: a fence needs a language" if lang.empty?
+  ctx.add_block(Block.new("text", chapter, start_line, source, nil, 0, nil, 0))
+  klass = lang.gsub(" ", "-")
+  {index, Part.new("<figure class=\"code\" data-lang=\"#{esc(klass)}\" data-check=\"none\"><pre tabindex=\"0\"><code class=\"language-#{esc(klass)}\">#{esc(source)}</code></pre></figure>\n", "```#{info}\n#{source}```\n\n")}
+end
+
+# Renders one chapter body: its HTML, its Markdown twin, headings, blocks and
+# the link targets it uses.
+pub def render_chapter(chapter : Chapter, guides : Guides, root : String, prefix : String) : Rendered
+  ctx = Ctx.new(chapter, guides, root)
+  prefix_lines = prefix.lines
+  lines = prefix_lines + chapter.body.lines
+  part = render_lines(lines, chapter.body_line - prefix_lines.size, ctx)
+  Rendered.new(part.html, part.md, ctx.headings, ctx.blocks, ctx.links)
+end

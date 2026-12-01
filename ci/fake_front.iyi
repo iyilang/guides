@@ -1,0 +1,34 @@
+module ci/fake_front
+
+import std/dir::{Dir}
+import std/file::{File}
+import std/http::{Request, Response, Server}
+import std/json::{JSON}
+import std/socket::{IyiSocket}
+
+import src/run::{run_command}
+import src/text::{json_string}
+
+# A stand-in for try's run API, for the guides' cell tests only. It runs the
+# posted program with the compiler on PATH, with no sandbox at all, so it
+# must never be deployed. The real front is iyilang/try, reached on the same
+# origin in production. It answers the C-A run shape the cells read: phase,
+# exit_code, stdout, stderr, and the duration fields.
+def answer(request : Request, dir : String) : Response
+  if request.method != "POST" || request.path != "/api/v1/run"
+    return Response.new(404, "{\"status\":404}", {"Content-Type" => "application/problem+json"})
+  end
+  source = JSON.parse(request.body)["source"].as_s
+  Dir.mkdir_p(dir)
+  file = "#{dir}/main.iyi"
+  File.write(file, source)
+  ran = run_command("iyi", ["run", file], nil, dir)
+  phase = ran.exit_code == 0 ? "run" : "compile"
+  body = "{\"phase\":#{json_string(phase)},\"exit_code\":#{ran.exit_code},\"signal\":null,\"timed_out\":false,\"stdout\":#{json_string(ran.stdout)},\"stderr\":#{json_string(ran.stderr)},\"stdout_truncated\":false,\"stderr_truncated\":false,\"cached\":false}\n"
+  Response.new(200, body, {"Content-Type" => "application/json; charset=utf-8", "Cache-Control" => "no-store"})
+end
+
+port = (ENV.fetch("FAKE_FRONT_PORT", "8098")).to_i
+dir = ENV.fetch("FAKE_FRONT_DIR", "/tmp/fake-front")
+listener = IyiSocket.listen(port)
+Server.serve(listener, workers: 1) { |request| answer(request, dir) }
