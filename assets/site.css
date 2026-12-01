@@ -1,0 +1,29 @@
+/* Plain structure for G1. The approved design replaces this in G2; the
+   selectors here are the ones the generator's markup uses. */
+:root { color-scheme: light dark; --ink: #1d1b18; --paper: #fbf9f4; --accent: #2a5c7a; --rule: #cfc8b8; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --ink: #ebe7dc; --paper: #171614; --accent: #8fbcd6; --rule: #433f37; }
+html { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+body { margin: 0; line-height: 1.55; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: 0.25rem 0.5rem; }
+.site-header, .site-footer { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--rule); }
+.site-footer { border-top: 1px solid var(--rule); border-bottom: 0; font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 46rem) minmax(10rem, 14rem); gap: 2rem; padding: 1.5rem; }
+.chapters ul { list-style: none; padding: 0; margin: 0 0 1rem; }
+.chapters a[aria-current="page"] { font-weight: 700; }
+main { min-width: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, pre:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+figure.code { margin: 1rem 0; overflow-x: auto; }
+pre { padding: 0.75rem 1rem; overflow-x: auto; border: 1px solid var(--rule); }
+.cell { border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+.recorded-label, .expect-title, .cell-status { font-size: 0.9rem; margin: 0.25rem 0; }
+.callout { border: 1px solid var(--rule); padding: 0.5rem 1rem; margin: 1rem 0; }
+.callout-title { font-weight: 700; margin: 0.25rem 0; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--rule); padding: 0.3rem 0.6rem; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+@media (max-width: 52rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

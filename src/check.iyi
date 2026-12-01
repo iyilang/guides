@@ -1,0 +1,100 @@
+module src/check
+
+import std/dir::{Dir}
+import std/file::{File}
+import std/regex
+import std/text
+
+# The attribute values of one kind (href, id, src) in a page, in order.
+def attribute_values(html : String, name : String) : Array(String)
+  values = [] of String
+  rest = html
+  marker = "#{name}=\""
+  while true
+    at = rest.index(marker)
+    break unless at
+    start = at + marker.size
+    close = rest.index("\"", start)
+    break unless close
+    values << rest[start, close - start]
+    rest = rest[close + 1, rest.size - close - 1]
+  end
+  values
+end
+
+def count_of(html : String, needle : String) : Int32
+  count = 0
+  rest = html
+  while true
+    at = rest.index(needle)
+    break unless at
+    count += 1
+    rest = rest[at + needle.size, rest.size - at - needle.size]
+  end
+  count
+end
+
+# Checks the built tree the way the G7 contract demands. Returns the list of
+# problems; an empty list means the tree passes.
+pub def check_tree(target : String) : Array(String)
+  problems = [] of String
+  pages = Dir.glob("#{target}/**/*.html").sorted
+  raise "#{target} holds no pages" if pages.empty?
+  paths = {} of String => Bool
+  Dir.glob("#{target}/**/*").each do |file|
+    next if Dir.exists?(file)
+    paths[file[target.size, file.size - target.size]] = true
+  end
+  pages.each do |page|
+    name = page[target.size, page.size - target.size]
+    html = File.read(page)
+    problems << "#{name}: needs exactly one <h1>" unless count_of(html, "<h1") == 1
+    problems << "#{name}: needs <html lang>" unless html.includes?("<html lang=")
+    problems << "#{name}: needs a <title>" unless html.includes?("<title>")
+    problems << "#{name}: needs a canonical link" unless html.includes?("rel=\"canonical\"")
+    problems << "#{name}: has an inline style attribute" if html.includes?(" style=\"")
+    problems << "#{name}: has an inline script" if html.includes?("<script>")
+    problems << "#{name}: has an inline event handler" if html.match(/ on[a-z]+=/)
+    ids = attribute_values(html, "id")
+    seen = {} of String => Bool
+    ids.each do |id|
+      problems << "#{name}: id #{id} is repeated" if seen[id]?
+      seen[id] = true
+    end
+    attribute_values(html, "href").each do |href|
+      next if href.includes?("://") || href.starts_with?("mailto:")
+      if href.starts_with?("#")
+        problems << "#{name}: anchor #{href} names no id on this page" unless seen[href[1, href.size - 1]]?
+        next
+      end
+      target = href
+      fragment = nil
+      hash = href.index("#")
+      if hash
+        target = href[0, hash]
+        fragment = href[hash + 1, href.size - hash - 1]
+      end
+      next if target.starts_with?("__")
+      candidates = target == "/" ? ["/index.html"] : [target + ".html", target, target + "/index.html"]
+      found = candidates.find { |c| paths[c]? == true }
+      unless found
+        problems << "#{name}: link #{href} resolves to no page"
+        next
+      end
+      if fragment && !fragment.empty? && found.ends_with?(".html")
+        target_html = File.read("#{target}#{found}")
+        unless attribute_values(target_html, "id").includes?(fragment)
+          problems << "#{name}: link #{href} names no id on #{found}"
+        end
+      end
+    end
+    attribute_values(html, "src").each do |src|
+      next if src.includes?("://")
+      problems << "#{name}: script or image #{src} is not hashed or missing" unless paths[src]? && src.includes?("/assets/")
+    end
+  end
+  Dir.glob("#{target}/**/*").each do |file|
+    problems << "#{file}: symlinks are refused" if File.symlink?(file)
+  end
+  problems
+end

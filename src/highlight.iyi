@@ -1,0 +1,45 @@
+module src/highlight
+
+import std/text
+
+import src/run::{run_command}
+
+import src/text::{esc}
+
+# The helper built from highlight/highlight.iyi with `iyi build --crystal`.
+# Its path comes from the environment when the image sets it.
+pub def highlighter_path : String
+  ENV.fetch("GUIDES_HIGHLIGHTER", "/usr/local/bin/guides-highlight")
+end
+
+# Returns the compiler's own highlighting of one iyi program as HTML. The
+# result must carry exactly the source's text once tags are removed and
+# entities decoded; anything else is refused, as the website's recorder does.
+pub def highlight(source : String) : String
+  ran = run_command(highlighter_path, [] of String, source, nil)
+  raise "the highlighter failed: #{ran.stderr}" unless ran.exit_code == 0
+  html = ran.stdout.chomp
+  raise "the highlighter changed the program's text" unless visible_text(html) == source.chomp
+  html
+end
+
+# The text a piece of HTML shows: tags removed, the five entities decoded.
+pub def visible_text(html : String) : String
+  acc = ""
+  inside = false
+  html.chars.each do |c|
+    if c == '<'
+      inside = true
+    elsif c == '>'
+      inside = false
+    elsif !inside
+      acc = acc + c.to_s
+    end
+  end
+  acc.gsub("&lt;", "<").gsub("&gt;", ">").gsub("&quot;", "\"").gsub("&#39;", "'").gsub("&amp;", "&")
+end
+
+# Escaped plain text, for blocks that are not highlighted.
+pub def plain_html(source : String) : String
+  esc(source)
+end

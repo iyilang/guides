@@ -1,0 +1,9 @@
+iyi guides
+
+The chapters and examples adapt iyi's sample programs and documentation from
+iyilang/iyi (Apache-2.0). iyi's own notices apply to that material, and are
+kept in the iyi release at share/licenses/iyi/NOTICE.md.
+
+The generator's Markdown renderer is jwaldrip/markd v0.1.0, used as a
+dependency of this module. The highlighter is built from the compiler's own
+Crystal::SyntaxHighlighter::HTML, which ships in the iyi release.

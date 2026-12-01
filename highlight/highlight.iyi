@@ -1,0 +1,6 @@
+require "crystal/syntax_highlighter/html"
+
+# Reads one iyi program on stdin and prints the compiler's own highlighting of
+# it as HTML. It is built with `iyi build --crystal`, so the lexer is iyi's.
+source = STDIN.gets_to_end
+puts Crystal::SyntaxHighlighter::HTML.highlight(source)

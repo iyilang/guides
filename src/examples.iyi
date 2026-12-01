@@ -1,0 +1,90 @@
+module src/examples
+
+import std/dir::{Dir}
+import std/file::{File}
+import std/regex
+import std/text
+
+import src/model::{Chapter, Guides, load}
+import src/render::{Block, COMPILER, render_chapter}
+import src/run::{Ran, run_command}
+
+# The module file a program's first line names, relative to the scratch
+# directory: "module app/greeter" is app/greeter.iyi, and no module line means
+# main.iyi.
+def module_path(source : String) : String
+  first = source.lines.find { |line| !line.strip.empty? }
+  if first && first.starts_with?("module ")
+    name = first[7, first.size - 7].strip
+    raise "module #{name.inspect} is not a module path" unless name.match(/\A[a-z][a-z0-9_]*(?:\/[a-z][a-z0-9_]*)*\z/)
+    return "#{name}.iyi"
+  end
+  "main.iyi"
+end
+
+# Writes one program into dir, creating the directories its module path needs.
+def write_program(dir : String, relative : String, source : String) : String
+  path = "#{dir}/#{relative}"
+  parent = path.rindex("/")
+  Dir.mkdir_p(path[0, parent]) if parent
+  File.write(path, source)
+  path
+end
+
+# Runs every checkable example of every chapter against the compiler on PATH.
+# Check and fmt for iyi blocks, run and output for run and predict blocks,
+# and the solution of each challenge against its expect fence. A chapter's
+# earlier iyi blocks are present in each later block's directory, so a
+# program can import a module the chapter wrote before it. Returns the log.
+pub def examples(root : String) : Array(String)
+  guides = load(root)
+  log = [] of String
+  scratch = "#{ENV.fetch("TMPDIR", "/tmp")}/guides-examples"
+  Dir.mkdir_p(scratch)
+  guides.chapters.each do |chapter|
+    rendered = render_chapter(chapter, guides, root, "")
+    earlier = [] of Tuple(String, String)
+    rendered.blocks.each do |block|
+      dir = "#{scratch}/#{chapter.slug}-#{block.line}"
+      Dir.mkdir_p(dir)
+      earlier.each { |pair| write_program(dir, pair[0], pair[1]) }
+      where = "#{chapter.path}:#{block.line}"
+      case block.kind
+      when "check"
+        relative = module_path(block.source)
+        file = write_program(dir, relative, block.source)
+        check = run_command("iyi", ["check", file], nil, dir)
+        raise "#{where}: iyi check failed:\n#{check.stdout}#{check.stderr}" unless check.exit_code == 0
+        fmt = run_command("iyi", ["fmt", "--check", file], nil, dir)
+        raise "#{where}: iyi fmt --check failed:\n#{fmt.stdout}#{fmt.stderr}" unless fmt.exit_code == 0
+        earlier << {relative, block.source}
+        log << "check #{where} ok"
+      when "run", "predict"
+        relative = module_path(block.source)
+        file = write_program(dir, relative, block.source)
+        ran = run_command("iyi", ["run", file], nil, dir)
+        raise "#{where}: iyi run exited #{ran.exit_code}:\n#{ran.stderr}" unless ran.exit_code == 0
+        expected = block.output || ""
+        raise "#{where}: output differs.\nexpected:\n#{expected}got:\n#{ran.stdout}" unless ran.stdout == expected
+        earlier << {relative, block.source}
+        log << "#{block.kind} #{where} ok (#{ran.stdout.lines.size} lines)"
+      when "challenge"
+        relative = module_path(block.source)
+        starter = write_program(dir, relative, block.source)
+        check = run_command("iyi", ["check", starter], nil, dir)
+        raise "#{where}: the starter does not pass iyi check:\n#{check.stdout}#{check.stderr}" unless check.exit_code == 0
+        solution_text = block.solution || raise "#{where}: a challenge has no solution"
+        solution_dir = "#{dir}/solution"
+        Dir.mkdir_p(solution_dir)
+        solution_file = write_program(solution_dir, relative, solution_text)
+        ran = run_command("iyi", ["run", solution_file], nil, solution_dir)
+        raise "#{where}: the solution exited #{ran.exit_code}, expected #{block.exit_code}:\n#{ran.stderr}" unless ran.exit_code == block.exit_code
+        expected = block.output || ""
+        raise "#{where}: the solution printed the wrong output:\nexpected:\n#{expected}got:\n#{ran.stdout}" unless ran.stdout == expected
+        earlier << {relative, solution_text}
+        log << "challenge #{where} ok (solution)"
+      end
+    end
+  end
+  log
+end

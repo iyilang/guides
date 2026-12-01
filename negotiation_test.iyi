@@ -1,0 +1,21 @@
+module negotiation_test
+
+import src/negotiation::{markdown_accepted?}
+
+cases = {
+  ""                                                 => false,
+  "*/*"                                              => false,
+  "text/markdown"                                    => true,
+  "text/x-markdown; q=0.8, text/html; q=0.8"         => true,
+  "text/markdown; q=0.4, text/html; q=0.9"           => false,
+  "text/markdown; q=0, text/html; q=0"               => false,
+  "text/markdown; q=wat"                             => false,
+  "text/markdown; q=1.1"                             => false,
+  "text/*; q=1, text/markdown; q=0.5"                => false,
+  "*/*; q=1, text/html; q=0.1, text/markdown; q=0.5" => true,
+}
+cases.each do |header, expected|
+  actual = markdown_accepted?(header)
+  raise "Accept #{header.inspect}: got #{actual}, expected #{expected}" if actual != expected
+end
+puts "negotiation: #{cases.size} cases passed"

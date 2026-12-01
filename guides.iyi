@@ -1,0 +1,58 @@
+module guides
+
+import std/io
+
+import src/check::{check_tree}
+import src/examples::{examples}
+import src/site::{build}
+import src/serve::{serve}
+
+USAGE = "usage:
+  guides build --source DIR --out DIR --commit SHA --compiler-version V
+  guides check DIR
+  guides examples --source DIR
+  guides serve DIR [--port N]"
+
+# The value that follows a flag, or an error naming the flag.
+def flag(args : Array(String), name : String) : String
+  index = args.index(name)
+  raise "#{name} is required\n#{USAGE}" unless index
+  raise "#{name} needs a value\n#{USAGE}" if index + 1 >= args.size
+  args[index + 1]
+end
+
+def flag?(args : Array(String), name : String) : String?
+  index = args.index(name)
+  return nil unless index && index + 1 < args.size
+  args[index + 1]
+end
+
+def main(args : Array(String)) : Int32
+  raise USAGE if args.empty?
+  command = args[0]
+  rest = args[1, args.size - 1]
+  case command
+  when "build"
+    build(flag(rest, "--source"), flag(rest, "--out"), flag(rest, "--commit"), flag(rest, "--compiler-version"))
+    puts "built #{flag(rest, "--out")}"
+    0
+  when "check"
+    problems = check_tree(rest[0])
+    problems.each { |problem| STDERR.puts problem }
+    puts problems.empty? ? "tree ok" : "#{problems.size} problems"
+    problems.empty? ? 0 : 1
+  when "examples"
+    log = examples(flag(rest, "--source"))
+    log.each { |line| puts line }
+    puts "#{log.size} examples checked"
+    0
+  when "serve"
+    port = (flag?(rest, "--port") || "8080").to_i
+    serve(rest[0], port)
+    0
+  else
+    raise "unknown command #{command}\n#{USAGE}"
+  end
+end
+
+exit(main(Program.args))

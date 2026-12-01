@@ -1,0 +1,24 @@
+module src/run
+
+import std/process::{Process, ProcessResult}
+
+# What one command came back with.
+pub class Ran
+  getter exit_code : Int32
+  getter stdout : String
+  getter stderr : String
+
+  def initialize(@exit_code : Int32, @stdout : String, @stderr : String)
+  end
+end
+
+# Runs a command and returns its exit code and output. A command that cannot
+# start is an error, not a result: the build must not read a missing tool as
+# a program that printed nothing.
+pub def run_command(command : String, args : Array(String), input : String?, chdir : String?) : Ran
+  result = Process.run(command, args, input: input, chdir: chdir)
+  if result.is_a?(ProcessResult)
+    return Ran.new(result.exit_code, result.stdout, result.stderr)
+  end
+  raise "could not run #{command}: #{result.inspect}"
+end

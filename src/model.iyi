@@ -1,0 +1,156 @@
+module src/model
+
+import std/dir::{Dir}
+import std/regex
+import std/regex
+import std/file::{File}
+import std/text
+
+import src/text::{slugify}
+
+# One part of chapters, from guides/groups.yml, in the order the file lists.
+pub class Group
+  getter dir : String
+  getter title : String
+
+  def initialize(@dir : String, @title : String)
+  end
+end
+
+# One chapter: frontmatter plus the Markdown body that follows it.
+pub class Chapter
+  getter slug : String
+  getter part : Group
+  getter order : Int32
+  getter title : String
+  getter summary : String
+  getter verified : String?
+  getter spec : Array(String)
+  getter sources : Array(String)
+  getter path : String
+  getter body : String
+  getter body_line : Int32
+
+  def initialize(@slug : String, @part : Group, @order : Int32, @title : String, @summary : String, @verified : String?, @spec : Array(String), @sources : Array(String), @path : String, @body : String, @body_line : Int32)
+  end
+end
+
+pub class Guides
+  getter groups : Array(Group)
+  getter chapters : Array(Chapter)
+
+  def initialize(@groups : Array(Group), @chapters : Array(Chapter))
+  end
+
+  # The chapter with this slug, or nil.
+  def chapter(slug : String) : Chapter?
+    @chapters.find { |c| c.slug == slug }
+  end
+end
+
+FRONT_KEYS     = ["title", "order", "summary", "verified", "spec", "sources"]
+RESERVED_SLUGS = ["index", "404", "search", "sitemap", "robots", "assets", "api", "mcp", "guides", "llms"]
+
+# Reads guides/groups.yml: "- dir: NAME" starts a part and "  title: TEXT"
+# names it. Refuses anything else, so the file cannot quietly drop a part.
+pub def load_groups(root : String) : Array(Group)
+  groups = [] of Group
+  dir = nil
+  title = nil
+  lines = File.read("#{root}/guides/groups.yml").lines
+  lines.each_with_index do |raw, index|
+    line = raw.rstrip
+    next if line.empty? || line.starts_with?("#")
+    if line.starts_with?("- dir: ")
+      raise "guides/groups.yml:#{index + 1}: a part needs a title before the next one" if dir && title.nil?
+      dir = line[7, line.size - 7].strip
+      title = nil
+    elsif line.starts_with?("  title: ") && dir
+      title = line[9, line.size - 9].strip
+      groups << Group.new(dir, title)
+    else
+      raise "guides/groups.yml:#{index + 1}: expected \"- dir: NAME\" or \"  title: TEXT\""
+    end
+  end
+  raise "guides/groups.yml names no groups" if groups.empty?
+  groups
+end
+
+# Parses the frontmatter at the top of a chapter. Only the keys in FRONT_KEYS
+# are accepted; a list is written [a, b] and its items may be quoted.
+def parse_front(path : String, lines : Array(String)) : Hash(String, String)
+  raise "#{path}: a chapter starts with a --- frontmatter block" unless lines[0]? && lines[0].strip == "---"
+  front = {} of String => String
+  index = 1
+  while index < lines.size && lines[index].strip != "---"
+    line = lines[index]
+    colon = line.index(":")
+    raise "#{path}:#{index + 1}: frontmatter lines are \"key: value\"" unless colon
+    key = line[0, colon].strip
+    raise "#{path}:#{index + 1}: frontmatter key #{key.inspect} is not one of #{FRONT_KEYS.join(", ")}" unless FRONT_KEYS.includes?(key)
+    front[key] = line[colon + 1, line.size - colon - 1].strip
+    index += 1
+  end
+  raise "#{path}: frontmatter is not closed by ---" if index >= lines.size
+  front["__body_line"] = (index + 2).to_s
+  front
+end
+
+def unquote(value : String) : String
+  if value.size >= 2 && ((value.starts_with?("\"") && value.ends_with?("\"")) || (value.starts_with?("'") && value.ends_with?("'")))
+    return value[1, value.size - 2]
+  end
+  value
+end
+
+def list_value(value : String) : Array(String)
+  inner = value.strip
+  raise "a list is written [a, b]: #{value.inspect}" unless inner.starts_with?("[") && inner.ends_with?("]")
+  inner = inner[1, inner.size - 2].strip
+  return [] of String if inner.empty?
+  inner.split(',').map { |item| unquote(item.strip) }
+end
+
+# Loads every chapter under guides/<part>/NN-slug.md in book order, and
+# refuses anything the content contract (G2) does not allow.
+pub def load(root : String) : Guides
+  groups = load_groups(root)
+  chapters = [] of Chapter
+  seen = {} of String => String
+  groups.each do |part|
+    dir = "#{root}/guides/#{part.dir}"
+    next unless Dir.exists?(dir)
+    Dir.glob("#{dir}/*.md").sorted.each do |path|
+      name = path.split('/').last
+      match = name.match(/\A(\d\d)-([a-z0-9]+(?:-[a-z0-9]+)*)\.md\z/)
+      raise "#{path}: a chapter file is NN-slug.md with a two-digit NN and a lowercase slug" unless match
+      number = match[1].to_i
+      slug = match[2]
+      raise "#{path}: slug #{slug.inspect} is reserved" if RESERVED_SLUGS.includes?(slug)
+      raise "#{path}: slug #{slug.inspect} is already used by #{seen[slug]}" if seen[slug]?
+      seen[slug] = path
+      lines = File.read(path).lines
+      front = parse_front(path, lines)
+      order = (front["order"]? || "").to_i
+      raise "#{path}: order must equal the file's NN (#{number})" unless front["order"]? && order == number
+      title = unquote(front["title"]? || "")
+      raise "#{path}: title is required" if title.empty?
+      summary = unquote(front["summary"]? || "")
+      raise "#{path}: summary is required" if summary.empty?
+      verified = front["verified"]?
+      verified = unquote(verified) if verified
+      verified = nil if verified == "null" || verified == ""
+      spec = front["spec"]? ? list_value(front["spec"]) : [] of String
+      sources = front["sources"]? ? list_value(front["sources"]) : [] of String
+      body_start = front["__body_line"].to_i
+      body = lines[body_start - 1, lines.size - body_start + 1].join("\n") + "\n"
+      body_lines = body.lines
+      body_lines.each_with_index do |line, offset|
+        raise "#{path}:#{body_start + offset}: a body starts at ## (the page writes the h1 from title)" if line.starts_with?("# ")
+      end
+      chapters << Chapter.new(slug, part, order, title, summary, verified, spec, sources, path, body, body_start)
+    end
+  end
+  raise "no chapters under guides/" if chapters.empty?
+  Guides.new(groups, chapters)
+end
