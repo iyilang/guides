@@ -2,7 +2,8 @@
 # example, builds the static tree and the pages server, and checks the tree.
 # The final stage carries only the server and the tree, and runs as uid 10001.
 FROM ubuntu:24.04 AS build
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git build-essential libgc-dev libpcre2-dev libevent-dev && rm -rf /var/lib/apt/lists/*
+RUN printf 'Acquire::ForceIPv4 "true";\nAcquire::Retries "5";\n' > /etc/apt/apt.conf.d/99guides \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git build-essential libgc-dev libpcre2-dev libevent-dev && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://raw.githubusercontent.com/iyilang/iyi/v0.22.0/install.sh | IYI_VERSION=0.22.0 IYI_PREFIX=/opt/iyi sh
 ENV PATH=/opt/iyi/bin:$PATH IYI_CACHE_DIR=/iyi-cache
 WORKDIR /src
