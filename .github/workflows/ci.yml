@@ -71,7 +71,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the image
-        run: docker build -t iyi-guides:ci .
+        # The build's apt and installer fetches must reach the network; the default
+        # bridge could not reach archive.ubuntu.com on the hosted runner (run 46667632018).
+        run: docker build --network host -t iyi-guides:ci .
       - name: Run the image and smoke it
         run: |
           docker run -d --name guides -p 8080:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 iyi-guides:ci
