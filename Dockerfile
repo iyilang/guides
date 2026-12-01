@@ -7,7 +7,8 @@ RUN printf 'Acquire::ForceIPv4 "true";\nAcquire::Retries "5";\n' > /etc/apt/apt.
       if apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git build-essential libgc-dev libpcre2-dev libevent-dev; then ok=1; break; fi; \
       echo "apt attempt $attempt failed; retrying" >&2; sleep 20; \
     done; rm -rf /var/lib/apt/lists/*; [ "$ok" = 1 ]
-RUN curl -fsSL https://raw.githubusercontent.com/iyilang/iyi/v0.22.0/install.sh | IYI_VERSION=0.22.0 IYI_PREFIX=/opt/iyi sh
+COPY ci/install-iyi.sh /tmp/install-iyi.sh
+RUN IYI_PREFIX=/opt/iyi bash /tmp/install-iyi.sh
 ENV PATH=/opt/iyi/bin:$PATH IYI_CACHE_DIR=/iyi-cache
 WORKDIR /src
 COPY . .
