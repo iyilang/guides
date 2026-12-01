@@ -20,11 +20,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test installer retry
+        run: bash ci/test-install-iyi.sh
       - name: Install build dependencies and iyi 0.22.0
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential libgc-dev libpcre2-dev libevent-dev
-          curl -fsSL https://raw.githubusercontent.com/iyilang/iyi/v0.22.0/install.sh | IYI_VERSION=0.22.0 IYI_PREFIX="$HOME/iyi" sh
+          IYI_PREFIX="$HOME/iyi" bash ci/install-iyi.sh
           echo "$HOME/iyi/bin" >> "$GITHUB_PATH"
       - name: Format and unit tests
         run: |
