@@ -1,14 +1,16 @@
-# guides.iyi.dev mock: the ebru book
+# guides.iyi.dev mock
 
-A clickable mock of the iyi guides, for review before the real site is built. `guides-mock.html` is the whole mock in one self-contained file: fonts, images, styles, scripts and all 16 chapters are inlined, it makes no network requests, and its routes are hash routes (`#/guides/<slug>`), so it also works inside a Relic's sandboxed frame.
+A clickable mock of the iyi guides, for review before the real site is built. `guides-mock.html` is the whole mock in one self-contained file: fonts, the mascot, styles, scripts and all 16 chapters are inlined, it makes no network requests, and its routes are hash routes (`#/guides/<slug>`), so it also works inside a Relic's sandboxed frame.
 
-## The idea
+## The brand
 
-The guides are set as a bound book with ebru endpapers. *iyi* is Turkish for "good", and ebru is the Turkish craft of marbling paper. The title page opens on a marbled endpaper, and each of the six parts is "bound" in a traditional pattern (battal, taraklı, gelgit, bülbül yuvası, şal, hatip), shown beside the part in the contents and as a strip above each of its chapters. The papers are computed, not drawn: `ebru/ebru.js` implements Jaffer and Lu's mathematical marbling model, and every sheet is one run with a fixed seed. The dark scheme is the same sheets floated on indigo-dyed paper with saffron ink, not an inversion.
+The guides are iyi.dev's Learn section, so the mock wears iyi.dev's chrome and tokens rather than a look of its own: the same masthead and nav with Learn current, the same footer, dark by default with iyi.dev's light scheme behind the toggle (stored under the same `iyi-theme` key), and the same buttons, chips, code panels and syntax colours. The values were read from the website repo (`src/styles/`, the header and footer components) and from the live site; the tokens are in `src/style.css` with a note where each came from.
 
-Type: Literata for text and Atkinson Hyperlegible Mono for code. Both are under the SIL Open Font License 1.1 (`fonts/OFL-*.txt`), which permits embedding.
+Type is what iyi.dev vendors: Mona Sans Variable, with its width axis, for headings and text, and JetBrains Mono Variable for code and small labels. Both are under the SIL Open Font License 1.1 (`fonts/OFL-*.txt`).
 
-The reader follows Elixir's guides: a sidebar tree grouped by part, an "On this page" outline that follows the scroll, Previous and Next at the foot of each chapter, Copy on every code block, instant search with `/` to focus, light and dark schemes, a drawer at phone width, and a 404 for unknown addresses.
+The heart mascot and the favicon are copied unchanged from the website repo (`brand/`, with `brand/NOTICE.md`). The mascot is the one illustration: it waves beside the contents and the 404 page, and a small one marks the eyebrow of each chapter, as on iyi.dev.
+
+The reader follows Elixir's guides: a sidebar tree grouped by part, an outline of the chapter that follows the scroll, Previous and Next at the foot of each chapter, Copy on every code block, instant search with `/` to focus, a chapters drawer and folded site menu at phone width, and a 404 that suggests chapters sharing a word with the address.
 
 ## Layout
 
@@ -16,12 +18,10 @@ The reader follows Elixir's guides: a sidebar tree grouped by part, an "On this 
 |---|---|
 | `content/*.md` | The chapters, with front matter for slug, part and summary. `{check}` marks a claim not yet run against iyi 0.22.0. |
 | `src/` | The page shell, stylesheet, app script and the Relic click and submit handlers. |
-| `ebru/ebru.js`, `ebru/render.html` | The marbling generator, and a page that renders every sheet for saving into `img/`. |
-| `img/` | The rendered sheets, light and dark, as WebP. |
+| `brand/` | The mascot and favicon from iyi.dev, and their notice. |
 | `fonts/` | The woff2 subsets that are inlined, with their licences. |
 | `build.mjs` | Builds `guides-mock.html` and `chapters.json`. |
 | `shots/` | Screenshots and design-gate measurements of this build. |
-| `sandbox-probe.html` | Loads the built file in an `allow-scripts` sandboxed iframe, as a Relic does. |
 
 ## Building
 
@@ -30,11 +30,9 @@ bun install
 bun build.mjs
 ```
 
-To re-render the papers, serve this directory over loopback HTTP, open `ebru/render.html` in a headless browser, and save each entry of `window.SHEETS_OUT` as `img/ebru-<name>.webp`.
-
 ## Content and what is not verified
 
-The chapters adapt the iyi README, INSTALL.md, SPEC.md, the website's tour samples and the db and sqlite package READMEs. Every example shown as run was run against the iyi 0.22.0 release on macOS arm64, and the outputs are what it printed. Claims that were not run carry a visible "check against 0.22" marker: the Windows installer, building from source, `gh attestation`, editor setups, `iyi mod tidy`, `mod reach`, `mod release`, `iyi bind`, `iyi migrate`, `--static` on Linux, WebAssembly, cancellation, and the README's benchmark figures.
+The chapters adapt the iyi README, INSTALL.md, SPEC.md, the website's tour samples and the db and sqlite package READMEs. Every example shown as run was run against the iyi 0.22.0 release on macOS arm64, and the outputs are what it printed. Claims that were not run carry a visible "check 0.22" marker: the Windows installer, building from source, `gh attestation`, editor setups, `iyi mod tidy`, `mod reach`, `mod release`, `iyi bind`, `iyi migrate`, `--static` on Linux, WebAssembly, cancellation, and the README's benchmark figures.
 
 Running the compiler turned up three places where the existing docs or release disagree with 0.22.0:
 
@@ -44,8 +42,7 @@ Running the compiler turned up three places where the existing docs or release d
 
 ## Checks on this build
 
-- At 1440x900 and 390x844, in light and dark, all 19 routes (contents, 16 chapters, two unknown addresses) have `scrollWidth - clientWidth` of 0, no element overflows the page, code blocks scroll inside themselves, no image fails, and the console is clean.
-- Real clicks on every sidebar link, every Next and every Previous link change the hash and the heading, mark the current chapter and expand its part.
-- Body, muted, link and code text pass WCAG AA (4.5:1) in both schemes; the lowest pair is code comments at 5.19:1 in light.
-- In a sandboxed frame the origin is `null`; links, Next, the outline, search with Enter and `/` work, the theme falls back to memory with a notice, and Copy opens a dialog because the clipboard is refused.
-- The design gate (`cld:image-rich-experiences`) passes the contents page. It flags the chapter page for `imagery-starves-after-hero`: the part's marbled strip is the only image in a text-first reader, which is deliberate. Similarity to every registered site is below the 0.59 threshold (highest 0.527).
+- At 1440x900 and 390x844, in dark and light, all 19 routes (contents, 16 chapters, a section anchor, an unknown address) have `scrollWidth - clientWidth` of 0, no element overflows the page, no image fails, and the console is clean.
+- axe-core 4.14 (WCAG 2 A and AA) reports no violations on any of those 76 loads. The lowest passing contrast is 4.54:1, white on iyi.dev's dark-scheme red in the primary button, which is iyi.dev's own pairing.
+- Real clicks on every Next and Previous link, and on every chapter in the sidebar tree, change the hash and the heading and mark the current chapter. Search with `/` and Enter opens the first hit, the outline marks the section in view, and the scheme toggle stores its choice.
+- The design gate (`cld:image-rich-experiences`) was run only to record it, since the brand is iyi.dev's by direction: the chapter page passes; the contents page fails `imagery-starves-after-hero` (the mascot is the only image). Similarity to every registered site is below the 0.59 threshold (highest 0.560, han.guru).

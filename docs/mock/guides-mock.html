@@ -222,15 +222,17 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
   gap: 0 clamp(24px, 3vw, 48px); align-items: start;
   min-height: calc(100vh - var(--bar-h));
 }
-body[data-view="landing"] .frame { grid-template-columns: minmax(0, 1fr); max-width: calc(var(--page) + 2 * var(--edge)); }
-body[data-view="landing"] .sidebar, body[data-view="landing"] .outline, body[data-view="missing"] .outline { display: none; }
-body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+/* The landing and the 404 keep the chapter tree and its search, as Elixir's
+ * guides do; only a chapter has an outline to show. */
+body[data-view="landing"] .outline, body[data-view="missing"] .outline { display: none; }
+body[data-view="landing"] .frame, body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0, 1fr); max-width: calc(var(--page) + 2 * var(--edge)); }
 
 /* --------------------------------------------------------------- sidebar */
 .sidebar {
   position: sticky; top: var(--bar-h);
   max-height: calc(100vh - var(--bar-h)); overflow-y: auto; overscroll-behavior: contain;
-  padding: 28px 4px 40px 0;
+  /* 4px each side so the 3px focus ring of the search field is not clipped */
+  padding: 28px 4px 40px; margin-inline-start: -4px;
 }
 .search { position: relative; margin-bottom: 22px; }
 .search input {
@@ -249,7 +251,9 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 }
 .search input:focus ~ .slash { display: none; }
 .results {
-  position: absolute; z-index: 45; top: calc(100% + 6px); left: 0; width: min(30rem, calc(100vw - 2 * var(--edge)));
+  /* The sidebar scrolls, which clips anything wider than it, so the panel
+   * keeps to the field's width and wraps. */
+  position: absolute; z-index: 45; top: calc(100% + 6px); left: 0; right: 0; overflow-wrap: break-word;
   max-height: min(70vh, 32rem); overflow: auto; overscroll-behavior: contain;
   background: var(--card); border: var(--hair) solid var(--hairline); border-radius: 14px; box-shadow: var(--shadow);
   padding: 6px;
@@ -261,7 +265,7 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 .result .r-title { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
 .result .r-where { display: block; font-size: 13px; color: var(--graphite); line-height: 1.45; margin-top: 2px; }
 .result .r-where i { display: block; font-style: normal; font: 400 11.5px/1.5 var(--font-mono); color: var(--mute); margin-top: 3px; }
-.result mark { background: var(--brand-soft); color: var(--brand-deep); border-radius: 3px; padding: 0 2px; }
+.result mark { background: var(--brand-soft); color: var(--brand-deep); border-radius: 2px; padding: 0; }
 
 .tree .home { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 14px; font-weight: 600; color: var(--brand-deep); }
 .tree .home img { width: 20px; height: auto; }
@@ -305,11 +309,13 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 }
 .prose { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .prose > * { margin: 0; }
-.prose p, .prose li { font-size: 16.5px; line-height: 1.7; color: var(--ink); opacity: 0.92; }
+/* iyi.dev sets lesson text at opacity 0.92; mixing the colour instead gives the
+ * same ink without fading the chips and code set inside the paragraph. */
+.prose p, .prose li { font-size: 16.5px; line-height: 1.7; color: color-mix(in srgb, var(--ink) 92%, var(--paper)); }
 .prose p { text-wrap: pretty; }
 .prose a { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 0.18em; }
 .prose a:hover { color: var(--ink); }
-.prose strong { font-weight: 650; opacity: 1; }
+.prose strong { font-weight: 650; color: var(--ink); }
 .prose h2, .prose h3 { margin-top: 20px; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.3; }
 .prose h3 { font-size: 20px; }
 .prose h2 .anchor, .prose h3 .anchor { color: inherit; text-decoration: none; }
@@ -349,21 +355,23 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 .copy:hover { color: var(--ink); border-color: var(--graphite); }
 .copy svg { width: 13px; height: 13px; }
 .copy.done { color: var(--ok); }
-.code pre { margin: 0; padding: 16px 18px; overflow-x: auto; overscroll-behavior-x: contain; font-size: 13px; line-height: 1.7; tab-size: 2; color: var(--ink); }
+.code pre { margin: 0; padding: 16px 18px; overflow-x: auto; overscroll-behavior-x: contain; font-size: 12.5px; line-height: 1.7; tab-size: 2; color: var(--ink); }
 .code code { font: inherit; white-space: pre; }
-.t-k { color: var(--brand-deep); font-weight: 600; }
+/* The classes follow iyi.dev's src/styles/code.css: keywords brand-deep,
+ * strings ok, numbers and symbols graphite, punctuation and comments mute. */
+.t-k { color: var(--brand-deep); font-weight: 500; }
 .t-k2 { color: var(--ink); }
 .t-s { color: var(--ok); }
-.t-i { color: var(--brand-deep); }
-.t-n { color: var(--warn); }
-.t-y { color: var(--warn); }
+.t-i { color: var(--mute); }
+.t-n { color: var(--graphite); }
+.t-y { color: var(--graphite); }
 .t-v { color: var(--ink); }
-.t-f { color: var(--ink); font-weight: 600; }
+.t-f { color: var(--ink); }
 .t-c { color: var(--mute); }
-.t-cmd { color: var(--brand-deep); font-weight: 600; }
+.t-cmd { color: var(--ink); font-weight: 500; }
 .t-p { color: var(--mute); user-select: none; }
 .t-in { color: var(--ink); font-weight: 500; }
-.t-o { color: var(--ink); }
+.t-o { color: var(--mute); }
 .t-gap { color: var(--mute); }
 .t-err { color: var(--brand-deep); font-weight: 600; }
 .t-note { color: var(--warn); }
@@ -371,7 +379,7 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 /* admonitions: the lesson page's .premise with a chip naming the kind */
 .adm { margin: 0; padding: 14px 16px; border-radius: var(--radius); background: var(--raise); display: flex; flex-direction: column; gap: 8px; }
 .adm-label { margin: 0; }
-.adm-body p { font-size: 15px; line-height: 1.6; opacity: 1; margin: 0 0 8px; }
+.adm-body p { font-size: 15px; line-height: 1.6; margin: 0 0 8px; }
 .adm-body p:last-child { margin-bottom: 0; }
 .adm-warning { box-shadow: inset 2px 0 0 var(--brand); }
 .adm-check { box-shadow: inset 2px 0 0 var(--warn); }
@@ -383,7 +391,7 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 .pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 28px; border-top: var(--hair) solid var(--hairline); }
 .pager .button { height: auto; min-height: 44px; padding-block: 10px; line-height: 1.3; max-width: 100%; }
 .pager .button span { display: block; }
-.pager .button .dir { font: 400 11.5px/1.4 var(--font-mono); opacity: 0.8; }
+.pager .button .dir { font: 400 11.5px/1.4 var(--font-mono); }
 .pager .next { margin-inline-start: auto; text-align: right; }
 
 /* outline: the lesson page's "In this step" */
@@ -418,7 +426,7 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 .card__bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: var(--hair) solid var(--hairline); font: 400 12px var(--font-mono); color: var(--mute); }
 .card__bar strong { font-family: var(--font-sans); font-size: 17px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
 .card ol { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
-.card li a { display: grid; grid-template-columns: 30px 1fr; gap: 2px 8px; padding: 12px; border-radius: 10px; text-decoration: none; color: var(--ink); height: 100%; }
+.card li a { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto 1fr; align-content: start; gap: 2px 8px; padding: 12px; border-radius: 10px; text-decoration: none; color: var(--ink); height: 100%; }
 .card li a:hover { background: var(--raise); color: var(--ink); }
 .card li a .num { grid-row: span 2; font: 400 13px/1.5 var(--font-mono); color: var(--mute); }
 .card li a b { font-weight: 600; font-size: 16px; line-height: 1.35; }
@@ -448,6 +456,7 @@ body[data-view="missing"] .frame { grid-template-columns: var(--side-w) minmax(0
 .colophon-links a { font-size: 15px; color: var(--ink); text-decoration: none; }
 .colophon-links a:hover { color: var(--brand-deep); }
 .colophon-bottom { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: var(--hair) solid var(--hairline); font: 400 12px var(--font-mono); color: var(--mute); }
+.colophon-bottom a { color: inherit; text-decoration: underline; text-underline-offset: 0.18em; }
 
 /* toast, dialog */
 .toast {
@@ -497,13 +506,12 @@ dialog .button { margin-top: 12px; }
   .frame, body[data-view="missing"] .frame { grid-template-columns: minmax(0, 1fr); }
   .sidebar {
     position: fixed; z-index: 40; left: 0; top: calc(var(--bar-h) + 53px); bottom: 0; max-height: none;
-    width: min(21rem, 88vw); padding: 20px var(--edge) 40px; background: var(--paper);
+    width: min(21rem, 88vw); padding: 20px var(--edge) 40px; margin: 0; background: var(--paper);
     border-right: var(--hair) solid var(--hairline); box-shadow: var(--shadow);
     transform: translateX(-100%); visibility: hidden;
     transition: transform 0.22s ease, visibility 0s linear 0.22s;
   }
   body.drawer .sidebar { transform: none; visibility: visible; transition: transform 0.22s ease; }
-  body[data-view="landing"] .sidebar { display: block; }
   .scrim { position: fixed; inset: calc(var(--bar-h) + 53px) 0 0 0; z-index: 35; background: var(--scrim); }
   .hero { grid-template-columns: minmax(0, 1fr); }
   .hero-mascot { order: -1; max-width: 160px; justify-self: start; }
@@ -1710,6 +1718,7 @@ const MASCOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAnQAAAJPCAYAAAD11E
     setDrawer(false, false);
     setMenu(false);
     closeResults();
+    if (dialog.open) dialog.close();
     let m;
     if (!hash || hash === "#" || hash === "#/") {
       currentSlug = null;

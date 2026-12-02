@@ -248,6 +248,7 @@
     setDrawer(false, false);
     setMenu(false);
     closeResults();
+    if (dialog.open) dialog.close();
     let m;
     if (!hash || hash === "#" || hash === "#/") {
       currentSlug = null;
