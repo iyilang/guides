@@ -4,31 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="light dark">
-<title>The iyi guides</title>
+<meta name="theme-color" content="#0a0908">
+<title>Guides | iyi</title>
+<link rel="icon" type="image/png" sizes="32x32" href="{{FAVICON}}">
 <!--
-  ART DIRECTION: the guides are a bound book with ebru endpapers.
-
-  iyi is Turkish for "good", and ebru is the Turkish craft of floating ink on
-  sized water and lifting it onto paper: the marbled sheets that lined the
-  covers of Ottoman books. These guides are the language's handbook, so they
-  are set as a book. The title spread opens on a marbled endpaper; each of the
-  six parts is "bound" in a different traditional pattern (battal, taraklı,
-  gelgit, bülbül yuvası, şal, hatip), shown beside the part in the contents
-  and as the part's marbled edge above every chapter. The patterns are not
-  photographs or drawings: each is one run of Jaffer and Lu's mathematical
-  marbling model (ink drops pushing ink outward, tines pulled through it),
-  computed once with a fixed seed and inlined as WebP.
-
-  The palette is the marbler's tray: çivit indigo for links and keywords,
-  ochre, madder and celadon for what a reader must notice, on a cool sized-paper
-  ground. Dark is not an inversion: it is indigo-dyed paper with saffron ink.
-  Type: Literata, a book face drawn for long reading on screens, with its
-  optical sizes doing the display work; Atkinson Hyperlegible Mono for code,
-  because it keeps 0/O, 1/l/I and the Turkish dotted and dotless i (i/ı/İ)
-  apart. Both are SIL Open Font License 1.1, which permits embedding.
-  Margin notes, leader-dotted contents and roman part numbers come from the
-  book, not from a web template.
+  guides.iyi.dev is the Learn section of iyi.dev, so it wears iyi.dev's own
+  clothes: the same tokens (src/styles/tokens.css), the same masthead with
+  Learn active, the same footer, buttons, code panels and chips, Mona Sans and
+  JetBrains Mono, and the heart mascot copied from the website repository.
+  Dark is the default, as on iyi.dev; the switch in the masthead turns on the
+  site's light palette. See brand/NOTICE.md for where each asset came from.
 -->
 <style>
 /*FONTS*/
@@ -36,50 +21,107 @@
 </style>
 <script>
 (function () {
-  var t = null;
-  try { t = localStorage.getItem("iyi-guides-theme"); } catch (e) {}
-  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  try { if (localStorage.getItem("iyi-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
 })();
 </script>
 </head>
 <body data-view="landing">
-<button type="button" class="skip">Skip to the text</button>
-<header class="bar">
-  <button type="button" class="icon-btn menu" aria-controls="sidebar" aria-expanded="false" aria-label="Open the contents">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
-  </button>
-  <a class="mark" href="#/" aria-label="The iyi guides, contents"><b>iyi</b> <i>guides</i></a>
-  <span class="edition">for iyi 0.22.0</span>
-  <form class="search" role="search" autocomplete="off">
-    <label class="vh" for="q">Search the guides</label>
-    <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6 17 17"/></svg>
-    <input id="q" name="q" type="text" inputmode="search" placeholder="Search the guides" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" spellcheck="false">
-    <kbd class="slash" aria-hidden="true">/</kbd>
-    <button type="submit" class="vh" tabindex="-1">Go to the first result</button>
-    <div id="results" class="results" role="listbox" aria-label="Search results" hidden></div>
-  </form>
-  <button type="button" class="icon-btn theme" aria-label="Colour scheme: follows your system. Switch to light">
-    <svg class="i-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13a6.5 6.5 0 0 0 0-13z" class="fill"/></svg>
-    <svg class="i-light" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2 16 16M4 16l1.8-1.8M14.2 5.8 16 4"/></svg>
-    <svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z"/></svg>
-  </button>
+<button type="button" class="skip">Skip to content</button>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="#/" aria-label="iyi guides, contents"><img data-mascot alt="" width="28" height="26"><span>iyi</span></a>
+    <nav id="site-nav" aria-label="Sections">
+      <ul>
+        <li><a href="https://iyi.dev/why/">Why iyi</a></li>
+        <li><a href="#/" aria-current="page">Learn</a></li>
+        <li><a href="https://iyi.dev/reference/">Reference</a></li>
+        <li><a href="https://iyi.dev/agents/">Agents</a></li>
+        <li><a href="https://iyi.dev/playground/">Playground</a></li>
+        <li><a href="https://iyi.dev/blog/">Blog</a></li>
+        <li><a href="https://iyi.dev/install/">Install</a></li>
+        <li><a href="https://packs.iyi.dev/">Packages</a></li>
+        <li><a href="https://forum.iyi.dev/">Forum</a></li>
+        <li><a href="https://github.com/iyilang/iyi">GitHub</a></li>
+      </ul>
+    </nav>
+    <div class="masthead-controls">
+      <button type="button" class="icon-button scheme-toggle" aria-label="Switch the color scheme">
+        <svg class="to-dark" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M14 8.53A6 6 0 1 1 7.47 2a4.67 4.67 0 0 0 6.53 6.53z"/></svg>
+        <svg class="to-light" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 1.1V3.4M8 12.6V14.9M1.1 8H3.4M12.6 8H14.9M3.12 3.12l1.63 1.63M11.25 11.25l1.63 1.63M3.12 12.88l1.63-1.63M11.25 4.75l1.63-1.63"/></svg>
+      </button>
+      <button type="button" class="icon-button menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
 </header>
+<div class="guidebar">
+  <button type="button" class="chapters-toggle" aria-controls="sidebar" aria-expanded="false">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
+    <span>Chapters</span>
+  </button>
+  <span class="guidebar-where"></span>
+</div>
 <div class="frame">
-  <nav id="sidebar" class="sidebar" aria-label="Chapters"></nav>
+  <aside id="sidebar" class="sidebar" aria-label="Guides">
+    <form class="search" role="search" autocomplete="off">
+      <label class="visually-hidden" for="q">Search the guides</label>
+      <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></svg>
+      <input id="q" name="q" type="text" inputmode="search" placeholder="Search the guides" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" spellcheck="false">
+      <kbd class="slash" aria-hidden="true">/</kbd>
+      <button type="submit" class="visually-hidden" tabindex="-1">Go to the first result</button>
+      <div id="results" class="results" role="listbox" aria-label="Search results" hidden></div>
+    </form>
+    <nav class="tree" aria-label="Chapters"></nav>
+  </aside>
   <div class="scrim" hidden></div>
   <main id="main" tabindex="-1"></main>
-  <aside class="outline" aria-label="On this page"></aside>
+  <aside class="outline" aria-label="In this chapter"></aside>
 </div>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <div class="colophon-top">
+      <div class="colophon-brand">
+        <a class="wordmark wordmark--large" href="#/"><img data-mascot alt="The iyi mascot, a waving heart" width="40" height="37"><span>iyi</span></a>
+        <p><strong>iyi is Turkish for good.</strong> iyi, or iyilang, is a fast, compiled programming language for developers and the agents working beside them, built on a single refusal: a module compiles against what its dependencies declare, never against what they do. Quick builds and small binaries follow from it.</p>
+        <a class="button button--ink" href="https://iyi.dev/install/">Install iyi &#8594;</a>
+      </div>
+      <nav class="colophon-links" aria-label="Footer">
+        <ul>
+          <li><a href="https://iyi.dev/why/">Why iyi</a></li>
+          <li><a href="#/">Learn</a></li>
+          <li><a href="https://iyi.dev/reference/">Reference</a></li>
+          <li><a href="https://iyi.dev/agents/">Agents</a></li>
+          <li><a href="https://iyi.dev/playground/">Playground</a></li>
+          <li><a href="https://iyi.dev/blog/">Blog</a></li>
+          <li><a href="https://iyi.dev/install/">Install</a></li>
+        </ul>
+        <ul>
+          <li><a href="https://packs.iyi.dev/">Packages</a></li>
+          <li><a href="https://github.com/iyilang/iyi">Source on GitHub</a></li>
+          <li><a href="https://www.reddit.com/r/iyilang/">Reddit</a></li>
+          <li><a href="https://discord.gg/hKYtbSNTx2">Discord</a></li>
+          <li><a href="https://forum.iyi.dev/">Forum</a></li>
+          <li><a href="https://x.com/iyi_lang">X</a></li>
+          <li><a href="https://iyi.dev/project/notice/">License and notices</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="colophon-bottom">
+      <span>latest release <a href="https://github.com/iyilang/iyi/releases/tag/v0.22.0">0.22.0</a> · 2026-11-22</span>
+      <span>guides draft · examples run against 0.22.0 on macOS arm64</span>
+    </p>
+  </div>
+</footer>
 <dialog id="copy-dialog" aria-labelledby="copy-title">
   <p id="copy-title" class="copy-title">This page cannot reach your clipboard. The text is selected below: copy it with your keyboard.</p>
   <textarea readonly rows="10" spellcheck="false" aria-labelledby="copy-title"></textarea>
-  <button type="button" class="plain-btn close-dialog">Close</button>
+  <button type="button" class="button button--ghost close-dialog">Close</button>
 </dialog>
 <!--TEMPLATES-->
 <script>
 /*DATA*/
-const ENDPAPER = "{{ENDPAPER}}";
-const SWATCH = {{SWATCHES}};
+const MASCOT = "{{MASCOT}}";
 /*APP*/
 </script>
 </body>

@@ -1,5 +1,6 @@
 // Builds guides-mock.html: one self-contained file, every asset inlined.
 // bun install && bun build.mjs
+// The page wears iyi.dev's brand: see brand/NOTICE.md.
 import { Marked } from "marked";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,18 +10,12 @@ const read = (p) => readFileSync(join(ROOT, p), "utf8");
 const b64 = (p) => readFileSync(join(ROOT, p)).toString("base64");
 
 const PARTS = [
-  { id: "getting-started", n: "I", title: "Getting started", ebru: "battal",
-    pattern: "battal", caption: "Bound in battal, the first pattern a marbler learns: stones of ink thrown onto the size and left to spread." },
-  { id: "language-basics", n: "II", title: "Language basics", ebru: "tarakli",
-    pattern: "taraklı", caption: "Bound in taraklı, the combed pattern: one comb drawn through the stones, the same way every time." },
-  { id: "concurrency", n: "III", title: "Concurrency", ebru: "gelgit",
-    pattern: "gelgit", caption: "Bound in gelgit, come-and-go: combed one way, then back between the first pass's lines." },
-  { id: "packages", n: "IV", title: "Packages", ebru: "bulbul",
-    pattern: "bülbül yuvası", caption: "Bound in bülbül yuvası, the nightingale's nest: combed, then turned into spirals with a stylus." },
-  { id: "testing", n: "V", title: "Testing", ebru: "sal",
-    pattern: "şal", caption: "Bound in şal, the shawl pattern: combed both ways, then drawn into waves." },
-  { id: "crystal-and-targets", n: "VI", title: "Crystal and other targets", ebru: "hatip",
-    pattern: "hatip", caption: "Bound in hatip, after Hatip Mehmed Efendi: drops let fall inside drops, then pulled into flowers." },
+  { id: "getting-started", n: "I", title: "Getting started" },
+  { id: "language-basics", n: "II", title: "Language basics" },
+  { id: "concurrency", n: "III", title: "Concurrency" },
+  { id: "packages", n: "IV", title: "Packages" },
+  { id: "testing", n: "V", title: "Testing" },
+  { id: "crystal-and-targets", n: "VI", title: "Crystal and other targets" },
 ];
 
 // ---------------------------------------------------------------- highlight
@@ -119,8 +114,9 @@ const LANG_LABEL = { iyi: "iyi", console: "shell session", sh: "shell", powershe
 const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "").replace(/[`"'.,:;!?()]/g, "")
   .replace(/[^a-z0-9ıüöçşğ]+/g, "-").replace(/^-|-$/g, "");
 
-const CHECK = '<span class="check" title="Not yet run against iyi 0.22.0">check against 0.22</span>';
-const ALERTS = { NOTE: "Note", TIP: "Tip", WARNING: "Warning", CHECK: "Check against 0.22" };
+const CHECK = '<span class="chip chip--warn check" title="Not yet run against iyi 0.22.0">check 0.22</span>';
+const ALERTS = { NOTE: "note", TIP: "tip", WARNING: "warning", CHECK: "check against 0.22" };
+const ALERT_CHIP = { NOTE: "chip", TIP: "chip chip--ok", WARNING: "chip chip--red", CHECK: "chip chip--warn" };
 
 function renderChapter(md, slug) {
   const headings = [];
@@ -136,7 +132,7 @@ function renderChapter(md, slug) {
       code({ text, lang }) {
         const l = lang || "text";
         return `<figure class="code" data-lang="${l}"><figcaption><span>${LANG_LABEL[l] || l}</span>` +
-          `<button type="button" class="copy" aria-label="Copy this ${LANG_LABEL[l] || l}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h7a2 2 0 0 1 2 2v7M3 5h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span>Copy</span></button></figcaption>` +
+          `<button type="button" class="copy" aria-label="Copy this ${LANG_LABEL[l] || l}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5h6a2 2 0 0 1 2 2v6M3.5 5.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/></svg><span>Copy</span></button></figcaption>` +
           `<pre tabindex="0"><code>${highlight(l, text.replace(/\n$/, ""))}</code></pre></figure>\n`;
       },
       blockquote({ tokens }) {
@@ -145,7 +141,7 @@ function renderChapter(md, slug) {
         if (!m) return `<blockquote>${body}</blockquote>`;
         body = body.replace(m[0], "<p>");
         const kind = m[1].toLowerCase();
-        return `<aside class="adm adm-${kind}" role="note" aria-label="${ALERTS[m[1]]}"><p class="adm-label">${ALERTS[m[1]]}</p><div class="adm-body">${body}</div></aside>\n`;
+        return `<aside class="adm adm-${kind}" role="note" aria-label="${ALERTS[m[1]]}"><p class="adm-label"><span class="${ALERT_CHIP[m[1]]}">${ALERTS[m[1]]}</span></p><div class="adm-body">${body}</div></aside>\n`;
       },
       table(token) {
         const head = token.header.map((c) => `<th>${this.parser.parseInline(c.tokens)}</th>`).join("");
@@ -178,7 +174,7 @@ const chapters = readdirSync(join(ROOT, "content")).filter((f) => f.endsWith(".m
   const { html, headings } = renderChapter(body, meta.slug);
   const prose = body.replace(/```[\s\S]*?```/g, " ");
   const text = html.replace(/<figure class="code"[\s\S]*?<\/figure>/g, " ").replace(/<p class="adm-label">[\s\S]*?<\/p>/g, " ")
-    .replace(/<span class="check"[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<\/(p|h\d|li|td|th|div|aside|ul|ol|tr)>/g, " ").replace(/<[^>]+>/g, "")
+    .replace(/<span class="chip[^"]*"[^>]*>[\s\S]*?<\/span>/g, " ").replace(/<\/(p|h\d|li|td|th|div|aside|ul|ol|tr)>/g, " ").replace(/<[^>]+>/g, "")
     .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
     .replace(/\s+/g, " ").trim();
   const checks = (body.match(/\{check\}|\[!CHECK\]/g) || []).length;
@@ -189,22 +185,22 @@ for (const p of PARTS) p.chapters = chapters.filter((c) => c.part === p.id).map(
 for (const c of chapters) if (!PARTS.find((p) => p.id === c.part)) throw new Error(`no part ${c.part}`);
 
 // ------------------------------------------------------------------ assemble
-const font = (fam, file, style, weight, range) =>
-  `@font-face{font-family:"${fam}";font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64(file)}) format("woff2");unicode-range:${range}}`;
+const font = (fam, file, weight, stretch, range) =>
+  `@font-face{font-family:"${fam}";font-style:normal;font-weight:${weight};${stretch ? `font-stretch:${stretch};` : ""}font-display:swap;src:url(data:font/woff2;base64,${b64(file)}) format("woff2");unicode-range:${range}}`;
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 const LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
+// The faces iyi.dev vendors (scripts/fonts.mjs there): Mona Sans with its width
+// axis, because the headings are set at font-stretch 106% to 108%, and
+// JetBrains Mono, upright only.
 const F = "fonts/";
 const fonts = [
-  font("Literata Guides", F + "literata-latin-opsz-normal.woff2", "normal", "200 900", LATIN),
-  font("Literata Guides", F + "literata-latin-ext-opsz-normal.woff2", "normal", "200 900", LATIN_EXT),
-  font("Literata Guides", F + "literata-latin-opsz-italic.woff2", "italic", "200 900", LATIN),
-  font("Literata Guides", F + "literata-latin-ext-opsz-italic.woff2", "italic", "200 900", LATIN_EXT),
-  font("Atkinson Mono Guides", F + "atkinson-hyperlegible-mono-latin-wght-normal.woff2", "normal", "200 800", LATIN),
-  font("Atkinson Mono Guides", F + "atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2", "normal", "200 800", LATIN_EXT),
-  font("Atkinson Mono Guides", F + "atkinson-hyperlegible-mono-latin-wght-italic.woff2", "italic", "200 800", LATIN),
+  font("Mona Sans Variable", F + "mona-sans-latin-wdth-normal.woff2", "200 900", "75% 125%", LATIN),
+  font("Mona Sans Variable", F + "mona-sans-latin-ext-wdth-normal.woff2", "200 900", "75% 125%", LATIN_EXT),
+  font("JetBrains Mono Variable", F + "jetbrains-mono-latin-wght-normal.woff2", "100 800", "", LATIN),
+  font("JetBrains Mono Variable", F + "jetbrains-mono-latin-ext-wght-normal.woff2", "100 800", "", LATIN_EXT),
 ].join("\n");
 
-const img = (name) => `data:image/webp;base64,${b64(`img/ebru-${name}.webp`)}`;
+const png = (file) => `data:image/png;base64,${b64(file)}`;
 
 const data = {
   parts: PARTS.map(({ chapters, ...p }) => ({ ...p, chapters })),
@@ -219,8 +215,8 @@ let shell = read("src/shell.html")
   .replace("<!--TEMPLATES-->", () => templates)
   .replace("/*DATA*/", () => `const GUIDES = ${JSON.stringify(data)};`)
   .replace("/*APP*/", () => read("src/app.js"))
-  .replace('"{{ENDPAPER}}"', () => JSON.stringify({ l: img("endpaper"), d: img("endpaper-dark") }))
-  .replace("{{SWATCHES}}", () => JSON.stringify(Object.fromEntries(PARTS.map((p) => [p.id, { l: img(p.ebru), d: img(p.ebru + "-dark") }]))));
+  .replace("{{MASCOT}}", () => png("brand/mascot.png"))
+  .replace("{{FAVICON}}", () => png("brand/favicon-32.png"));
 
 // The Relic handlers go before the last </body>, as the publishing skill asks.
 const relic = read("src/relic-handlers.html");
