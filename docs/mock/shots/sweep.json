@@ -10,27 +10,7 @@
   "console": []
  },
  {
-  "route": "#/play",
-  "width": 1440,
-  "theme": "dark",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples",
-  "width": 1440,
-  "theme": "dark",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples/merhaba",
+  "route": "#/ (Scratch tab open)",
   "width": 1440,
   "theme": "dark",
   "overflow_px": 0,
@@ -150,7 +130,27 @@
   "console": []
  },
  {
+  "route": "#/tour/05-every-case (Scratch tab open)",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/tour/finale",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale (Scratch tab open)",
   "width": 1440,
   "theme": "dark",
   "overflow_px": 0,
@@ -167,8 +167,7 @@
   "overflowing": [],
   "axe": [],
   "broken_images": 0,
-  "console": [],
-  "note": "race steps re-checked after their entrance animation"
+  "console": []
  },
  {
   "route": "#/guides",
@@ -341,6 +340,16 @@
   "console": []
  },
  {
+  "route": "#/guides/channels (Scratch tab open)",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/guides/values-and-types/literals",
   "width": 1440,
   "theme": "dark",
@@ -431,7 +440,7 @@
   "console": []
  },
  {
-  "route": "#/play.md",
+  "route": "#/agents.md",
   "width": 1440,
   "theme": "dark",
   "overflow_px": 0,
@@ -461,27 +470,7 @@
   "console": []
  },
  {
-  "route": "#/play",
-  "width": 1440,
-  "theme": "light",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples",
-  "width": 1440,
-  "theme": "light",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples/merhaba",
+  "route": "#/ (Scratch tab open)",
   "width": 1440,
   "theme": "light",
   "overflow_px": 0,
@@ -601,7 +590,27 @@
   "console": []
  },
  {
+  "route": "#/tour/05-every-case (Scratch tab open)",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/tour/finale",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale (Scratch tab open)",
   "width": 1440,
   "theme": "light",
   "overflow_px": 0,
@@ -791,6 +800,16 @@
   "console": []
  },
  {
+  "route": "#/guides/channels (Scratch tab open)",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/guides/values-and-types/literals",
   "width": 1440,
   "theme": "light",
@@ -881,7 +900,7 @@
   "console": []
  },
  {
-  "route": "#/play.md",
+  "route": "#/agents.md",
   "width": 1440,
   "theme": "light",
   "overflow_px": 0,
@@ -911,27 +930,7 @@
   "console": []
  },
  {
-  "route": "#/play",
-  "width": 390,
-  "theme": "dark",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples",
-  "width": 390,
-  "theme": "dark",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples/merhaba",
+  "route": "#/ (Scratch tab open)",
   "width": 390,
   "theme": "dark",
   "overflow_px": 0,
@@ -1051,7 +1050,27 @@
   "console": []
  },
  {
+  "route": "#/tour/05-every-case (Scratch tab open)",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/tour/finale",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale (Scratch tab open)",
   "width": 390,
   "theme": "dark",
   "overflow_px": 0,
@@ -1068,8 +1087,7 @@
   "overflowing": [],
   "axe": [],
   "broken_images": 0,
-  "console": [],
-  "note": "race steps re-checked after their entrance animation"
+  "console": []
  },
  {
   "route": "#/guides",
@@ -1242,6 +1260,16 @@
   "console": []
  },
  {
+  "route": "#/guides/channels (Scratch tab open)",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/guides/values-and-types/literals",
   "width": 390,
   "theme": "dark",
@@ -1332,7 +1360,7 @@
   "console": []
  },
  {
-  "route": "#/play.md",
+  "route": "#/agents.md",
   "width": 390,
   "theme": "dark",
   "overflow_px": 0,
@@ -1362,27 +1390,7 @@
   "console": []
  },
  {
-  "route": "#/play",
-  "width": 390,
-  "theme": "light",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples",
-  "width": 390,
-  "theme": "light",
-  "overflow_px": 0,
-  "overflowing": [],
-  "axe": [],
-  "broken_images": 0,
-  "console": []
- },
- {
-  "route": "#/examples/merhaba",
+  "route": "#/ (Scratch tab open)",
   "width": 390,
   "theme": "light",
   "overflow_px": 0,
@@ -1502,7 +1510,27 @@
   "console": []
  },
  {
+  "route": "#/tour/05-every-case (Scratch tab open)",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/tour/finale",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale (Scratch tab open)",
   "width": 390,
   "theme": "light",
   "overflow_px": 0,
@@ -1692,6 +1720,16 @@
   "console": []
  },
  {
+  "route": "#/guides/channels (Scratch tab open)",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
   "route": "#/guides/values-and-types/literals",
   "width": 390,
   "theme": "light",
@@ -1782,7 +1820,7 @@
   "console": []
  },
  {
-  "route": "#/play.md",
+  "route": "#/agents.md",
   "width": 390,
   "theme": "light",
   "overflow_px": 0,

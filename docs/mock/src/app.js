@@ -337,7 +337,7 @@
     return `
     <div class="pg-card ed-sheet" data-ed="${idp}">
       <div class="source-head">
-        <span class="path"><span id="${idp}-cap">${esc(path)}</span>${front ? "" : ` · iyi ${esc(D.version)}`} · <span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
+        <span class="path">${front ? "" : `<span id="${idp}-cap">${esc(path)}</span> · iyi ${esc(D.version)} · `}<span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
         ${front ? "" : `<a href="#/about">runs on our server, in a sandbox</a>`}
       </div>
       <div class="bar"><div class="bar-actions toolbar" role="toolbar" aria-label="Program" aria-controls="${idp}-ta">${tools}</div></div>
@@ -349,7 +349,7 @@
               <div class="ed-body">
                 <pre class="ed-hl" aria-hidden="true" data-slot="hl"></pre>
                 <pre class="ed-marks" aria-hidden="true" data-slot="marks"></pre>
-                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} aria-labelledby="${idp}-cap" aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
+                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} ${front ? `aria-label="${esc(path)}, the program"` : `aria-labelledby="${idp}-cap"`} aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
               </div>
             </div>
           </div>
@@ -1058,7 +1058,7 @@
     <h1 class="visually-hidden">iyi</h1>
     <div class="front" data-tab="${tabOf("home")}">
       <div data-slot="coach" aria-live="polite"${tabOf("home") === "scratch" ? " hidden" : ""}>${frontCoach(ed)}</div>
-      ${tabsHTML("home", "home", [["mine", "First program"], ["scratch", "Scratch"]])}
+      ${tabsHTML("home", "home", [["mine", "Lesson"], ["scratch", "Scratch"]])}
       ${panelHTML("home", "home", "mine", `<div class="ws" data-idp="ws">${editorHTML(ed, "ws", { path: "main.iyi", front: true })}</div>`)}
       ${panelHTML("home", "home", "scratch", tabOf("home") === "scratch" ? scratchHTML() : "")}
     </div>
@@ -1226,7 +1226,7 @@
       <section class="tryit" id="try-it" aria-labelledby="try-it-h">
         <h2 class="tryit-h" id="try-it-h">Try it</h2>
         <div data-slot="coach" aria-live="polite"${tabOf("ch:" + slug) === "scratch" ? " hidden" : ""}></div>
-        ${tabsHTML("ch:" + slug, "try", [["mine", "Try it"], ["scratch", "Scratch"]])}
+        ${tabsHTML("ch:" + slug, "try", [["mine", "This chapter's program"], ["scratch", "Scratch"]])}
         ${panelHTML("ch:" + slug, "try", "mine", `<div class="cell-ed" data-idp="try"></div>`)}
         ${panelHTML("ch:" + slug, "try", "scratch", tabOf("ch:" + slug) === "scratch" ? scratchHTML() : "")}
       </section>

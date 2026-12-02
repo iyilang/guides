@@ -939,8 +939,8 @@ body.drawer .sidebar { transform: none; visibility: visible; transition: transfo
 .teach { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .play { position: sticky; top: calc(var(--bar-h) + 16px); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .teach .pg-title h1 { font-size: var(--step-3); }
-.split .panes, .cell .panes, .tryit .panes, .scratch .panes { grid-template-columns: minmax(0, 1fr); }
-.split .pane-output, .cell .pane-output, .tryit .pane-output, .scratch .pane-output { border-left: 0; border-top: var(--hair) solid var(--hairline); }
+.split .panes, .cell .panes, .tryit .panes { grid-template-columns: minmax(0, 1fr); }
+.split .pane-output, .cell .pane-output, .tryit .pane-output { border-left: 0; border-top: var(--hair) solid var(--hairline); }
 .lesson-label { margin: 0; font: 600 12px var(--font-mono); color: var(--mute); }
 .prompt { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
 
@@ -990,6 +990,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 .front { display: flex; flex-direction: column; gap: 14px; }
 .front .tabs, .play .tabs, .tryit .tabs { margin-bottom: -6px; }
 .scratch { display: flex; flex-direction: column; gap: 12px; }
+.ws, .cell-ed { display: flex; flex-direction: column; gap: 10px; }
 .scratch-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .scratch-menu label { font: 600 12px var(--font-mono); color: var(--mute); }
 .scratch-menu select { min-width: 0; max-width: 100%; flex: 1 1 16rem; height: 40px; padding: 0 12px; font: 14px var(--font-sans); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 10px; }
@@ -2402,7 +2403,7 @@ document.addEventListener("click", function (e) {
     return `
     <div class="pg-card ed-sheet" data-ed="${idp}">
       <div class="source-head">
-        <span class="path"><span id="${idp}-cap">${esc(path)}</span>${front ? "" : ` · iyi ${esc(D.version)}`} · <span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
+        <span class="path">${front ? "" : `<span id="${idp}-cap">${esc(path)}</span> · iyi ${esc(D.version)} · `}<span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
         ${front ? "" : `<a href="#/about">runs on our server, in a sandbox</a>`}
       </div>
       <div class="bar"><div class="bar-actions toolbar" role="toolbar" aria-label="Program" aria-controls="${idp}-ta">${tools}</div></div>
@@ -2414,7 +2415,7 @@ document.addEventListener("click", function (e) {
               <div class="ed-body">
                 <pre class="ed-hl" aria-hidden="true" data-slot="hl"></pre>
                 <pre class="ed-marks" aria-hidden="true" data-slot="marks"></pre>
-                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} aria-labelledby="${idp}-cap" aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
+                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} ${front ? `aria-label="${esc(path)}, the program"` : `aria-labelledby="${idp}-cap"`} aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
               </div>
             </div>
           </div>
@@ -3123,7 +3124,7 @@ document.addEventListener("click", function (e) {
     <h1 class="visually-hidden">iyi</h1>
     <div class="front" data-tab="${tabOf("home")}">
       <div data-slot="coach" aria-live="polite"${tabOf("home") === "scratch" ? " hidden" : ""}>${frontCoach(ed)}</div>
-      ${tabsHTML("home", "home", [["mine", "First program"], ["scratch", "Scratch"]])}
+      ${tabsHTML("home", "home", [["mine", "Lesson"], ["scratch", "Scratch"]])}
       ${panelHTML("home", "home", "mine", `<div class="ws" data-idp="ws">${editorHTML(ed, "ws", { path: "main.iyi", front: true })}</div>`)}
       ${panelHTML("home", "home", "scratch", tabOf("home") === "scratch" ? scratchHTML() : "")}
     </div>
@@ -3291,7 +3292,7 @@ document.addEventListener("click", function (e) {
       <section class="tryit" id="try-it" aria-labelledby="try-it-h">
         <h2 class="tryit-h" id="try-it-h">Try it</h2>
         <div data-slot="coach" aria-live="polite"${tabOf("ch:" + slug) === "scratch" ? " hidden" : ""}></div>
-        ${tabsHTML("ch:" + slug, "try", [["mine", "Try it"], ["scratch", "Scratch"]])}
+        ${tabsHTML("ch:" + slug, "try", [["mine", "This chapter's program"], ["scratch", "Scratch"]])}
         ${panelHTML("ch:" + slug, "try", "mine", `<div class="cell-ed" data-idp="try"></div>`)}
         ${panelHTML("ch:" + slug, "try", "scratch", tabOf("ch:" + slug) === "scratch" ? scratchHTML() : "")}
       </section>

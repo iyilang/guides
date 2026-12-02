@@ -915,8 +915,8 @@ body.drawer .sidebar { transform: none; visibility: visible; transition: transfo
 .teach { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .play { position: sticky; top: calc(var(--bar-h) + 16px); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .teach .pg-title h1 { font-size: var(--step-3); }
-.split .panes, .cell .panes, .tryit .panes, .scratch .panes { grid-template-columns: minmax(0, 1fr); }
-.split .pane-output, .cell .pane-output, .tryit .pane-output, .scratch .pane-output { border-left: 0; border-top: var(--hair) solid var(--hairline); }
+.split .panes, .cell .panes, .tryit .panes { grid-template-columns: minmax(0, 1fr); }
+.split .pane-output, .cell .pane-output, .tryit .pane-output { border-left: 0; border-top: var(--hair) solid var(--hairline); }
 .lesson-label { margin: 0; font: 600 12px var(--font-mono); color: var(--mute); }
 .prompt { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
 
@@ -966,6 +966,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 .front { display: flex; flex-direction: column; gap: 14px; }
 .front .tabs, .play .tabs, .tryit .tabs { margin-bottom: -6px; }
 .scratch { display: flex; flex-direction: column; gap: 12px; }
+.ws, .cell-ed { display: flex; flex-direction: column; gap: 10px; }
 .scratch-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .scratch-menu label { font: 600 12px var(--font-mono); color: var(--mute); }
 .scratch-menu select { min-width: 0; max-width: 100%; flex: 1 1 16rem; height: 40px; padding: 0 12px; font: 14px var(--font-sans); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 10px; }
