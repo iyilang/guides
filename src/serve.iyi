@@ -152,7 +152,15 @@ def search_response(site : Site, request : Request) : Response
   if query.strip.empty?
     return problem(400, "invalid-request", "Invalid request", "search needs a q parameter")
   end
-  hits = rank(site.entries, query, 8)
+  limit = 8
+  if raw_limit = decode_query(request.query, "limit")
+    parsed_limit = raw_limit.to_i?
+    unless parsed_limit && parsed_limit >= 1 && parsed_limit <= 20
+      return problem(400, "invalid-request", "Invalid request", "limit must be an integer from 1 to 20")
+    end
+    limit = parsed_limit
+  end
+  hits = rank(site.entries, query, limit)
   accept = request.headers["Accept"]? || ""
   if accept.includes?("application/json")
     items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }

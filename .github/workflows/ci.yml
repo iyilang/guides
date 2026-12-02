@@ -58,6 +58,7 @@ jobs:
         run: |
           node ci/agent-smoke.mjs http://127.0.0.1:8099
           node ci/search-parity.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
+          node ci/search-limit.mjs "$RUNNER_TEMP/guides"
           node ci/cell-run.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
       - name: Logs on failure
         if: failure()
