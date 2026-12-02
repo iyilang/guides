@@ -30,7 +30,8 @@
 .diags li > div { grid-column: 2; grid-row: 1; min-width: 0; }
 .expect { margin-top: 16px; }
 .expect-title { color: var(--graphite); font: 12px var(--font-mono); }
-.cell[data-kind="level"] > .expect, .cell[data-kind="finale"] > .expect { margin-block: 16px; }
+.cell[data-kind="level"] > .expect { display: none; }
+.cell[data-kind="finale"] > .expect { margin-block: 16px; }
 .cell[data-kind="level"] .out-body, .cell[data-kind="finale"] .out-body { min-height: 80px; }
 .landing .recorded { margin-top: 6px; }
 .landing-sec p, .page p { max-width: 72ch; }
@@ -47,3 +48,12 @@ body.drawer button.scrim { display: block; }
 .race-steps { display: grid; gap: 12px; padding-left: 24px; }
 .lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 @media (max-width: 859px) { .lanes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599px) {
+  .level .split { gap: 10px; padding-top: 6px; }
+  .level .teach { gap: 12px; }
+  .level .prompt { font-size: 15px; line-height: 1.4; }
+  .level .play { gap: 8px; }
+  .level .coach-heart { width: 40px; }
+  .level .source-head, .level .bar { padding-block: 6px; }
+  .learn-editor .toolbar .button { padding-inline: 9px; font-size: 12px; }
+}

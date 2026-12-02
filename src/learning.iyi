@@ -98,9 +98,11 @@ pub def level_body(track : Any, level : Any, guides : Guides) : String
   chapter_slug = chapter ? chapter.split("#")[0] : ""
   chapter_link = guides.chapter(chapter_slug)
   body = "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Level #{level["n"].as_i} of 10 · Act #{esc(level["act"].as_s)}</p><h1>#{esc(title)}</h1></div><p class=\"prompt\">#{esc(level["prompt"].as_s)}</p><div class=\"goal\"><p class=\"label\">Goal: the program prints exactly</p><pre tabindex=\"0\">#{esc(goal)}</pre></div>\n"
-  body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
-  body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p></div><div class=\"play\">\n"
+  body = body + "</div><div class=\"play\">\n"
   body = body + editor("level", "/tour/#{id}", level["starter"].as_s, goal, level["solution"].as_s, level["hint"].as_s, level["heart"], id, false, level["recorded"]["text"].as_s)
+  body = body + "</div><div class=\"teach teach-more\">\n"
+  body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
+  body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p>\n"
   body + "</div></div></div>\n"
 end
 

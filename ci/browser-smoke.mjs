@@ -559,6 +559,24 @@ async function layoutMatrix(browser) {
       await layout(page, `front, ${theme}, ${width}`, { firstScreen: true });
       await goto(page, levelPath);
       await ready(page, page.locator('section.cell[data-kind="level"]').first());
+      if (width === 375 && height === 667) {
+        const editor = await page.evaluate(() => {
+          const textarea = document.querySelector('section.cell[data-kind="level"] [role="tabpanel"]:not([hidden]) textarea.ed-ta');
+          if (!textarea) return null;
+          const box = textarea.getBoundingClientRect();
+          const css = getComputedStyle(textarea);
+          const lineHeight = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2;
+          return {
+            top: box.top, bottom: box.bottom, left: box.left, right: box.right,
+            firstLineBottom: box.top + (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.paddingTop) || 0) + lineHeight,
+            viewportWidth: innerWidth, viewportHeight: innerHeight, scrollY,
+          };
+        });
+        assert(editor && editor.scrollY === 0 && editor.top >= 0 && editor.firstLineBottom <= editor.viewportHeight &&
+          editor.bottom > 0 && editor.left < editor.viewportWidth && editor.right > 0,
+        `level starter is not visible in the initial 375x667 viewport (${theme}): ${JSON.stringify(editor)}`);
+        console.log(`browser first viewport ok: level starter, ${theme}, 375x667`);
+      }
       await layout(page, `level, ${theme}, ${width}`);
       await goto(page, "/first-program");
       await ready(page, page.locator('section.cell[data-kind="example"], section.cell[data-kind="run"]').first());
