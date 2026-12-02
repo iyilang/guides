@@ -30,10 +30,11 @@ function idFor(n) {
   return `r_${encoded.padStart(26, "a")}`;
 }
 
-function json(res, status, body, problem = false) {
+function json(res, status, body, problem = false, headers = {}) {
   res.writeHead(status, {
     "Content-Type": problem ? "application/problem+json" : "application/json",
     "Cache-Control": "no-store",
+    ...headers,
   });
   res.end(JSON.stringify(body));
 }
@@ -47,7 +48,7 @@ function problem(res, code, retryAfter, script = {}) {
     detail: typeof script.detail === "string" ? script.detail : `This ${code} response is scripted by the local browser test.`,
   };
   if (retryAfter != null) body.retry_after = retryAfter;
-  json(res, status, body, true);
+  json(res, status, body, true, retryAfter == null ? {} : { "Retry-After": String(retryAfter) });
 }
 
 async function readJSON(req) {
@@ -126,6 +127,9 @@ function answer(mode, input, script) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   try {
+    if (path === "/openapi.json" && req.method === "GET") {
+      return json(res, 200, { openapi: "3.1.0", info: { title: "CI fake OpenAPI", version: "0.0.0" }, paths: {} });
+    }
     if (path === "/__fake/log" && req.method === "GET") return json(res, 200, { requests: log, active });
     if (path === "/__fake/reset" && req.method === "POST") {
       if (active) return json(res, 409, { error: "a request is still active" });
@@ -157,14 +161,15 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { ...stored, check: null, cached: true, duration_ms: { ...stored.duration_ms, total: 0 } });
     }
     if (req.method !== "POST") return problem(res, "method-not-allowed");
-    if (!(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) return problem(res, "unsupported-media-type");
+    if ((req.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase() !== "application/json") return problem(res, "unsupported-media-type");
     let input;
     try { input = await readJSON(req); } catch { return problem(res, "invalid-request"); }
     entry.body = input;
     if (!input || typeof input.source !== "string" || (input.stdin != null && typeof input.stdin !== "string")) return problem(res, "invalid-request");
     if (Buffer.byteLength(input.source) > maxBytes) return problem(res, "source-too-large");
     if (Buffer.byteLength(input.stdin || "") > maxBytes) return problem(res, "stdin-too-large");
-    if (Object.hasOwn(input, "version")) return problem(res, "unsupported-version");
+    if (Object.hasOwn(input, "version") && typeof input.version !== "string") return problem(res, "invalid-request");
+    if (input.version != null && input.version !== "0.22.0") return problem(res, "unsupported-version");
     const script = queue.shift() || {};
     if (script.delay_ms) await new Promise((resolve) => setTimeout(resolve, script.delay_ms));
     if (script.kind === "problem") return problem(res, script.code, script.retry_after, script);

@@ -27,7 +27,7 @@ GUIDES_HIGHLIGHTER=$PWD/guides-highlight ./guides build --source . --out site --
 PUBLIC_BASE_URL=http://127.0.0.1:8080 ./guides serve site --port 8080
 ```
 
-`serve` reads its environment once: `PUBLIC_BASE_URL` (the absolute address this site answers at), `ROBOTS` (`noindex` unless set to `index`), `TRY_URL` (the try site, for links), `GUIDES_API_BASE` (an optional same-origin path prefix for editor calls) and `FRONT_URL` (a development proxy for `/api/**` and `/mcp`). Production Hosting routes the API and MCP paths to the front.
+`serve` reads its environment once: `PUBLIC_BASE_URL` (the absolute address this site answers at), `ROBOTS` (`noindex` unless set to `index`), `TRY_URL` (the try origin for discovery links, default `https://iyi-try.web.app`), `GUIDES_API_BASE` (an optional same-origin path prefix for editor calls) and `FRONT_URL` (a development proxy for `/api/**` and `/mcp`). `TRY_URL` must be an HTTP or HTTPS origin without credentials, a path, query or fragment. Production Hosting routes the API and MCP paths to the front.
 
 The browser smoke's API is a fake. It proves the browser flow and request shape, not the production front, runner or Hosting rewrite. The separate compiler-backed fake front is unsandboxed and must never be deployed.
 

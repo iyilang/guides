@@ -71,19 +71,20 @@ jobs:
       - name: Start the fake run API and the pages server
         run: |
           FAKE_FRONT_PORT=8098 FAKE_FRONT_DIR="$RUNNER_TEMP/fake-front-run" "$RUNNER_TEMP/fake-front" > "$RUNNER_TEMP/fake.log" 2>&1 &
-          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8099 FRONT_URL=http://127.0.0.1:8098 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8099 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8099 TRY_URL=http://127.0.0.1:8098 FRONT_URL=http://127.0.0.1:8098 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8099 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8099/health && break; sleep 1; done
-      - name: Agent smoke, search parity, cell run
+      - name: Agent smoke, search security, parity and cell run
         run: |
-          node ci/agent-smoke.mjs http://127.0.0.1:8099
+          EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8099
+          node ci/search-security.mjs http://127.0.0.1:8099
           node ci/search-parity.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
           node ci/search-limit.mjs "$RUNNER_TEMP/guides"
           node ci/cell-run.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
       - name: Start browser-only fake API and site
         run: |
           FAKE_API_PORT=8096 node ci/fake-api.mjs > "$RUNNER_TEMP/browser-fake.log" 2>&1 &
-          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8097 FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8097 > "$RUNNER_TEMP/browser-serve.log" 2>&1 &
-          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8095 GUIDES_API_BASE=/api/ci-prefix FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8095 > "$RUNNER_TEMP/browser-config.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8097 TRY_URL=http://127.0.0.1:8096 FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8097 > "$RUNNER_TEMP/browser-serve.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8095 TRY_URL=http://127.0.0.1:8096 GUIDES_API_BASE=/api/ci-prefix FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8095 > "$RUNNER_TEMP/browser-config.log" 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8097/health && curl -sf http://127.0.0.1:8095/health && curl -sf http://127.0.0.1:8096/__fake/log && break; sleep 1; done
           curl -fsS http://127.0.0.1:8097/health
           curl -fsS http://127.0.0.1:8095/health
@@ -123,9 +124,12 @@ jobs:
         run: docker build --network host -t iyi-guides:ci .
       - name: Run the image and smoke it
         run: |
-          docker run -d --name guides -p 8080:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 iyi-guides:ci
+          FAKE_API_PORT=8098 node ci/fake-api.mjs > "$RUNNER_TEMP/image-fake.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8098/openapi.json && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8098/openapi.json >/dev/null
+          docker run -d --name guides -p 8080:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 -e TRY_URL=http://127.0.0.1:8098 iyi-guides:ci
           for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
-          node ci/agent-smoke.mjs http://127.0.0.1:8080
+          EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8080
       - name: Container logs on failure
         if: failure()
         run: docker logs guides || true

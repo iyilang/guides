@@ -62,6 +62,13 @@ async function fakeContract() {
   assert.equal(stored.cached, true);
   assert.equal(stored.duration_ms.total, 0);
   const checked = await (await post("/api/v1/check", { source: "text", expect: { stdout: "expected\n" } })).json();
+  const explicitVersion = await post("/api/v1/run", { source: "text", version: "0.22.0" });
+  assert.equal(explicitVersion.status, 200, "fake must accept the offered compiler version");
+  assert.equal((await explicitVersion.json()).version, "0.22.0");
+  const invalidVersion = await post("/api/v1/run", { source: "text", version: "0.0.0" });
+  assert.equal(invalidVersion.status, 422, "fake must reject an unsupported compiler version");
+  const nonStringVersion = await post("/api/v1/run", { source: "text", version: 42 });
+  assert.equal(nonStringVersion.status, 400, "fake must reject a non-string version");
   assert.equal(checked.mode, "check");
   assert.equal(checked.check, null);
   const missingRoute = await post("/api/v1/runs", { source: "text" });
@@ -70,9 +77,10 @@ async function fakeContract() {
   await enqueue("problem", { code: "rate-limited", retry_after: 1 });
   const limited = await post("/api/v1/run", { source: "text" });
   assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "1", "fake must forward Retry-After");
   assert.equal((await limited.json()).retry_after, 1);
   await api("/__fake/reset", {});
-  console.log("fake API contract ok: run, check, stored result, RFC 9457, and no POST /runs");
+  console.log("fake API contract ok: run, check, versions, Retry-After, stored result, RFC 9457, and no POST /runs");
 }
 
 function browserClean() {
