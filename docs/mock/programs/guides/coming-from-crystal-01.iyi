@@ -1,0 +1,9 @@
+module site
+
+require "kemal"
+
+get "/" do |env|
+  "Hello from an iyi program"
+end
+
+Kemal.run

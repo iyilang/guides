@@ -1,0 +1,15 @@
+def fib(n : Int32) : Int64
+  n < 2 ? n.to_i64 : fib(n - 1) + fib(n - 2)
+end
+
+def both : Tuple(Int64, Int64) | Panicked
+  group do |g|
+    a = g.spawn(unit: :new) { fib(30) }
+    b = g.spawn(unit: :new) { fib(32) }
+  end!
+end
+
+case both
+in Tuple(Int64, Int64) then puts it
+in Panicked            then puts "a task panicked"
+end

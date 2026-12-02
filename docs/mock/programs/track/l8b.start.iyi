@@ -1,0 +1,5 @@
+def parse(text : String) : Int32 | Nil
+  text.to_i?
+end
+
+puts parse("12") * 2

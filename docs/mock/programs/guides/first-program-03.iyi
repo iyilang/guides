@@ -1,0 +1,5 @@
+module main
+
+import app/greeter::{polite}
+
+puts polite("world")

@@ -1,0 +1,28 @@
+trait Shape
+  abstract def area : Float64
+end
+
+struct Circle
+  def initialize(@radius : Float64)
+  end
+end
+
+struct Square
+  def initialize(@side : Float64)
+  end
+end
+
+impl Shape for Circle
+  def area : Float64
+    3.14159 * @radius * @radius
+  end
+end
+
+impl Shape for Square
+  def area : Float64
+    @side * @side
+  end
+end
+
+puts Circle.new(1.0).area.round(2)
+puts Square.new(2.0).area

@@ -1,0 +1,4 @@
+# A standard module comes in with import: nothing to download.
+import std/text::*
+
+puts "merhaba".gsub('a', 'e')

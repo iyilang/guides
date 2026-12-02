@@ -1,0 +1,10 @@
+module wordcount
+
+# The words in a line: runs of anything but a space.
+pub def words(text : String) : Array(String)
+  text.split(' ').reject { |word| word.empty? }
+end
+
+pub def count(text : String) : Int32
+  words(text).size
+end

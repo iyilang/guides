@@ -1,0 +1,11 @@
+def both : Tuple(String, String) | Panicked
+  group do |g|
+    a = g.spawn { "first" }
+    b = g.spawn { "second" }
+  end!
+end
+
+case both
+in Tuple(String, String) then puts it
+in Panicked              then puts "a task panicked"
+end

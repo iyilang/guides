@@ -1,0 +1,4 @@
+def year_plus_one : Int32 | NotFound
+  text = fetch("year")!
+  text.to_i + 1
+end

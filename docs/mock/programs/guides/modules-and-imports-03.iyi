@@ -1,0 +1,5 @@
+module noimport
+
+import geometry/point
+
+puts distance(Geometry::Point::Point.new(0, 0), Geometry::Point::Point.new(3, 4))

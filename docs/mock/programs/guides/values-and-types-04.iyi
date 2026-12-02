@@ -1,0 +1,11 @@
+point = {3, 4}
+puts point[0] + point[1]          # 7
+puts typeof(point)                # Tuple(Int32, Int32)
+
+words = ["iyi", "is", "good"]
+puts words.map { |w| w.upcase }   # ["IYI", "IS", "GOOD"]
+
+ages = {"Ayşe" => 31, "Mehmet" => 28}
+puts ages["Ayşe"]                 # 31
+puts ages["Nobody"]?.nil?         # true
+puts (1..5).sum                   # 15

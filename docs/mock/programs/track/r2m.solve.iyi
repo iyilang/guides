@@ -1,0 +1,7 @@
+module main
+
+pub def total(prices : Array(Int32)) : Int32
+  prices.sum
+end
+
+puts total([1, 2, 3])

@@ -1,0 +1,23 @@
+struct NotANumber
+  def initialize(@text : String)
+  end
+end
+
+impl Error for NotANumber
+  def message : String
+    "#{@text.inspect} is not a number"
+  end
+end
+
+def parse(text : String) : Int32 | NotANumber
+  text.to_i? || NotANumber.new(text)
+end
+
+total = 0
+["4", "x", "15"].each do |order|
+  case parse(order)
+  in Int32      then total += it
+  in NotANumber then puts it.message
+  end
+end
+puts total

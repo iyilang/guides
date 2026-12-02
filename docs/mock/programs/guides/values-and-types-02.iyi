@@ -1,0 +1,3 @@
+year = 2026
+year = year + 1
+count : Int32 = 10

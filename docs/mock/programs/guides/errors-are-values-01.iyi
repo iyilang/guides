@@ -1,0 +1,20 @@
+struct NotFound
+  def initialize(@key : String)
+  end
+
+  def key : String
+    @key
+  end
+end
+
+impl Error for NotFound
+  def message : String
+    "no such key: #{key}"
+  end
+end
+
+STORE = {"name" => "iyi", "year" => "2026"}
+
+def fetch(key : String) : String | NotFound
+  STORE[key]? || NotFound.new(key)
+end

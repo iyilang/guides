@@ -1,0 +1,15 @@
+module wordcount_test
+
+import wordcount::{words, count}
+
+test "counts words separated by spaces" do
+  assert count("a good language") == 3
+end
+
+test "extra spaces are not words" do
+  assert count("  iyi   is  good ") == 3
+end
+
+test "an empty line has no words" do
+  assert words("").empty?
+end

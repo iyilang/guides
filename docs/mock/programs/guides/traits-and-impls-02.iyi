@@ -1,0 +1,19 @@
+pub trait Show
+  abstract def show : String
+end
+
+pub struct Box(T)
+  getter value : T
+
+  def initialize(@value : T)
+  end
+end
+
+impl Show for Box(T) forall T
+  def show : String
+    "Box(#{value})"
+  end
+end
+
+puts Box.new(41).show    # Box(41)
+puts Box.new("hi").show  # Box(hi)
