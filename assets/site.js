@@ -1,72 +1,6 @@
-// Progressive enhancement. Without this file every page still reads, and every
-// recorded output is on the page. With it, a runnable cell gets a Run button
-// that posts its code to the run API on this origin and shows the result as
-// text (never as markup). Nothing runs until someone presses the button.
+// Page controls shared by the guides. learn.js owns runnable cells.
 (function () {
   "use strict";
-
-  var STATUS_ID = 0;
-
-  function setStatus(region, words) {
-    region.textContent = words;
-  }
-
-  function showOutput(pre, text) {
-    pre.textContent = text;
-  }
-
-  function enhanceRunCell(cell) {
-    var figure = cell.querySelector("figure.code");
-    if (!figure || cell.querySelector(".cell-run")) return;
-    var code = figure.querySelector("code");
-    var recorded = cell.querySelector(".recorded");
-    var output = recorded ? recorded.querySelector("pre") : null;
-    if (!code || !output) return;
-
-    STATUS_ID += 1;
-    var id = "cell-status-" + STATUS_ID;
-    var bar = document.createElement("div");
-    bar.className = "cell-run";
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "run";
-    button.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
-    button.setAttribute("aria-describedby", id);
-    button.textContent = "Run (Ctrl+Enter)";
-    var status = document.createElement("p");
-    status.id = id;
-    status.className = "cell-status";
-    status.setAttribute("aria-live", "polite");
-    setStatus(status, "Recorded with iyi 0.22.0");
-    bar.appendChild(button);
-    bar.appendChild(status);
-    figure.parentNode.insertBefore(bar, figure.nextSibling);
-
-    button.addEventListener("click", function () {
-      setStatus(status, "Running");
-      fetch("/api/v1/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ source: code.textContent })
-      }).then(function (response) {
-        return response.json().then(function (body) { return { ok: response.ok, body: body }; });
-      }).then(function (result) {
-        if (!result.ok) {
-          setStatus(status, "The run did not start: " + (result.body.title || "error"));
-          return;
-        }
-        var body = result.body;
-        showOutput(output, (body.stdout || "") + (body.stderr ? "\n" + body.stderr : ""));
-        if (body.phase === "compile") {
-          setStatus(status, "Did not compile");
-        } else {
-          setStatus(status, "Ran just now, exit " + body.exit_code);
-        }
-      }).catch(function () {
-        setStatus(status, "The run did not reach the server");
-      });
-    });
-  }
 
   function enhanceSearch() {
     var form = document.querySelector("form[role=search]");
@@ -77,24 +11,65 @@
   function enhanceTheme() {
     var toggle = document.querySelector("[data-theme-toggle]");
     if (!toggle) return;
-    var order = ["system", "light", "dark"];
-    var current = document.documentElement.getAttribute("data-theme") || "system";
-    toggle.textContent = "Theme: " + current;
+    var current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    function paint() {
+      toggle.textContent = "Theme: " + current;
+      toggle.setAttribute("aria-label", "Switch to " + (current === "light" ? "dark" : "light") + " theme");
+    }
+    paint();
     toggle.addEventListener("click", function () {
-      var next = order[(order.indexOf(current) + 1) % order.length];
-      current = next;
-      if (next === "system") {
-        document.documentElement.removeAttribute("data-theme");
-        try { window.localStorage.removeItem("iyi-guides-theme"); } catch (error) { /* private mode */ }
-      } else {
-        document.documentElement.setAttribute("data-theme", next);
-        try { window.localStorage.setItem("iyi-guides-theme", next); } catch (error) { /* private mode */ }
-      }
-      toggle.textContent = "Theme: " + next;
+      current = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", current);
+      try { window.localStorage.setItem("iyi-guides-theme", current); } catch (error) { /* private mode */ }
+      paint();
     });
   }
 
-  document.querySelectorAll("section.cell[data-kind=run]").forEach(enhanceRunCell);
+  function enhanceNavigation() {
+    var navToggle = document.querySelector("[data-nav-toggle]");
+    var masthead = document.querySelector(".masthead");
+    var drawerToggle = document.querySelector("[data-drawer-toggle]");
+    var drawerClosers = document.querySelectorAll("[data-drawer-close]");
+
+    function setNav(open) {
+      if (!navToggle || !masthead) return;
+      masthead.setAttribute("data-open", String(open));
+      navToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function setDrawer(open) {
+      document.body.classList.toggle("drawer", open);
+      if (drawerToggle) drawerToggle.setAttribute("aria-expanded", String(open));
+      drawerClosers.forEach(function (button) { button.hidden = !open; });
+    }
+
+    if (navToggle && masthead) {
+      navToggle.setAttribute("aria-expanded", String(masthead.getAttribute("data-open") === "true"));
+      navToggle.addEventListener("click", function () { setNav(masthead.getAttribute("data-open") !== "true"); });
+    }
+    if (drawerToggle) {
+      setDrawer(document.body.classList.contains("drawer"));
+      drawerToggle.addEventListener("click", function () { setDrawer(!document.body.classList.contains("drawer")); });
+    }
+    drawerClosers.forEach(function (button) {
+      button.addEventListener("click", function () {
+        setDrawer(false);
+        if (drawerToggle) drawerToggle.focus();
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      if (document.body.classList.contains("drawer")) {
+        setDrawer(false);
+        if (drawerToggle) drawerToggle.focus();
+      } else if (masthead && masthead.getAttribute("data-open") === "true") {
+        setNav(false);
+        if (navToggle) navToggle.focus();
+      }
+    });
+  }
+
   enhanceSearch();
+  enhanceNavigation();
   enhanceTheme();
 })();

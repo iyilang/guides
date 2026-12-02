@@ -13,6 +13,10 @@ def attribute_values(html : String, name : String) : Array(String)
   while true
     at = rest.index(marker)
     break unless at
+    if at > 0 && ![' ', '\n', '\r', '\t'].includes?(rest[at - 1])
+      rest = rest[at + marker.size, rest.size - at - marker.size]
+      next
+    end
     start = at + marker.size
     close = rest.index("\"", start)
     break unless close
@@ -67,15 +71,15 @@ pub def check_tree(target : String) : Array(String)
         problems << "#{name}: anchor #{href} names no id on this page" unless seen[href[1, href.size - 1]]?
         next
       end
-      target = href
+      href_path = href
       fragment = nil
       hash = href.index("#")
       if hash
-        target = href[0, hash]
+        href_path = href[0, hash]
         fragment = href[hash + 1, href.size - hash - 1]
       end
-      next if target.starts_with?("__")
-      candidates = target == "/" ? ["/index.html"] : [target + ".html", target, target + "/index.html"]
+      next if href_path.starts_with?("__")
+      candidates = href_path == "/" ? ["/index.html"] : [href_path + ".html", href_path, href_path + "/index.html"]
       found = candidates.find { |c| paths[c]? == true }
       unless found
         problems << "#{name}: link #{href} resolves to no page"

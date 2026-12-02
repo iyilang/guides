@@ -1,0 +1,9 @@
+{
+  "name": "iyi-guides-ci",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "playwright": "1.65.2"
+  }
+}

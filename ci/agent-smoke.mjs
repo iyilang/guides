@@ -54,13 +54,55 @@ for (const url of urls) {
 const llms = await get(`${base}/llms.txt`);
 if (llms.status !== 200) fail(`llms.txt answered ${llms.status}`);
 const links = [...llms.body.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map((m) => m[1]);
+let resolvedLinks = 0;
 for (const link of links) {
-  // /api and /mcp are answered by the try front, not this site. The front's own
-  // smoke checks them, so they are skipped here rather than faked.
+  // These paths are owned by the try front, not the guides server.
   const path = link.startsWith(base) ? link.slice(base.length) : null;
-  if (path === null || path.startsWith("/api") || path.startsWith("/mcp")) continue;
+  if (path === null || path === "/api" || path.startsWith("/api/") ||
+      path === "/mcp" || path.startsWith("/mcp/") ||
+      path === "/.well-known/ai-catalog.json") continue;
   const response = await get(link);
   if (response.status !== 200) fail(`llms.txt link ${link} answered ${response.status}`);
+  else resolvedLinks += 1;
+}
+const agentHtml = await get(`${base}/agents`, "text/html");
+const agentMarkdown = await get(`${base}/agents.md`);
+const htmlOpenapi = agentHtml.body.match(/href="([^"]+)"[^>]*>OpenAPI<\/a>/)?.[1];
+const markdownOpenapi = agentMarkdown.body.match(/\[OpenAPI document\]\(([^)]+)\)/)?.[1];
+if (!htmlOpenapi || !markdownOpenapi) {
+  fail("agent pages do not both publish an OpenAPI link");
+} else if (htmlOpenapi !== markdownOpenapi) {
+  fail(`agent OpenAPI links differ: ${htmlOpenapi} and ${markdownOpenapi}`);
+} else {
+  if (!links.includes(htmlOpenapi)) fail("llms.txt does not publish the agent OpenAPI link");
+  if (process.env.EXPECT_TRY_ORIGIN && htmlOpenapi !== `${process.env.EXPECT_TRY_ORIGIN.replace(/\/$/, "")}/openapi.json`) {
+    fail(`published OpenAPI link does not use the configured try origin: ${htmlOpenapi}`);
+  }
+  try {
+    const schema = await get(htmlOpenapi);
+    if (schema.status !== 200) fail(`published OpenAPI link ${htmlOpenapi} answered ${schema.status}`);
+    if (!/^application\/json(?:;|$)/i.test(schema.type)) fail(`published OpenAPI link has media type ${schema.type}`);
+    try {
+      if (!String(JSON.parse(schema.body).openapi || "").startsWith("3.")) fail("published OpenAPI document lacks an OpenAPI 3 version");
+    } catch {
+      fail("published OpenAPI document is not JSON");
+    }
+  } catch (error) {
+    fail(`published OpenAPI link ${htmlOpenapi} could not be fetched: ${error.message}`);
+  }
+}
+if (!links.includes(`${base}/track.json`)) fail("llms.txt has no link to /track.json");
+const track = await get(`${base}/track.json`);
+if (track.status !== 200) fail(`track.json answered ${track.status}`);
+try {
+  const data = JSON.parse(track.body);
+  const levels = data.acts.flatMap((act) => act.levels);
+  if (data.progress_version !== 1 || levels.length !== 10) fail("track.json lacks progress version 1 or ten levels");
+  for (const level of levels) {
+    if (!level.id || level.url !== `${base}/tour/${level.id}`) fail(`track.json has an invalid level URL: ${level.id}`);
+  }
+} catch {
+  fail("track.json is not a valid track");
 }
 const full = await get(`${base}/llms-full.txt`);
 if (full.status !== 200) fail(`llms-full.txt answered ${full.status}`);
@@ -76,4 +118,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log(`agent smoke ok: ${pages} pages, ${links.length} llms.txt links resolved, twins identical`);
+console.log(`agent smoke ok: ${pages} pages, ${resolvedLinks} local llms.txt links, track, twins and published OpenAPI verified`);

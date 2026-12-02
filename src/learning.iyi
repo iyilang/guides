@@ -1,0 +1,146 @@
+module src/learning
+
+import std/file::{File}
+import std/json::{JSON, Any}
+import std/text
+
+import src/highlight::{highlight}
+import src/model::{Guides}
+import src/text::{esc, json_string}
+
+# This is lesson content, not an execution fixture. The browser sends the
+# learner's source to the front and uses the returned check to award a dot.
+pub def load_track(root : String) : Any
+  track = JSON.parse(File.read("#{root}/track/track.json"))
+  raise "the track needs iyi 0.22.0" unless track["compiler"].as_s == "0.22.0"
+  raise "unknown progress version" unless track["progress_version"].as_i == 1
+  raise "the track needs ten levels" unless levels(track).size == 10
+  track
+end
+
+pub def levels(track : Any) : Array(Any)
+  result = [] of Any
+  track["acts"].as_a.each do |act|
+    act["levels"].as_a.each { |level| result << level }
+  end
+  result
+end
+
+def heart_templates(heart : Any) : String
+  html = ""
+  heart.as_h.each do |key, value|
+    html = html + "<template data-heart=\"#{esc(key)}\">#{esc(value.as_s)}</template>\n"
+  end
+  html
+end
+
+# Static code and goal remain readable without JavaScript. The browser upgrades
+# this section into the common editor; it never treats this markup as a run.
+pub def editor(kind : String, share_path : String, source : String, expected : String?, solution : String?, hint : String?, heart : Any?, level_id : String?, scratch : Bool, recorded : String?) : String
+  attrs = " data-share-path=\"#{esc(share_path)}\""
+  attrs = attrs + " data-level-id=\"#{esc(level_id)}\"" if level_id
+  attrs = attrs + " data-start-tab=\"scratch\"" if scratch
+  attrs = attrs + " data-expect-exit=\"0\"" if expected && (kind == "level" || kind == "finale")
+  html = "<section class=\"cell\" data-kind=\"#{esc(kind)}\"#{attrs}>\n"
+  html = html + "<figure class=\"code\" data-lang=\"iyi\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n"
+  if expected && (kind == "level" || kind == "finale")
+    html = html + "<div class=\"expect\"><p class=\"expect-title\">Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(expected)}</code></pre></div>\n"
+  end
+  if recorded
+    html = html + "<div class=\"recorded\"><p>Recorded with iyi 0.22.0</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(recorded)}</code></pre></div>\n"
+  end
+  if solution
+    html = html + "<details class=\"solution\"><summary>Show the solution</summary><figure class=\"code\"><pre tabindex=\"0\"><code>#{esc(solution)}</code></pre></figure></details>\n"
+  end
+  html = html + "<template data-hint>#{esc(hint)}</template>\n" if hint
+  html = html + heart_templates(heart) if heart
+  html + "</section>\n"
+end
+
+pub def chapter_tryit(track : Any, slug : String) : String
+  items = track["tryit"].as_h
+  item = items[slug]?
+  return "" unless item
+  "<section class=\"tryit\"><h2 class=\"tryit-h\">Try it</h2>\n" +
+    editor("run", "/#{slug}", item["source"].as_s, nil, nil, nil, nil, nil, false, item["expected"].as_s) + "</section>\n"
+end
+
+pub def front_body(track : Any, scratch : Bool) : String
+  front = track["front"]
+  html = "<div class=\"landing\"><h1 class=\"visually-hidden\">Learn iyi</h1><div class=\"front\">\n"
+  html = html + editor("front", "/", front["source"].as_s, nil, nil, nil, front["heart"], nil, scratch, front["expected"].as_s)
+  html = html + "</div><section class=\"landing-sec\"><h2>Keep the dots</h2><p>The heart has an i on each cheek. In Turkish, its dot makes i different from ı. Ten levels, each with a program to change.</p><ol class=\"path-acts\">\n"
+  track["acts"].as_a.each do |act|
+    first = act["levels"].as_a[0]
+    html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p></li>\n"
+  end
+  html + "</ol><p><a href=\"/tour\">The whole track</a> · <a href=\"/guides\">The chapters</a> · <a href=\"/agents\">Bring your agent</a></p></section></div>\n"
+end
+
+pub def tour_body(track : Any) : String
+  html = "<div class=\"page\"><header class=\"page-hero\"><div class=\"copytext\"><h1>Keep the dots.</h1><p class=\"lede\">Ten levels in five acts, each one a real compiler behavior. Every level is open.</p><p><a class=\"button\" href=\"/tour/01-say-something\">Start level 1</a></p></div></header>\n"
+  html = html + "<section data-progress aria-label=\"Your progress\"><h2>Your progress</h2><p>Progress stays in this browser and in files and links you choose to make. <a href=\"/about\">Limits and privacy</a>.</p></section>\n"
+  track["acts"].as_a.each do |act|
+    html = html + "<section class=\"sec act\"><div class=\"sec__head\"><h2>Act #{esc(act["id"].as_s)}: #{esc(act["title"].as_s)}</h2><p>#{esc(act["card"].as_s)}</p></div><ol class=\"items\">\n"
+    act["levels"].as_a.each do |level|
+      html = html + "<li><a class=\"name\" href=\"/tour/#{esc(level["id"].as_s)}\">#{level["n"].as_i}. #{esc(level["title"].as_s)}</a><p class=\"desc\">#{esc(level["prompt"].as_s)}</p></li>\n"
+    end
+    html = html + "</ol></section>\n"
+  end
+  html + "<section class=\"sec\"><h2>Finale</h2><p>Keep the dots, then publish a module of your own.</p><p><a href=\"/tour/finale\">Go to the finale</a></p></section><p><a href=\"/agents\">Bring your agent</a></p></div>\n"
+end
+
+pub def level_body(track : Any, level : Any, guides : Guides) : String
+  id = level["id"].as_s
+  title = level["title"].as_s
+  goal = level["goal"]["stdout"].as_s
+  chapter = level["chapter"].as_s?
+  chapter_slug = chapter ? chapter.split("#")[0] : ""
+  chapter_link = guides.chapter(chapter_slug)
+  body = "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Level #{level["n"].as_i} of 10 · Act #{esc(level["act"].as_s)}</p><h1>#{esc(title)}</h1></div><p class=\"prompt\">#{esc(level["prompt"].as_s)}</p><div class=\"goal\"><p class=\"label\">Goal: the program prints exactly</p><pre tabindex=\"0\">#{esc(goal)}</pre></div>\n"
+  body = body + "</div><div class=\"play\">\n"
+  body = body + editor("level", "/tour/#{id}", level["starter"].as_s, goal, level["solution"].as_s, level["hint"].as_s, level["heart"], id, false, level["recorded"]["text"].as_s)
+  body = body + "</div><div class=\"teach teach-more\">\n"
+  body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
+  body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p>\n"
+  body + "</div></div></div>\n"
+end
+
+pub def finale_body(track : Any) : String
+  finale = track["finale"]
+  "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Finale</p><h1>Keep the dots</h1></div><p class=\"prompt\">#{esc(finale["prompt"].as_s)}</p><p>On your machine, use <code>iyi init</code>, write and test a module, then use <code>iyi mod release</code> and a git tag to publish it.</p></div><div class=\"play\">" +
+    editor("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s) + "</div></div></div>\n"
+end
+
+pub def race_body(level : Any) : String
+  id = level["id"].as_s
+  "<div class=\"page\"><h1>Race your agent: #{esc(level["title"].as_s)}</h1><section data-race data-level-id=\"#{esc(id)}\" data-expect-exit=\"0\"><p>Attempts and labels in the link are reported by its author. Outcomes are read from the server. Results are available for up to 24 hours and may expire sooner if the service restarts.</p><div class=\"expect\"><p>Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(level["goal"]["stdout"].as_s)}</code></pre></div></section><p><a href=\"/tour/#{esc(id)}\">Back to the level</a></p></div>\n"
+end
+
+pub def level_md(level : Any, guides : Guides) : String
+  id = level["id"].as_s
+  chapter = level["chapter"].as_s?
+  slug = chapter ? chapter.split("#")[0] : ""
+  read_more = guides.chapter(slug)
+  read = read_more ? "- [#{read_more.title}](__BASE__/#{slug}.md)\n" : "No chapter for this level is published yet.\n"
+  expected = level["goal"]["stdout"].as_s
+  "# Level #{level["n"].as_i}: #{level["title"].as_s}\n\nSource: __BASE__/tour/#{id}\n\n#{level["prompt"].as_s}\n\n## Goal\n\n```output\n#{expected}```\n\n## Starter\n\n```iyi\n#{level["starter"].as_s}```\n\n## What the starter does\n\nRecorded with iyi 0.22.0:\n\n```output\n#{level["recorded"]["text"].as_s}```\n\n## Check it\n\nSave the program as main.iyi, then run:\n\n```sh\ncurl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source,expect:{stdout:#{json_string(expected)},exit_code:0}}')\"\n```\n\nThe returned check says whether the output matches.\n\n## Read more\n\n#{read}"
+end
+
+pub def public_track(track : Any, guides : Guides, commit : String) : String
+  acts = [] of String
+  track["acts"].as_a.each do |act|
+    rows = [] of String
+    act["levels"].as_a.each do |level|
+      id = level["id"].as_s
+      chapter = level["chapter"].as_s?
+      slug = chapter ? chapter.split("#")[0] : ""
+      chapter_json = guides.chapter(slug) ? json_string(slug) : "null"
+      learn = level["learn"].as_s?
+      learn_json = learn ? json_string(learn) : "null"
+      rows << "{\"id\":#{json_string(id)},\"n\":#{level["n"].as_i},\"title\":#{json_string(level["title"].as_s)},\"url\":#{json_string("__BASE__/tour/#{id}")},\"markdown_url\":#{json_string("__BASE__/tour/#{id}.md")},\"goal\":{\"stdout\":#{json_string(level["goal"]["stdout"].as_s)},\"exit_code\":0},\"starter\":#{json_string(level["starter"].as_s)},\"chapter\":#{chapter_json},\"learn\":#{learn_json}}"
+    end
+    acts << "{\"id\":#{json_string(act["id"].as_s)},\"title\":#{json_string(act["title"].as_s)},\"levels\":[#{rows.join(",")}]}"
+  end
+  "{\"compiler\":\"0.22.0\",\"commit\":#{json_string(commit)},\"progress_version\":1,\"acts\":[#{acts.join(",")}]}\n"
+end

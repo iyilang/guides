@@ -15,11 +15,21 @@ permissions:
 jobs:
   build:
     name: build, examples, agent smoke, cells
-    runs-on: ubuntu-latest
+    # Playwright's pinned browser dependencies support this Ubuntu release.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ci/package-lock.json
+      - name: Install pinned headless browser tools
+        run: |
+          npm ci --prefix ci
+          ./ci/node_modules/.bin/playwright install --with-deps chromium
       - name: Test installer retry
         run: bash ci/test-install-iyi.sh
       - name: Install build dependencies and iyi 0.22.0
@@ -28,7 +38,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential libgc-dev libpcre2-dev libevent-dev
           IYI_PREFIX="$HOME/iyi" bash ci/install-iyi.sh
           echo "$HOME/iyi/bin" >> "$GITHUB_PATH"
-      - name: Format and unit tests
+      - name: Format and negotiation tests
         run: |
           export PATH="$HOME/iyi/bin:$PATH"
           iyi fmt --check guides.iyi src ci negotiation_test.iyi highlight
@@ -39,6 +49,15 @@ jobs:
           iyi build guides.iyi -o "$RUNNER_TEMP/guides"
           iyi build --crystal highlight/highlight.iyi -o "$RUNNER_TEMP/guides-highlight"
           iyi build ci/fake_front.iyi -o "$RUNNER_TEMP/fake-front"
+      - name: Generator and server tests
+        run: |
+          export PATH="$HOME/iyi/bin:$PATH"
+          export GUIDES_HIGHLIGHTER="$RUNNER_TEMP/guides-highlight"
+          mapfile -t tests < <(find src -type f -name '*_test.iyi' | sort)
+          if [ "${#tests[@]}" -eq 0 ]; then echo "No generator or server tests found"; exit 1; fi
+          for test in "${tests[@]}"; do echo "Running $test"; iyi run "$test"; done
+      - name: Learning client unit tests
+        run: node ci/learn-unit.mjs
       - name: Examples, every block against the pinned compiler
         run: |
           export GUIDES_HIGHLIGHTER="$RUNNER_TEMP/guides-highlight"
@@ -52,18 +71,44 @@ jobs:
       - name: Start the fake run API and the pages server
         run: |
           FAKE_FRONT_PORT=8098 FAKE_FRONT_DIR="$RUNNER_TEMP/fake-front-run" "$RUNNER_TEMP/fake-front" > "$RUNNER_TEMP/fake.log" 2>&1 &
-          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8099 FRONT_URL=http://127.0.0.1:8098 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8099 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8099 TRY_URL=http://127.0.0.1:8098 FRONT_URL=http://127.0.0.1:8098 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8099 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8099/health && break; sleep 1; done
-      - name: Agent smoke, search parity, cell run
+      - name: Agent smoke, search security, parity and cell run
         run: |
-          node ci/agent-smoke.mjs http://127.0.0.1:8099
+          EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8099
+          node ci/search-security.mjs http://127.0.0.1:8099
           node ci/search-parity.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
           node ci/search-limit.mjs "$RUNNER_TEMP/guides"
           node ci/cell-run.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
+      - name: Start browser-only fake API and site
+        run: |
+          FAKE_API_PORT=8096 node ci/fake-api.mjs > "$RUNNER_TEMP/browser-fake.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8097 TRY_URL=http://127.0.0.1:8096 FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8097 > "$RUNNER_TEMP/browser-serve.log" 2>&1 &
+          PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8095 TRY_URL=http://127.0.0.1:8096 GUIDES_API_BASE=/api/ci-prefix FRONT_URL=http://127.0.0.1:8096 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8095 > "$RUNNER_TEMP/browser-config.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8097/health && curl -sf http://127.0.0.1:8095/health && curl -sf http://127.0.0.1:8096/__fake/log && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8097/health
+          curl -fsS http://127.0.0.1:8095/health
+          curl -fsS http://127.0.0.1:8096/__fake/log
+      - name: Browser journeys, WCAG, CSP and layout
+        env:
+          CONFIG_SITE_URL: http://127.0.0.1:8095
+        run: node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096
+      - name: Browser smoke negative controls
+        run: |
+          if node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096 --negative=csp > "$RUNNER_TEMP/browser-negative-csp.log" 2>&1; then
+            echo "CSP negative control unexpectedly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/browser-negative-csp.log"
+          grep -Fq "CSP violation" "$RUNNER_TEMP/browser-negative-csp.log"
+          if node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096 --negative=frontend > "$RUNNER_TEMP/browser-negative-frontend.log" 2>&1; then
+            echo "Missing frontend negative control unexpectedly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/browser-negative-frontend.log"
+          grep -Fq "frontend did not mount" "$RUNNER_TEMP/browser-negative-frontend.log"
       - name: Logs on failure
         if: failure()
         run: |
-          cat "$RUNNER_TEMP/serve.log" "$RUNNER_TEMP/fake.log" || true
+          cat "$RUNNER_TEMP/serve.log" "$RUNNER_TEMP/fake.log" "$RUNNER_TEMP/browser-serve.log" "$RUNNER_TEMP/browser-config.log" "$RUNNER_TEMP/browser-fake.log" || true
 
   image:
     name: image runs and serves
@@ -79,9 +124,12 @@ jobs:
         run: docker build --network host -t iyi-guides:ci .
       - name: Run the image and smoke it
         run: |
-          docker run -d --name guides -p 8080:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 iyi-guides:ci
+          FAKE_API_PORT=8098 node ci/fake-api.mjs > "$RUNNER_TEMP/image-fake.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8098/openapi.json && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8098/openapi.json >/dev/null
+          docker run -d --name guides -p 8080:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 -e TRY_URL=http://127.0.0.1:8098 iyi-guides:ci
           for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
-          node ci/agent-smoke.mjs http://127.0.0.1:8080
+          EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8080
       - name: Container logs on failure
         if: failure()
         run: docker logs guides || true

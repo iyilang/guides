@@ -46,6 +46,7 @@ def content_type_for(path : String) : String
   return "application/xml; charset=utf-8" if path.ends_with?(".xml")
   return "text/plain; charset=utf-8" if path.ends_with?(".txt")
   return "image/svg+xml" if path.ends_with?(".svg")
+  return "image/png" if path.ends_with?(".png")
   return "font/woff2" if path.ends_with?(".woff2")
   "application/octet-stream"
 end
@@ -60,7 +61,7 @@ pub def load_site(target : String, base : String, robots : String, try_url : Str
     type = content_type_for(name)
     body = File.read(file)
     if type.starts_with?("text/") || type.includes?("json") || type.includes?("xml")
-      body = body.gsub("__BASE__", base).gsub("__ROBOTS__", robots).gsub("__TRY__", try_url)
+      body = body.gsub("__BASE__", base).gsub("__ROBOTS__", robots).gsub("__TRY__", try_url).gsub("__API__", esc(ENV.fetch("GUIDES_API_BASE", "")))
     end
     files[name] = Stored.new(body, type)
   end
@@ -145,18 +146,23 @@ def decode_query(query : String?, key : String) : String?
   nil
 end
 
+def search_problem(site : Site, detail : String) : Response
+  answer = problem(400, "invalid-request", "Invalid request", detail)
+  served(site, Stored.new(answer.body, "application/problem+json"), answer.status, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
+end
+
 # GET /search?q= answers the same ranking as the browser's search, in the
 # representation the client asked for.
 def search_response(site : Site, request : Request) : Response
   query = decode_query(request.query, "q") || ""
   if query.strip.empty?
-    return problem(400, "invalid-request", "Invalid request", "search needs a q parameter")
+    return search_problem(site, "search needs a q parameter")
   end
   limit = 8
   if raw_limit = decode_query(request.query, "limit")
     parsed_limit = raw_limit.to_i?
     unless parsed_limit && parsed_limit >= 1 && parsed_limit <= 20
-      return problem(400, "invalid-request", "Invalid request", "limit must be an integer from 1 to 20")
+      return search_problem(site, "limit must be an integer from 1 to 20")
     end
     limit = parsed_limit
   end
@@ -164,16 +170,16 @@ def search_response(site : Site, request : Request) : Response
   accept = request.headers["Accept"]? || ""
   if accept.includes?("application/json")
     items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }
-    return Response.new(200, "{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", {"Content-Type" => "application/json; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+    return served(site, Stored.new("{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", "application/json; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
   end
   if markdown_accepted?(accept)
     lines = hits.map { |h| "- [#{h.title}](#{site.base}#{h.url}): #{h.snippet}" }
-    body = "# Search results for #{query}\n\n" + (lines.empty? ? "No guide matches every word.\n" : lines.join("\n") + "\n")
-    return Response.new(200, body, {"Content-Type" => "text/markdown; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+    body = "# Search results\n\n" + (lines.empty? ? "No guide matches every word.\n" : lines.join("\n") + "\n")
+    return served(site, Stored.new(body, "text/markdown; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
   end
   items = hits.map { |h| "<li><a href=\"#{esc(h.url)}\">#{esc(h.title)}</a>#{h.heading.empty? ? "" : " in " + esc(h.heading)}<p>#{esc(h.snippet)}</p></li>\n" }
   page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n<main id=\"main\"><h1>Search</h1>\n<form role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label><input id=\"q\" name=\"q\" type=\"search\" value=\"#{esc(query)}\"><button type=\"submit\">Search</button></form>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n</body>\n</html>\n"
-  Response.new(200, page, {"Content-Type" => "text/html; charset=utf-8", "Cache-Control" => "no-store", "Vary" => "Accept"})
+  served(site, Stored.new(page, "text/html; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
 end
 
 # Forwards /api/** and /mcp to the front, for local development only. The
@@ -190,7 +196,12 @@ def proxy(site : Site, request : Request) : Response
   end
   answer = HTTP.request(request.method, url, body: request.body, headers: headers)
   if answer.is_a?(Response)
-    return Response.new(answer.status, answer.body, {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"})
+    response_headers = {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"}
+    ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"].each do |name|
+      value = answer.headers[name]?
+      response_headers[name] = value if value
+    end
+    return Response.new(answer.status, answer.body, response_headers)
   end
   problem(502, "runner-failed", "Front unavailable", "the local front did not answer")
 end
@@ -237,14 +248,23 @@ pub def handle(site : Site, request : Request) : Response
   problem(404, "not-found", "Not found", "no page at #{path}")
 end
 
-# Serves a built tree on port. Environment: PUBLIC_BASE_URL (the absolute URL
-# of this site), ROBOTS (index or noindex; noindex is the default), TRY_URL
-# (the try site, for links), FRONT_URL (development proxy for /api and /mcp).
+# Serves a built tree on port. PUBLIC_BASE_URL sets canonical links; ROBOTS
+# controls indexing; TRY_URL is the try origin for discovery links; FRONT_URL
+# is a development-only proxy for /api and /mcp. GUIDES_API_BASE optionally
+# sets the editor's API base (same origin by default).
 pub def serve(target : String, port : Int32) : Nil
   base = ENV.fetch("PUBLIC_BASE_URL", "http://127.0.0.1:#{port}")
   robots = ENV.fetch("ROBOTS", "noindex") == "index" ? "index, follow" : "noindex, nofollow"
   front = ENV.fetch("FRONT_URL", "")
-  site = load_site(target, base, robots, ENV.fetch("TRY_URL", ""), front.empty? ? nil : front)
+  try_url = ENV.fetch("TRY_URL", "").strip
+  try_url = "https://iyi-try.web.app" if try_url.empty?
+  uri = URI.parse?(try_url) || raise "TRY_URL must be an absolute HTTP or HTTPS origin"
+  host = uri.host
+  unless (uri.scheme == "http" || uri.scheme == "https") && host && !host.empty? && uri.user.nil? && uri.password.nil? && uri.query.nil? && uri.fragment.nil? && (uri.path.empty? || uri.path == "/")
+    raise "TRY_URL must be an absolute HTTP or HTTPS origin without credentials, path, query or fragment"
+  end
+  try_url = try_url[0, try_url.size - 1] if try_url.ends_with?("/")
+  site = load_site(target, base, robots, try_url, front.empty? ? nil : front)
   listener = IyiSocket.listen(port)
   Server.serve(listener, workers: 1) { |request| handle(site, request) }
 end
