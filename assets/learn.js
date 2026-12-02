@@ -161,7 +161,7 @@
     if (!isRecord(result)) return "problem";
     if (result.timed_out === true) return "timeout";
     if (result.phase === "compile" && (result.mode === "run" || result.exit_code !== 0)) return "compile";
-    if (result.stdout_truncated === true) return "truncated";
+    if (result.stdout_truncated === true || result.stderr_truncated === true) return "truncated";
     if (result.mode === "run" && result.phase === "run" && isRecord(result.check)) return result.check.passed === true ? "pass" : "wrong";
     if (result.mode === "explain") return "explain";
     return "ran";
@@ -213,7 +213,7 @@
     if (!isRecord(result)) return "unavailable";
     if (result.timed_out === true) return "timeout";
     if (result.phase === "compile") return "compile";
-    if (result.stdout_truncated === true) return "truncated";
+    if (result.stdout_truncated === true || result.stderr_truncated === true) return "truncated";
     if (result.phase !== "run") return "unavailable";
     return result.stdout === expected && (exitCode === null || result.exit_code === exitCode) ? "pass" : "wrong";
   }
@@ -575,7 +575,7 @@
     const head = element("div", "source-head");
     const path = element("span", "path");
     path.appendChild(document.createTextNode(mode === "scratch" ? "scratch.iyi " : "main.iyi "));
-    const state = element("span", "state", "Not run yet"); path.appendChild(state); head.appendChild(path); sheet.appendChild(head);
+    const state = element("span", "state", "Ready"); path.appendChild(state); head.appendChild(path); sheet.appendChild(head);
     const bar = element("div", "bar");
     const toolbar = element("div", "bar-actions toolbar"); toolbar.setAttribute("role", "toolbar"); toolbar.setAttribute("aria-label", "Program"); toolbar.setAttribute("aria-controls", prefix + "-ta");
     const actions = {};
@@ -678,7 +678,7 @@
     const hintNode = cell.querySelector("template[data-hint]");
     const id = kind === "finale" ? (cell.dataset.levelId || "finale") : cell.dataset.levelId || "";
     const stored = id && progress.levels[id] && progress.levels[id].source_saved ? progress.levels[id].source : original;
-    const owner = { cell, kind, id, original, expected, solution: solutionNode ? solutionNode.textContent : "", hint: hintNode ? hintNode.content.textContent : "", recorded: cell.querySelector(".recorded"), recordedVisible: stored === original, tabs: {}, panels: {}, active: "mine", prefix: "learn-cell-" + (++nextId), frontStage: 0, frontFirstSource: null };
+    const owner = { cell, kind, id, original, expected, solution: solutionNode ? solutionNode.textContent : "", hint: hintNode ? hintNode.content.textContent : "", recorded: cell.querySelector(".recorded"), recordedVisible: false, tabs: {}, panels: {}, active: "mine", prefix: "learn-cell-" + (++nextId), frontStage: 0, frontFirstSource: null };
     owner.wrapper = element("div", "learn-editor");
     owner.coach = element("div", kind === "front" ? "coach coach--front" : "coach");
     owner.coach.dataset.slot = "coach"; owner.coach.setAttribute("aria-live", "polite");
@@ -763,6 +763,18 @@
       const field = element("textarea", "copy-src"); field.id = "share-url"; field.readOnly = true; field.rows = 3; field.value = url.href;
       body.append(label, field, copyButton(field));
     } catch (error) { message(body, error instanceof RangeError ? "This program or input is too long for a share link. Copy the text instead." : "This browser could not create the link.", "refuse"); }
+    const imageMeta = document.querySelector(view.mode === "scratch" ? 'meta[name="iyi-scratch-card"]' : 'meta[property="og:image"]');
+    if (imageMeta && imageMeta.getAttribute("content")) {
+      try {
+        const imageURL = new URL(imageMeta.getAttribute("content"), root.location.href);
+        if (imageURL.origin === root.location.origin && (imageURL.protocol === "http:" || imageURL.protocol === "https:")) {
+          const figure = element("figure", "og-card");
+          const image = element("img"); image.src = imageURL.href; image.alt = "Preview of the shared link's card"; image.width = 1200;
+          const caption = element("figcaption", "small", "Code stays in the link fragment and is not on this card.");
+          figure.append(image, caption); body.appendChild(figure);
+        }
+      } catch { /* A missing or invalid preview does not prevent sharing. */ }
+    }
     d.showModal();
   }
   function exportProgress() {

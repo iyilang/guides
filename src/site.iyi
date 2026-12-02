@@ -22,6 +22,27 @@ TRY    = "__TRY__"
 # The search index must stay under this size (G6).
 SEARCH_LIMIT = 300000
 
+# The front's RFC 9457 problem types, from iyilang/try's src/problem.iyi.
+PROBLEMS = [
+  {"invalid-request", 400, "The request is not valid"},
+  {"blocked", 403, "This client is not allowed to run code"},
+  {"not-found", 404, "Not found"},
+  {"method-not-allowed", 405, "Method not allowed"},
+  {"source-too-large", 413, "The source is too large"},
+  {"stdin-too-large", 413, "The stdin is too large"},
+  {"unsupported-media-type", 415, "The request body must be application/json"},
+  {"unsupported-version", 422, "That compiler version is not offered"},
+  {"rate-limited", 429, "Too many requests from this client"},
+  {"concurrent-run", 429, "A run from this client is already in progress"},
+  {"busy", 503, "The sandbox is busy"},
+  {"daily-budget-exhausted", 503, "The daily sandbox budget is spent"},
+  {"runner-unavailable", 503, "The sandbox is not available"},
+  {"guides-unavailable", 503, "The guides are not available"},
+  {"runner-failed", 502, "The sandbox failed while running the program"},
+  {"runner-timeout", 504, "The sandbox did not answer in time"},
+  {"internal", 500, "Internal error"},
+]
+
 pub class Assets
   getter names : Hash(String, String)
 
@@ -51,6 +72,7 @@ def write_assets(source : String, target : String) : Assets
   Dir.mkdir_p("#{target}/assets")
   paths = Dir.glob("#{dir}/*").sorted
   paths = paths + Dir.glob("#{source}/docs/mock/fonts/*.woff2").sorted
+  paths = paths + Dir.glob("#{source}/docs/mock/fonts/OFL-*.txt").sorted
   paths = paths + Dir.glob("#{source}/docs/mock/brand/*.png").sorted
   paths.each do |path|
     name = path.split('/').last
@@ -74,6 +96,11 @@ end
 
 def head_html(title : String, description : String, path : String, robots : String, assets : Assets, commit : String, alternate : String?) : String
   alt = alternate ? "<link rel=\"alternate\" type=\"text/markdown\" href=\"#{esc(alternate)}\">\n" : ""
+  card = "og-front.png"
+  if path.starts_with?("/tour/")
+    candidate = "og-#{path.split('/')[2]}.png"
+    card = candidate if assets.names[candidate]?
+  end
   "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
     "<title>#{esc(title)} · iyi guides</title>\n" +
@@ -82,11 +109,14 @@ def head_html(title : String, description : String, path : String, robots : Stri
     "<meta name=\"iyi-api-base\" content=\"__API__\">\n" +
     "<link rel=\"canonical\" href=\"#{BASE}#{esc(path)}\">\n" +
     "<meta name=\"iyi-mascot\" content=\"#{assets.path("mascot-80.png")}\">\n" +
+    "<meta name=\"iyi-scratch-card\" content=\"#{assets.path("og-front.png")}\">\n" +
     "<meta name=\"iyi-guides-commit\" content=\"#{esc(commit)}\">\n" +
     "<meta property=\"og:title\" content=\"#{esc(title)}\">\n" +
     "<meta property=\"og:description\" content=\"#{esc(description)}\">\n" +
     "<meta property=\"og:url\" content=\"#{BASE}#{esc(path)}\">\n" +
-    "<meta property=\"og:image\" content=\"#{BASE}#{assets.path("mascot.png")}\">\n" +
+    "<meta property=\"og:image\" content=\"#{BASE}#{assets.path(card)}\">\n" +
+    "<meta property=\"og:image:width\" content=\"1200\">\n" +
+    "<meta property=\"og:image:height\" content=\"630\">\n" +
     "<link rel=\"icon\" type=\"image/png\" href=\"#{assets.path("favicon-32.png")}\">\n" +
     alt +
     "<link rel=\"stylesheet\" href=\"#{assets.path("fonts.css")}\">\n" +
@@ -151,7 +181,7 @@ def prev_next(guides : Guides, chapter : Chapter) : String
 end
 
 def footer_for(commit : String, chapter : Chapter?) : String
-  source = chapter ? "<a href=\"https://github.com/iyilang/guides/blob/#{esc(commit)}/#{esc(chapter.path.split("/guides/").last)}\">Source of this page</a>. " : ""
+  source = chapter ? "<a href=\"https://github.com/iyilang/guides/blob/#{esc(commit)}/guides/#{esc(chapter.path.split("/guides/").last)}\">Source of this page</a>. " : ""
   "#{source}Checked with iyi #{COMPILER}. Apache-2.0 licence."
 end
 
@@ -240,7 +270,27 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   about_text = "Your progress lives in this browser and in the files and links you choose to make. The site does not upload its storage. Clearing site data clears progress. Scratch source and input stay in this browser tab. A fragment after # is not sent in the page request. When you press Run, Check, Format or Explain, your program is sent to the sandbox."
   about_body = "<div class=\"page prose\"><h1>Limits and privacy</h1><h2>What we keep</h2><p>#{esc(about_text)}</p><h2>Running code</h2><p>Programs run on the server. Requests can be rate limited, and the sandbox can be busy or unavailable. A shared link loads code without running it.</p></div>"
   about_md = "# Limits and privacy\n\nSource: #{BASE}/about\n\n## What we keep\n\n#{about_text}\n\n## Running code\n\nPrograms run on the server. Requests can be rate limited, and the sandbox can be busy or unavailable. A shared link loads code without running it.\n"
+  about_body = about_body + "<p>Typeface licenses: <a href=\"#{assets.path("OFL-Mona-Sans.txt")}\">Mona Sans</a> and <a href=\"#{assets.path("OFL-JetBrains-Mono.txt")}\">JetBrains Mono</a>, both SIL Open Font License 1.1.</p>"
+  about_md = about_md + "\n## Typeface licenses\n\n- [Mona Sans](#{BASE}#{assets.path("OFL-Mona-Sans.txt")})\n- [JetBrains Mono](#{BASE}#{assets.path("OFL-JetBrains-Mono.txt")})\n"
   write_page(guides, track, target, assets, commit, "/about", "Limits and privacy", "What is stored and sent when you use the guide.", about_body, about_md, true)
+  problems_body = "<div class=\"page prose\"><h1>Problems</h1><p>The run API reports errors as RFC 9457 problem details. The response detail explains the individual request.</p><ul>"
+  problems_md = "# Problems\n\nSource: #{BASE}/problems\n\nThe run API reports errors as RFC 9457 problem details. The response detail explains the individual request.\n\n"
+  PROBLEMS.each do |problem|
+    code, status, title = problem
+    problems_body = problems_body + "<li><a href=\"/problems/#{code}\">#{status}: #{esc(title)}</a></li>"
+    problems_md = problems_md + "- [#{status}: #{title}](#{BASE}/problems/#{code}.md)\n"
+    extra = if code == "rate-limited" || code == "concurrent-run" || code == "busy" || code == "daily-budget-exhausted" || code == "runner-unavailable"
+              "If the response includes retry_after or Retry-After, wait for that interval before trying again."
+            elsif code == "runner-failed" || code == "runner-timeout"
+              "The program may have started before the response failed. The front does not retry it."
+            else
+              "Read the response's detail for the reason and the request that caused it."
+            end
+    body = "<div class=\"page prose\"><h1>#{status}: #{esc(title)}</h1><p>Problem type: <code>#{esc(code)}</code>.</p><p>#{esc(extra)}</p><p><a href=\"/problems\">All problems</a></p></div>"
+    md = "# #{status}: #{title}\n\nSource: #{BASE}/problems/#{code}\n\nProblem type: `#{code}`.\n\n#{extra}\n"
+    write_page(guides, track, target, assets, commit, "/problems/#{code}", title, "Run API problem #{code}.", body, md, true)
+  end
+  write_page(guides, track, target, assets, commit, "/problems", "Problems", "Run API problem details.", problems_body + "</ul></div>", problems_md, true)
   File.write("#{target}/track.json", public_track(track, guides, commit))
 end
 
@@ -304,10 +354,10 @@ def write_discovery(guides : Guides, track : Any, target : String, commit : Stri
   levels(track).each do |level|
     llms = llms + "- [#{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md): #{level["prompt"].as_s}\n"
   end
-  llms = llms + "- [Finale](#{BASE}/tour/finale.md): keep the dots\n\n## Agents\n\n- [Bring your agent](#{BASE}/agents.md): HTTP and MCP access\n- [Run API](#{BASE}/api/v1): OpenAPI and limits\n- [MCP server](#{BASE}/mcp): streamable HTTP tools\n- [Limits and privacy](#{BASE}/about.md)\n"
+  llms = llms + "- [Finale](#{BASE}/tour/finale.md): keep the dots\n\n## Agents\n\n- [Bring your agent](#{BASE}/agents.md): HTTP and MCP access\n- [Run API](#{BASE}/api/v1): OpenAPI and limits\n- [MCP server](#{BASE}/mcp): streamable HTTP tools\n- [Limits and privacy](#{BASE}/about.md)\n- [Problems](#{BASE}/problems.md): RFC 9457 problem types\n"
   File.write("#{target}/llms.txt", llms)
 
-  paths = ["/guides", "/tour"] + levels(track).map { |level| "/tour/#{level["id"].as_s}" } + ["/tour/finale", "/agents", "/about"] + guides.chapters.map { |c| "/#{c.slug}" }
+  paths = ["/guides", "/tour"] + levels(track).map { |level| "/tour/#{level["id"].as_s}" } + ["/tour/finale", "/agents", "/about", "/problems"] + PROBLEMS.map { |problem| "/problems/#{problem[0]}" } + guides.chapters.map { |c| "/#{c.slug}" }
   full = "# iyi guides (full text)\n\n> Learning track and chapters. Source: #{BASE}\n\n"
   paths.each do |path|
     full = full + "\n---\n\n" + File.read("#{target}#{path}.md") + "\n"

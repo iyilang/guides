@@ -54,13 +54,29 @@ for (const url of urls) {
 const llms = await get(`${base}/llms.txt`);
 if (llms.status !== 200) fail(`llms.txt answered ${llms.status}`);
 const links = [...llms.body.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map((m) => m[1]);
+let resolvedLinks = 0;
 for (const link of links) {
-  // /api and /mcp are answered by the try front, not this site. The front's own
-  // smoke checks them, so they are skipped here rather than faked.
+  // These paths are owned by the try front, not the guides server.
   const path = link.startsWith(base) ? link.slice(base.length) : null;
-  if (path === null || path.startsWith("/api") || path.startsWith("/mcp")) continue;
+  if (path === null || path === "/api" || path.startsWith("/api/") ||
+      path === "/mcp" || path.startsWith("/mcp/") ||
+      path === "/openapi.json" || path === "/.well-known/ai-catalog.json") continue;
   const response = await get(link);
   if (response.status !== 200) fail(`llms.txt link ${link} answered ${response.status}`);
+  else resolvedLinks += 1;
+}
+if (!links.includes(`${base}/track.json`)) fail("llms.txt has no link to /track.json");
+const track = await get(`${base}/track.json`);
+if (track.status !== 200) fail(`track.json answered ${track.status}`);
+try {
+  const data = JSON.parse(track.body);
+  const levels = data.acts.flatMap((act) => act.levels);
+  if (data.progress_version !== 1 || levels.length !== 10) fail("track.json lacks progress version 1 or ten levels");
+  for (const level of levels) {
+    if (!level.id || level.url !== `${base}/tour/${level.id}`) fail(`track.json has an invalid level URL: ${level.id}`);
+  }
+} catch {
+  fail("track.json is not a valid track");
 }
 const full = await get(`${base}/llms-full.txt`);
 if (full.status !== 200) fail(`llms-full.txt answered ${full.status}`);
@@ -76,4 +92,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log(`agent smoke ok: ${pages} pages, ${links.length} llms.txt links resolved, twins identical`);
+console.log(`agent smoke ok: ${pages} pages, ${resolvedLinks} local llms.txt links resolved, track and twins verified`);

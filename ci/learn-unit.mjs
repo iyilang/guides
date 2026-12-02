@@ -82,6 +82,7 @@ await test('outcome precedence prevents truncated or timed-out output from passi
   assert.equal(classifyOutcome({ ...passed, timed_out: true, phase: 'compile' }), 'timeout');
   assert.equal(classifyOutcome({ ...passed, phase: 'compile', stdout_truncated: true }), 'compile');
   assert.equal(classifyOutcome({ ...passed, stdout_truncated: true }), 'truncated');
+  assert.equal(classifyOutcome({ ...passed, stdout: 'goal\n', stderr_truncated: true }), 'truncated');
   assert.equal(classifyOutcome({ ...passed, check: { passed: false } }), 'wrong');
   assert.equal(classifyOutcome(passed), 'pass');
   assert.notEqual(classifyOutcome({ ...passed, phase: 'unknown' }), 'pass');
@@ -132,5 +133,6 @@ await test('race passes only from the server phase, stdout and required exit', (
   assert.equal(raceOutcome({ ...run, phase: 'compile' }, 'yes\n', 0), 'compile');
   assert.equal(raceOutcome({ ...run, timed_out: true }, 'yes\n', 0), 'timeout');
   assert.equal(raceOutcome({ ...run, stdout_truncated: true }, 'yes\n', 0), 'truncated');
+  assert.equal(raceOutcome({ ...run, stderr_truncated: true }, 'yes\n', 0), 'truncated');
   assert.equal(raceOutcome(run, 'no\n', 0), 'wrong');
 });

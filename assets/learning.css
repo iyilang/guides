@@ -26,6 +26,8 @@
 .learn-editor .hint { margin-top: 6px; }
 .learn-editor .panel { min-width: 0; }
 .learn-editor .coach:empty { display: none; }
+.diags li::before { content: ""; grid-column: 1; grid-row: 1; width: 6px; height: 6px; margin-top: .55em; border-radius: 50%; background: var(--brand); }
+.diags li > div { grid-column: 2; grid-row: 1; min-width: 0; }
 .expect { margin-top: 16px; }
 .expect-title { color: var(--graphite); font: 12px var(--font-mono); }
 .cell[data-kind="level"] > .expect, .cell[data-kind="finale"] > .expect { margin-block: 16px; }

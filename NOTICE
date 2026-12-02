@@ -7,3 +7,8 @@ kept in the iyi release at share/licenses/iyi/NOTICE.md.
 The generator's Markdown renderer is jwaldrip/markd v0.1.0, used as a
 dependency of this module. The highlighter is built from the compiler's own
 Crystal::SyntaxHighlighter::HTML, which ships in the iyi release.
+
+The iyi mascot and favicon are copied from iyilang/website at 45d9fb7.
+The same mascot appears in iyilang/iyi under Apache-2.0 WITH Swift-exception.
+The local Mona Sans and JetBrains Mono fonts are distributed under the SIL
+Open Font License 1.1; their license texts are in docs/mock/fonts/.
