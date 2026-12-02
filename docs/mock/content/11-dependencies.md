@@ -30,6 +30,8 @@ module notes
 require github.com/iyilang/sqlite v0.6.0 as sqlite
 ```
 
+Code reaches the package by that short name, so the line after `iyi get` is the import, in the file that uses it: `import sqlite`.
+
 `iyi.sum` recorded a SHA-256 hash for each fetched package and for each package's own `iyi.mod`, so that the next fetch of the same version has to match byte for byte.
 
 And `iyi get` told you what the change reaches outside the language: which standard library modules that touch the system, which C libraries it links, which C functions it declares. You read that before you commit the change, the way you would read a diff.

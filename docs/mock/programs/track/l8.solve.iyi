@@ -1,13 +1,4 @@
-struct NotANumber
-  def initialize(@text : String)
-  end
-end
-
-impl Error for NotANumber
-  def message : String
-    "#{@text.inspect} is not a number"
-  end
-end
+record NotANumber, text : String
 
 def parse(text : String) : Int32 | NotANumber
   text.to_i? || NotANumber.new(text)
@@ -17,7 +8,7 @@ total = 0
 ["4", "x", "15"].each do |order|
   case parse(order)
   in Int32      then total += it
-  in NotANumber then puts it.message
+  in NotANumber then puts "#{it.text.inspect} is not a number"
   end
 end
 puts total

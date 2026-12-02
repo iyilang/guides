@@ -78,7 +78,7 @@ async function record(source, stdin = "") {
 
 const out = { compiler: version, recorded_at: new Date().toISOString(), host: `${process.platform}-${process.arch}`, programs: {} };
 const P = join(ROOT, "programs");
-for (const group of ["ex", "err", "tour", "track", "race", "front", "guides", "extra"]) {
+for (const group of ["ex", "err", "tour", "track", "race", "front", "guides", "extra", "play"]) {
   for (const f of readdirSync(join(P, group)).filter((f) => f.endsWith(".iyi")).sort()) {
     const id = `${group}/${f.replace(/\.iyi$/, "")}`;
     const source = readFileSync(join(P, group, f), "utf8");

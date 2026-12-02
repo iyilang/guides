@@ -7,7 +7,9 @@
     "words": 545,
     "proseWords": 538,
     "checks": 2,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "ex/hello"
   },
   {
     "slug": "installing",
@@ -17,7 +19,9 @@
     "words": 581,
     "proseWords": 469,
     "checks": 3,
-    "headings": 5
+    "headings": 5,
+    "cells": 0,
+    "tryit": "ex/hello"
   },
   {
     "slug": "first-program",
@@ -27,7 +31,9 @@
     "words": 1022,
     "proseWords": 704,
     "checks": 1,
-    "headings": 6
+    "headings": 6,
+    "cells": 1,
+    "tryit": "guides/first-program-01"
   },
   {
     "slug": "tooling",
@@ -37,7 +43,9 @@
     "words": 550,
     "proseWords": 378,
     "checks": 2,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "guides/tooling-01"
   },
   {
     "slug": "values-and-types",
@@ -47,7 +55,9 @@
     "words": 307,
     "proseWords": 191,
     "checks": 0,
-    "headings": 4
+    "headings": 4,
+    "cells": 3,
+    "tryit": "guides/values-and-types-01"
   },
   {
     "slug": "modules-and-imports",
@@ -57,7 +67,9 @@
     "words": 893,
     "proseWords": 582,
     "checks": 1,
-    "headings": 5
+    "headings": 5,
+    "cells": 0,
+    "tryit": "guides/modules-and-imports-01"
   },
   {
     "slug": "traits-and-impls",
@@ -67,7 +79,9 @@
     "words": 420,
     "proseWords": 242,
     "checks": 1,
-    "headings": 3
+    "headings": 3,
+    "cells": 1,
+    "tryit": "guides/traits-and-impls-01"
   },
   {
     "slug": "errors-are-values",
@@ -77,7 +91,9 @@
     "words": 385,
     "proseWords": 269,
     "checks": 0,
-    "headings": 3
+    "headings": 3,
+    "cells": 0,
+    "tryit": "guides/errors-are-values-01"
   },
   {
     "slug": "tasks-and-groups",
@@ -87,7 +103,9 @@
     "words": 813,
     "proseWords": 605,
     "checks": 2,
-    "headings": 5
+    "headings": 5,
+    "cells": 2,
+    "tryit": "guides/tasks-and-groups-01"
   },
   {
     "slug": "channels",
@@ -97,17 +115,21 @@
     "words": 316,
     "proseWords": 204,
     "checks": 0,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "guides/channels-01"
   },
   {
     "slug": "dependencies",
     "title": "Dependencies with iyi get",
     "part": "packages",
     "status": "partial",
-    "words": 488,
-    "proseWords": 392,
+    "words": 513,
+    "proseWords": 417,
     "checks": 4,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "extra/dependencies"
   },
   {
     "slug": "using-a-database",
@@ -117,7 +139,9 @@
     "words": 319,
     "proseWords": 198,
     "checks": 0,
-    "headings": 2
+    "headings": 2,
+    "cells": 0,
+    "tryit": "ex/errors"
   },
   {
     "slug": "writing-tests",
@@ -127,7 +151,9 @@
     "words": 669,
     "proseWords": 420,
     "checks": 0,
-    "headings": 6
+    "headings": 6,
+    "cells": 1,
+    "tryit": "guides/writing-tests-01"
   },
   {
     "slug": "testing-concurrent-code",
@@ -137,7 +163,9 @@
     "words": 309,
     "proseWords": 194,
     "checks": 2,
-    "headings": 2
+    "headings": 2,
+    "cells": 0,
+    "tryit": "guides/testing-concurrent-code-01"
   },
   {
     "slug": "coming-from-crystal",
@@ -147,7 +175,9 @@
     "words": 434,
     "proseWords": 409,
     "checks": 3,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "guides/coming-from-crystal-01"
   },
   {
     "slug": "targets-and-linking",
@@ -157,6 +187,8 @@
     "words": 334,
     "proseWords": 308,
     "checks": 5,
-    "headings": 4
+    "headings": 4,
+    "cells": 0,
+    "tryit": "extra/targets"
   }
 ]

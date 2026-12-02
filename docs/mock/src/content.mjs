@@ -104,7 +104,7 @@ export const LEVELS = [
   { slug: "types-say-no", act: "II", title: "Types say no", start: "tour/05.start", solve: "tour/05.solve", chapter: "values-and-types", learn: null,
     prompt: "double takes an Int32. Read what the compiler says it was given, then make the program print the goal.",
     hint: "\"21\" in quotes is a String. Without the quotes it is a number.",
-    heart: { open: "double wants a number. Look at what it gets.", compile: "Line {line}: quotes make text, and text is not an Int32.", pass: "Checked before anything ran, so a wrong type never reaches the people using your program." } },
+    heart: { open: "double wants a number. Look at what it gets.", compile: "Line {line}: quotes make text, and text is not a number.", pass: "Checked before anything ran, so a wrong type never reaches the people using your program." } },
   { slug: "keep-the-promise", act: "II", title: "Keep the promise", start: "tour/06.start", solve: "tour/06.solve", chapter: "traits-and-impls", learn: "R-3",
     prompt: "impl Greet for Cat promises a greet method and does not have one. Write it so the cat answers the goal.",
     hint: "Inside impl Greet for Cat, write def greet : String and return the goal.",
@@ -119,12 +119,12 @@ export const LEVELS = [
     heart: { open: "to_i? answers nil for text that is not a number. Use the number safely.", compile: "Read the sentence after the error too: it names two ways out.", pass: "nil is in the type, so it cannot surprise you while the program runs." } },
   { slug: "errors-are-values", act: "III", title: "Errors are values", start: "track/l8.start", solve: "track/l8.solve", chapter: "errors-are-values", learn: "III.1",
     prompt: "parse answers a number or a NotANumber. Total the orders, and report the one that is not a number.",
-    hint: "Give case a branch for NotANumber that prints it.message.",
+    hint: "Give case a branch for NotANumber. The text it could not read is it.text.",
     heart: { open: "parse can answer an error. Total the orders and report the bad one.", compile: "An error is one of the answers, so case has to handle it.", pass: "No exceptions to catch: the error is a value, and case made you look at it." } },
   { slug: "two-at-once", act: "IV", title: "Two at once", start: "tour/09.start", solve: "tour/09.solve", chapter: "tasks-and-groups", learn: "III.4",
     prompt: "both promises a pair. Spawn a second task that answers 2 ** 10 so the program prints the goal.",
     hint: "Inside the group, b = g.spawn { 2 ** 10 }.",
-    heart: { open: "both promises two numbers. Start the second task.", compile: "The return type says two, and the group answered one.", pass: "end! waited for both tasks. Nothing outlives the group that started it." } },
+    heart: { open: "both promises two numbers. Start the second task.", compile: "The return type says two, and the group answered one.", pass: "The group waited for both tasks. Nothing outlives the group that started it." } },
   { slug: "say-why", act: "V", title: "Say why", start: "err/unsafe", solve: "err/unsafe.fixed", chapter: null, learn: null,
     prompt: "This program calls C, which the compiler cannot check. Write down why, above it, so the program prints the goal.",
     hint: "Press Explain: the compiler drafts the @[Unsafe(...)] line for you.",
@@ -147,6 +147,13 @@ export const HEART_GENERIC = {
   compile: "Stopped at line {line}. Read what the compiler says.",
   wrong: "It ran. Line {n} printed {got_line}, and the goal wants {expected_line}.",
   notRecorded: "This mock has no recording for that program, so it shows the request instead.",
+};
+
+// A chapter's try-it cell gets the heart too (spec B.2's voice rules apply):
+// one set of lines for a program that runs, one for one that fails on purpose.
+export const CHAPTER_HEART = {
+  runs: { open: "This is the chapter's first program, and it runs for real. Press Run, then change a line.", ran: "That is what iyi {version} printed for it. Change something and run it again." },
+  fails: { open: "This one fails on purpose. Run it and read what the compiler says.", compile: "That failure is the lesson. The compiler names the rule in its message." },
 };
 
 // The front door (section A), as the heart says it.

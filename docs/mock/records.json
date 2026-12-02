@@ -1,6 +1,6 @@
 {
  "compiler": "iyi 0.22.0 (built on Crystal 1.22.0-dev [259a875] (2026-11-22))",
- "recorded_at": "2026-12-02T04:30:40.056Z",
+ "recorded_at": "2026-12-02T04:38:31.762Z",
  "host": "darwin-arm64",
  "programs": {
   "ex/errors": {
@@ -17,9 +17,9 @@
    "diagnostics": null,
    "formatted": "# An error is a value in the return type, and `case` has to handle it.\nstruct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\n[\"12\", \"x\", \"7\"].each do |input|\n  case parse(input)\n  in Int32      then puts \"#{input} doubled is #{it * 2}\"\n  in NotANumber then puts it.message\n  end\nend\n",
    "duration_ms": {
-    "compile": 841,
+    "compile": 499,
     "run": 3,
-    "total": 844
+    "total": 502
    },
    "check_exit": 0
   },
@@ -37,9 +37,9 @@
    "diagnostics": null,
    "formatted": "# FizzBuzz, because it is the first thing anybody types.\n(1..15).each do |i|\n  if i % 15 == 0\n    puts \"FizzBuzz\"\n  elsif i % 3 == 0\n    puts \"Fizz\"\n  elsif i % 5 == 0\n    puts \"Buzz\"\n  else\n    puts i\n  end\nend\n",
    "duration_ms": {
-    "compile": 385,
-    "run": 5,
-    "total": 390
+    "compile": 345,
+    "run": 4,
+    "total": 349
    },
    "check_exit": 0
   },
@@ -57,9 +57,9 @@
    "diagnostics": null,
    "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 387,
-    "run": 8,
-    "total": 395
+    "compile": 284,
+    "run": 3,
+    "total": 287
    },
    "check_exit": 0
   },
@@ -77,9 +77,9 @@
    "diagnostics": null,
    "formatted": "# Two structs behind one trait, a list typed by the trait.\n# From share/iyi/samples/shapes.iyi (Apache-2.0).\ntrait Shape\n  abstract def area : Float64\n  abstract def name : String\nend\n\nstruct Circle\n  def initialize(@radius : Float64)\n  end\nend\n\nimpl Shape for Circle\n  def area : Float64\n    3.14159 * @radius * @radius\n  end\n\n  def name : String\n    \"circle\"\n  end\nend\n\nstruct Rect\n  def initialize(@width : Float64, @height : Float64)\n  end\nend\n\nimpl Shape for Rect\n  def area : Float64\n    @width * @height\n  end\n\n  def name : String\n    \"rect\"\n  end\nend\n\nshapes = [Circle.new(1.0), Rect.new(2.0, 3.0)] of Shape\nshapes.each { |shape| puts \"#{shape.name}: #{shape.area.round(2)}\" }\nputs shapes.sum { |shape| shape.area }.round(1)\nputs shapes.max_by { |shape| shape.area }.name\n",
    "duration_ms": {
-    "compile": 400,
-    "run": 5,
-    "total": 405
+    "compile": 264,
+    "run": 3,
+    "total": 267
    },
    "check_exit": 0
   },
@@ -97,9 +97,9 @@
    "diagnostics": null,
    "formatted": "# Reads the input box, one line at a time, until it runs out.\ncount = 0\nwhile line = STDIN.gets\n  count += 1\n  puts \"#{count}: #{line.upcase}\"\nend\nputs \"#{count} lines\"\n",
    "duration_ms": {
-    "compile": 378,
-    "run": 5,
-    "total": 383
+    "compile": 257,
+    "run": 3,
+    "total": 260
    },
    "check_exit": 0
   },
@@ -117,9 +117,9 @@
    "diagnostics": null,
    "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Merhaba, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
    "duration_ms": {
-    "compile": 426,
-    "run": 5,
-    "total": 431
+    "compile": 430,
+    "run": 3,
+    "total": 433
    },
    "check_exit": 0
   },
@@ -137,9 +137,9 @@
    "diagnostics": null,
    "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Merhaba, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
    "duration_ms": {
-    "compile": 372,
-    "run": 4,
-    "total": 376
+    "compile": 260,
+    "run": 3,
+    "total": 263
    },
    "check_exit": 0
   },
@@ -157,9 +157,9 @@
    "diagnostics": null,
    "formatted": "# Count the words in a sentence and print the three most frequent.\ntext = \"the cat sat on the mat; the mat sat under the cat. THE END\"\nword = \"\"\nwords = [] of String\ntext.each_char do |c|\n  if c.alphanumeric?\n    word = word + c.to_s\n  elsif !word.empty?\n    words << word.downcase\n    word = \"\"\n  end\nend\nwords << word.downcase unless word.empty?\n\nfrequency = {} of String => Int32\nwords.each { |w| frequency[w] = (frequency[w]? || 0) + 1 }\npairs = [] of Tuple(String, Int32)\nfrequency.each { |w, n| pairs << {w, n} }\npairs.sort_in_place_by { |pair| -pair[1] }\npairs.first(3).each { |pair| puts \"#{pair[0].ljust(5)} #{pair[1]}\" }\n",
    "duration_ms": {
-    "compile": 433,
-    "run": 6,
-    "total": 439
+    "compile": 270,
+    "run": 3,
+    "total": 273
    },
    "check_exit": 0
   },
@@ -177,9 +177,9 @@
    "diagnostics": null,
    "formatted": "# A pool of three workers over six jobs. The group's end waits for\n# every worker: none outlives the scope that started it (SPEC III.4.1).\n# From share/iyi/samples/workers.iyi (Apache-2.0).\njobs = Channel(Int32).new(8)\nresults = Channel(Int32).new(8)\n\ngroup do |g|\n  3.times do\n    g.spawn do\n      loop do\n        case jobs.receive\n        in Int32         then results.send(it * it)\n        in ChannelClosed then break\n        in Cancelled     then break\n        end\n      end\n      0\n    end\n  end\n\n  g.spawn do\n    (1..6).each { |n| jobs.send(n) }\n    jobs.close\n    0\n  end\n\n  total = 0\n  6.times do\n    case results.receive\n    in Int32         then total += it\n    in ChannelClosed then break\n    in Cancelled     then break\n    end\n  end\n  puts \"sum of squares, 1 to 6: #{total}\"\nend\n",
    "duration_ms": {
-    "compile": 478,
-    "run": 6,
-    "total": 484
+    "compile": 290,
+    "run": 4,
+    "total": 294
    },
    "check_exit": 0
   },
@@ -197,9 +197,9 @@
    "diagnostics": null,
    "formatted": "# Prints far more than the 65,536-byte output cap.\n(1..20000).each { |i| puts \"line #{i} of twenty thousand\" }\n",
    "duration_ms": {
-    "compile": 439,
-    "run": 27,
-    "total": 466
+    "compile": 239,
+    "run": 22,
+    "total": 261
    },
    "check_exit": 0
   },
@@ -210,16 +210,16 @@
    "exit_code": null,
    "signal": "SIGKILL",
    "timed_out": true,
-   "stdout": "still going\nstill going\nstill going\n",
+   "stdout": "still going\nstill going\nstill going\nstill going\nstill going\nstill going\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
    "formatted": "# Never stops. The runner's wall clock does.\nn = 0\nloop do\n  n = (n + 1) % 300_000_000\n  puts \"still going\" if n == 0\nend\n",
    "duration_ms": {
-    "compile": 434,
-    "run": 9570,
-    "total": 10004
+    "compile": 240,
+    "run": 9762,
+    "total": 10002
    },
    "check_exit": 0
   },
@@ -245,9 +245,9 @@
    ],
    "formatted": "def area(width : Int32, height : Int32) : Int32\n  width * height\nend\n\nputs area(3, \"4\")\n",
    "duration_ms": {
-    "compile": 108,
+    "compile": 78,
     "run": 0,
-    "total": 108
+    "total": 78
    },
    "check_exit": 1
   },
@@ -280,9 +280,9 @@
    ],
    "formatted": "enum Light\n  Red\n  Amber\n  Green\nend\n\ndef next_light(light : Light) : Light\n  case light\n  in Light::Red   then Light::Green\n  in Light::Green then Light::Amber\n  end\nend\n\nputs next_light(Light::Red)\n",
    "duration_ms": {
-    "compile": 131,
+    "compile": 85,
     "run": 0,
-    "total": 131
+    "total": 85
    },
    "check_exit": 1
   },
@@ -315,9 +315,9 @@
    ],
    "formatted": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  put \"Merhaba, #{name}\"\nend\n",
    "duration_ms": {
-    "compile": 113,
+    "compile": 73,
     "run": 0,
-    "total": 113
+    "total": 73
    },
    "check_exit": 1
   },
@@ -335,9 +335,9 @@
    "diagnostics": null,
    "formatted": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  puts \"Merhaba, #{name}\"\nend\n",
    "duration_ms": {
-    "compile": 426,
-    "run": 4,
-    "total": 430
+    "compile": 290,
+    "run": 3,
+    "total": 293
    },
    "check_exit": 0
   },
@@ -373,9 +373,9 @@
    ],
    "formatted": "lib LibC\n  fun getpid : Int32\nend\n\nputs LibC.getpid > 0\n",
    "duration_ms": {
-    "compile": 110,
+    "compile": 82,
     "run": 0,
-    "total": 110
+    "total": 82
    },
    "check_exit": 1
   },
@@ -393,9 +393,9 @@
    "diagnostics": null,
    "formatted": "@[Unsafe(\"declares the C library `LibC`, line 1\")]\nlib LibC\n  fun getpid : Int32\nend\n\nputs LibC.getpid > 0\n",
    "duration_ms": {
-    "compile": 360,
-    "run": 4,
-    "total": 364
+    "compile": 268,
+    "run": 3,
+    "total": 271
    },
    "check_exit": 0
   },
@@ -413,9 +413,9 @@
    "diagnostics": null,
    "formatted": "puts \"Merhaba, iyi\"\n",
    "duration_ms": {
-    "compile": 318,
-    "run": 6,
-    "total": 324
+    "compile": 255,
+    "run": 3,
+    "total": 258
    },
    "check_exit": 0
   },
@@ -433,9 +433,9 @@
    "diagnostics": null,
    "formatted": "puts \"Hello\"\n",
    "duration_ms": {
-    "compile": 378,
-    "run": 4,
-    "total": 382
+    "compile": 257,
+    "run": 3,
+    "total": 260
    },
    "check_exit": 0
   },
@@ -453,9 +453,9 @@
    "diagnostics": null,
    "formatted": "name = \"Ada\"\nputs \"Hello, #{name}\"\n",
    "duration_ms": {
-    "compile": 441,
-    "run": 4,
-    "total": 445
+    "compile": 267,
+    "run": 3,
+    "total": 270
    },
    "check_exit": 0
   },
@@ -473,9 +473,9 @@
    "diagnostics": null,
    "formatted": "name = \"Ada\"\nputs \"Hello, name\"\n",
    "duration_ms": {
-    "compile": 321,
-    "run": 5,
-    "total": 326
+    "compile": 265,
+    "run": 3,
+    "total": 268
    },
    "check_exit": 0
   },
@@ -493,9 +493,9 @@
    "diagnostics": null,
    "formatted": "total = 0\n(1..100).each { |i| total = total + i }\nputs total\n",
    "duration_ms": {
-    "compile": 318,
-    "run": 7,
-    "total": 325
+    "compile": 245,
+    "run": 3,
+    "total": 248
    },
    "check_exit": 0
   },
@@ -513,9 +513,9 @@
    "diagnostics": null,
    "formatted": "total = 0\n(1..10).each { |i| total = total + i }\nputs total\n",
    "duration_ms": {
-    "compile": 303,
-    "run": 5,
-    "total": 308
+    "compile": 243,
+    "run": 3,
+    "total": 246
    },
    "check_exit": 0
   },
@@ -533,9 +533,9 @@
    "diagnostics": null,
    "formatted": "numbers = [3, 1, 4, 1, 5, 9, 2, 6]\nputs numbers.select { |n| n > 3 }.join(\",\")\n",
    "duration_ms": {
-    "compile": 329,
-    "run": 7,
-    "total": 336
+    "compile": 232,
+    "run": 3,
+    "total": 235
    },
    "check_exit": 0
   },
@@ -553,9 +553,9 @@
    "diagnostics": null,
    "formatted": "numbers = [3, 1, 4, 1, 5, 9, 2, 6]\nputs numbers.join(\",\")\n",
    "duration_ms": {
-    "compile": 356,
-    "run": 4,
-    "total": 360
+    "compile": 246,
+    "run": 3,
+    "total": 249
    },
    "check_exit": 0
   },
@@ -573,9 +573,9 @@
    "diagnostics": null,
    "formatted": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(21)\n",
    "duration_ms": {
-    "compile": 289,
-    "run": 4,
-    "total": 293
+    "compile": 224,
+    "run": 3,
+    "total": 227
    },
    "check_exit": 0
   },
@@ -601,9 +601,9 @@
    ],
    "formatted": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\")\n",
    "duration_ms": {
-    "compile": 166,
+    "compile": 66,
     "run": 0,
-    "total": 166
+    "total": 66
    },
    "check_exit": 1
   },
@@ -621,9 +621,9 @@
    "diagnostics": null,
    "formatted": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"miyav\"\n  end\nend\n\nputs Cat.new.greet\n",
    "duration_ms": {
-    "compile": 338,
-    "run": 5,
-    "total": 343
+    "compile": 235,
+    "run": 3,
+    "total": 238
    },
    "check_exit": 0
   },
@@ -649,9 +649,9 @@
    ],
    "formatted": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\nend\n\nputs Cat.new.greet\n",
    "duration_ms": {
-    "compile": 63,
+    "compile": 47,
     "run": 0,
-    "total": 63
+    "total": 47
    },
    "check_exit": 1
   },
@@ -669,9 +669,9 @@
    "diagnostics": null,
    "formatted": "enum Light\n  Red\n  Amber\n  Green\nend\n\ndef next_light(light : Light) : Light\n  case light\n  in Light::Red   then Light::Green\n  in Light::Green then Light::Amber\n  in Light::Amber then Light::Red\n  end\nend\n\nputs next_light(Light::Amber)\n",
    "duration_ms": {
-    "compile": 324,
-    "run": 5,
-    "total": 329
+    "compile": 412,
+    "run": 3,
+    "total": 415
    },
    "check_exit": 0
   },
@@ -704,9 +704,9 @@
    ],
    "formatted": "enum Light\n  Red\n  Amber\n  Green\nend\n\ndef next_light(light : Light) : Light\n  case light\n  in Light::Red   then Light::Green\n  in Light::Green then Light::Amber\n  end\nend\n\nputs next_light(Light::Amber)\n",
    "duration_ms": {
-    "compile": 213,
+    "compile": 172,
     "run": 0,
-    "total": 213
+    "total": 172
    },
    "check_exit": 1
   },
@@ -724,9 +724,9 @@
    "diagnostics": null,
    "formatted": "inputs = [\"12\", \"x\", \"7\"]\nputs inputs.map { |text| text.to_i? }.compact.sum\n",
    "duration_ms": {
-    "compile": 311,
-    "run": 5,
-    "total": 316
+    "compile": 332,
+    "run": 4,
+    "total": 336
    },
    "check_exit": 0
   },
@@ -744,9 +744,9 @@
    "diagnostics": null,
    "formatted": "inputs = [\"12\", \"x\", \"7\"]\nputs inputs.map { |text| text.to_i? }\n",
    "duration_ms": {
-    "compile": 333,
+    "compile": 386,
     "run": 5,
-    "total": 338
+    "total": 391
    },
    "check_exit": 0
   },
@@ -764,9 +764,9 @@
    "diagnostics": null,
    "formatted": "def both : Tuple(Int32, Int32) | Panicked\n  group do |g|\n    a = g.spawn { 6 * 7 }\n    b = g.spawn { 2 ** 10 }\n  end!\nend\n\nputs both\n",
    "duration_ms": {
-    "compile": 395,
+    "compile": 464,
     "run": 5,
-    "total": 400
+    "total": 469
    },
    "check_exit": 0
   },
@@ -799,9 +799,9 @@
    ],
    "formatted": "def both : Tuple(Int32, Int32) | Panicked\n  group do |g|\n    a = g.spawn { 6 * 7 }\n  end!\nend\n\nputs both\n",
    "duration_ms": {
-    "compile": 101,
+    "compile": 91,
     "run": 0,
-    "total": 101
+    "total": 91
    },
    "check_exit": 1
   },
@@ -819,8 +819,8 @@
    "diagnostics": null,
    "formatted": "import std/text::*\n\nputs \"iyi\".upcase\nputs \"iyi\".gsub('i', 'İ').upcase\n",
    "duration_ms": {
-    "compile": 370,
-    "run": 4,
+    "compile": 369,
+    "run": 5,
     "total": 374
    },
    "check_exit": 0
@@ -847,9 +847,9 @@
    ],
    "formatted": "puts \"iyi\".upcase\nputs \"iyi\".gsub('i', 'İ').upcase\n",
    "duration_ms": {
-    "compile": 123,
+    "compile": 112,
     "run": 0,
-    "total": 123
+    "total": 112
    },
    "check_exit": 1
   },
@@ -867,14 +867,14 @@
    "diagnostics": null,
    "formatted": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(12)\n",
    "duration_ms": {
-    "compile": 294,
-    "run": 4,
-    "total": 298
+    "compile": 261,
+    "run": 3,
+    "total": 264
    },
    "check_exit": 0
   },
   "track/l8.solve": {
-   "source": "struct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32      then total += it\n  in NotANumber then puts it.message\n  end\nend\nputs total\n",
+   "source": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32      then total += it\n  in NotANumber then puts \"#{it.text.inspect} is not a number\"\n  end\nend\nputs total\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
@@ -885,39 +885,39 @@
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "struct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32      then total += it\n  in NotANumber then puts it.message\n  end\nend\nputs total\n",
+   "formatted": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32      then total += it\n  in NotANumber then puts \"#{it.text.inspect} is not a number\"\n  end\nend\nputs total\n",
    "duration_ms": {
-    "compile": 278,
-    "run": 4,
-    "total": 282
+    "compile": 232,
+    "run": 3,
+    "total": 235
    },
    "check_exit": 0
   },
   "track/l8.start": {
-   "source": "struct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32 then total += it\n  end\nend\nputs total\n",
+   "source": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32 then total += it\n  end\nend\nputs total\n",
    "stdin": "",
    "phase": "compile",
    "exit_code": 1,
    "signal": null,
    "timed_out": false,
    "stdout": "",
-   "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:18:3\n\n 18 | case parse(order)\n      ^\nError: case is not exhaustive.\n\nMissing types:\n - NotANumber\n",
+   "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:9:3\n\n 9 | case parse(order)\n     ^\nError: case is not exhaustive.\n\nMissing types:\n - NotANumber\n",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": [
     {
      "file": "main.iyi",
-     "line": 18,
+     "line": 9,
      "column": 3,
      "size": 0,
      "message": "case is not exhaustive.\n\nMissing types:\n - NotANumber"
     }
    ],
-   "formatted": "struct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32 then total += it\n  end\nend\nputs total\n",
+   "formatted": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32 then total += it\n  end\nend\nputs total\n",
    "duration_ms": {
-    "compile": 106,
+    "compile": 75,
     "run": 0,
-    "total": 106
+    "total": 75
    },
    "check_exit": 1
   },
@@ -943,9 +943,9 @@
    ],
    "formatted": "def parse(text : String) : Int32 | Nil\n  text.to_i?\nend\n\nputs parse(\"12\") * 2\n",
    "duration_ms": {
-    "compile": 109,
+    "compile": 82,
     "run": 0,
-    "total": 109
+    "total": 82
    },
    "check_exit": 1
   },
@@ -963,9 +963,9 @@
    "diagnostics": null,
    "formatted": "def parse(text : String) : Int32 | Nil\n  text.to_i?\nend\n\nif value = parse(\"12\")\n  puts value * 2\nend\n",
    "duration_ms": {
-    "compile": 292,
+    "compile": 225,
     "run": 3,
-    "total": 295
+    "total": 228
    },
    "check_exit": 0
   },
@@ -983,9 +983,9 @@
    "diagnostics": null,
    "formatted": "module main\n\npub def total(prices : Array(Int32)) : Int32\n  prices.sum\nend\n\nputs total([1, 2, 3])\n",
    "duration_ms": {
-    "compile": 288,
-    "run": 4,
-    "total": 292
+    "compile": 213,
+    "run": 2,
+    "total": 215
    },
    "check_exit": 0
   },
@@ -1011,9 +1011,9 @@
    ],
    "formatted": "module main\n\npub def total(prices : Array(Int32))\n  prices.sum\nend\n\nputs total([1, 2, 3])\n",
    "duration_ms": {
-    "compile": 57,
+    "compile": 42,
     "run": 0,
-    "total": 57
+    "total": 42
    },
    "check_exit": 1
   },
@@ -1039,9 +1039,9 @@
    ],
    "formatted": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\".to_i?)\n",
    "duration_ms": {
-    "compile": 89,
+    "compile": 66,
     "run": 0,
-    "total": 89
+    "total": 66
    },
    "check_exit": 1
   },
@@ -1059,9 +1059,9 @@
    "diagnostics": null,
    "formatted": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\".to_i)\n",
    "duration_ms": {
-    "compile": 302,
-    "run": 4,
-    "total": 306
+    "compile": 237,
+    "run": 2,
+    "total": 239
    },
    "check_exit": 0
   },
@@ -1079,9 +1079,9 @@
    "diagnostics": null,
    "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ada\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 269,
-    "run": 4,
-    "total": 273
+    "compile": 211,
+    "run": 3,
+    "total": 214
    },
    "check_exit": 0
   },
@@ -1099,9 +1099,9 @@
    "diagnostics": null,
    "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ayşe\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 280,
-    "run": 4,
-    "total": 284
+    "compile": 228,
+    "run": 3,
+    "total": 231
    },
    "check_exit": 0
   },
@@ -1119,9 +1119,9 @@
    "diagnostics": null,
    "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Jason\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 273,
-    "run": 4,
-    "total": 277
+    "compile": 241,
+    "run": 3,
+    "total": 244
    },
    "check_exit": 0
   },
@@ -1139,9 +1139,9 @@
    "diagnostics": null,
    "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Serdar\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 265,
+    "compile": 245,
     "run": 3,
-    "total": 268
+    "total": 248
    },
    "check_exit": 0
   },
@@ -1159,9 +1159,9 @@
    "diagnostics": null,
    "formatted": "jobs = Channel(Int32).new(8)\nresults = Channel(Int32).new(8)\n\ngroup do |g|\n  # Two workers. Each takes jobs until the channel closes.\n  2.times do\n    g.spawn do\n      loop do\n        case jobs.receive\n        in Int32         then results.send(it * 10)\n        in ChannelClosed then break\n        in Cancelled     then break\n        end\n      end\n      0\n    end\n  end\n\n  # One producer. Closing says there will be no more.\n  g.spawn do\n    (1..5).each { |n| jobs.send(n) }\n    jobs.close\n    0\n  end\n\n  # Collect five answers.\n  total = 0\n  5.times do\n    case results.receive\n    in Int32         then total += it\n    in ChannelClosed then break\n    in Cancelled     then break\n    end\n  end\n  puts total\nend\n",
    "duration_ms": {
-    "compile": 289,
-    "run": 5,
-    "total": 294
+    "compile": 248,
+    "run": 4,
+    "total": 252
    },
    "check_exit": 0
   },
@@ -1187,9 +1187,9 @@
    ],
    "formatted": "module site\n\nrequire \"kemal\"\n\nget \"/\" do |env|\n  \"Hello from an iyi program\"\nend\n\nKemal.run\n",
    "duration_ms": {
-    "compile": 58,
+    "compile": 46,
     "run": 0,
-    "total": 58
+    "total": 46
    },
    "check_exit": 1
   },
@@ -1207,9 +1207,9 @@
    "diagnostics": null,
    "formatted": "struct NotFound\n  def initialize(@key : String)\n  end\n\n  def key : String\n    @key\n  end\nend\n\nimpl Error for NotFound\n  def message : String\n    \"no such key: #{key}\"\n  end\nend\n\nSTORE = {\"name\" => \"iyi\", \"year\" => \"2026\"}\n\ndef fetch(key : String) : String | NotFound\n  STORE[key]? || NotFound.new(key)\nend\n",
    "duration_ms": {
-    "compile": 272,
+    "compile": 250,
     "run": 3,
-    "total": 275
+    "total": 253
    },
    "check_exit": 0
   },
@@ -1235,9 +1235,9 @@
    ],
    "formatted": "case fetch(\"missing\")\nin String   then puts it\nin NotFound then puts it.message\nend\n",
    "duration_ms": {
-    "compile": 88,
+    "compile": 66,
     "run": 0,
-    "total": 88
+    "total": 66
    },
    "check_exit": 1
   },
@@ -1270,9 +1270,9 @@
    ],
    "formatted": "def year_plus_one : Int32 | NotFound\n  text = fetch(\"year\")!\n  text.to_i + 1\nend\n",
    "duration_ms": {
-    "compile": 83,
+    "compile": 68,
     "run": 0,
-    "total": 83
+    "total": 68
    },
    "check_exit": 1
   },
@@ -1290,9 +1290,9 @@
    "diagnostics": null,
    "formatted": "module main\n\nputs \"Hello, world.\"\n",
    "duration_ms": {
-    "compile": 288,
-    "run": 4,
-    "total": 292
+    "compile": 219,
+    "run": 3,
+    "total": 222
    },
    "check_exit": 0
   },
@@ -1310,9 +1310,9 @@
    "diagnostics": null,
    "formatted": "module app/greeter\n\npub def polite(name : String) : String\n  \"Hello, #{name}.\"\nend\n",
    "duration_ms": {
-    "compile": 300,
+    "compile": 229,
     "run": 3,
-    "total": 303
+    "total": 232
    },
    "check_exit": 0
   },
@@ -1338,9 +1338,9 @@
    ],
    "formatted": "module main\n\nimport app/greeter::{polite}\n\nputs polite(\"world\")\n",
    "duration_ms": {
-    "compile": 87,
+    "compile": 45,
     "run": 0,
-    "total": 87
+    "total": 45
    },
    "check_exit": 1
   },
@@ -1358,9 +1358,9 @@
    "diagnostics": null,
    "formatted": "module geometry/point\n\nimport std/math::{Math}\n\npub struct Point\n  getter x : Int32\n  getter y : Int32\n\n  def initialize(@x : Int32, @y : Int32)\n  end\nend\n\npub def distance(a : Point, b : Point) : Float64\n  dx = (b.x - a.x).to_f\n  dy = (b.y - a.y).to_f\n  Math.sqrt(dx * dx + dy * dy)\nend\n\ndef secret : String\n  \"kept inside the module\"\nend\n",
    "duration_ms": {
-    "compile": 399,
+    "compile": 308,
     "run": 3,
-    "total": 402
+    "total": 311
    },
    "check_exit": 0
   },
@@ -1414,9 +1414,9 @@
    ],
    "formatted": "module noimport\n\nimport geometry/point\n\nputs distance(Geometry::Point::Point.new(0, 0), Geometry::Point::Point.new(3, 4))\n",
    "duration_ms": {
-    "compile": 62,
+    "compile": 56,
     "run": 0,
-    "total": 62
+    "total": 56
    },
    "check_exit": 1
   },
@@ -1443,9 +1443,9 @@
    ],
    "formatted": "def slow_square(n : Int32) : Int32\n  sleep 10 # milliseconds\n  n * n\nend\n\nresults = [] of Int32\n\ngroup do |g|\n  (1..4).each do |n|\n    g.spawn do\n      results << slow_square(n)\n      0\n    end\n  end\nend\n\nputs results.sorted\n",
    "duration_ms": {
-    "compile": 307,
-    "run": 15,
-    "total": 322
+    "compile": 298,
+    "run": 14,
+    "total": 312
    },
    "check_exit": 0
   },
@@ -1472,9 +1472,9 @@
    ],
    "formatted": "def slow_square(n : Int32) : Int32\n  sleep 10 # milliseconds\n  n * n\nend\n\nresults = [] of Int32\n\ngroup do |g|\n  (1..4).each do |n|\n    g.spawn do\n      results << slow_square(n)\n      0\n    end\n  end\nend\n\nputs results.sorted\n",
    "duration_ms": {
-    "compile": 305,
-    "run": 15,
-    "total": 320
+    "compile": 277,
+    "run": 14,
+    "total": 291
    },
    "check_exit": 0
   },
@@ -1492,9 +1492,9 @@
    "diagnostics": null,
    "formatted": "def both : Tuple(String, String) | Panicked\n  group do |g|\n    a = g.spawn { \"first\" }\n    b = g.spawn { \"second\" }\n  end!\nend\n\ncase both\nin Tuple(String, String) then puts it\nin Panicked              then puts \"a task panicked\"\nend\n",
    "duration_ms": {
-    "compile": 278,
-    "run": 4,
-    "total": 282
+    "compile": 251,
+    "run": 3,
+    "total": 254
    },
    "check_exit": 0
   },
@@ -1512,9 +1512,9 @@
    "diagnostics": null,
    "formatted": "def fib(n : Int32) : Int64\n  n < 2 ? n.to_i64 : fib(n - 1) + fib(n - 2)\nend\n\ndef both : Tuple(Int64, Int64) | Panicked\n  group do |g|\n    a = g.spawn(unit: :new) { fib(30) }\n    b = g.spawn(unit: :new) { fib(32) }\n  end!\nend\n\ncase both\nin Tuple(Int64, Int64) then puts it\nin Panicked            then puts \"a task panicked\"\nend\n",
    "duration_ms": {
-    "compile": 277,
-    "run": 29,
-    "total": 306
+    "compile": 257,
+    "run": 23,
+    "total": 280
    },
    "check_exit": 0
   },
@@ -1532,9 +1532,9 @@
    "diagnostics": null,
    "formatted": "module order_test\n\ntest \"replies arrive in the order they were asked for\" do\n  replies = Channel(String).new(2)\n  group do |g|\n    g.spawn { replies.send(\"first\"); 0 }\n    g.spawn { replies.send(\"second\"); 0 }\n  end\n  assert replies.receive == \"first\"\nend\n",
    "duration_ms": {
-    "compile": 308,
+    "compile": 305,
     "run": 4,
-    "total": 312
+    "total": 309
    },
    "check_exit": 0
   },
@@ -1560,9 +1560,9 @@
    ],
    "formatted": "module untyped\n\npub def double(n)\n  n * 2\nend\n",
    "duration_ms": {
-    "compile": 55,
+    "compile": 50,
     "run": 0,
-    "total": 55
+    "total": 50
    },
    "check_exit": 1
   },
@@ -1580,9 +1580,9 @@
    "diagnostics": null,
    "formatted": "trait Shape\n  abstract def area : Float64\nend\n\nstruct Circle\n  def initialize(@radius : Float64)\n  end\nend\n\nstruct Square\n  def initialize(@side : Float64)\n  end\nend\n\nimpl Shape for Circle\n  def area : Float64\n    3.14159 * @radius * @radius\n  end\nend\n\nimpl Shape for Square\n  def area : Float64\n    @side * @side\n  end\nend\n\nputs Circle.new(1.0).area.round(2)\nputs Square.new(2.0).area\n",
    "duration_ms": {
-    "compile": 302,
-    "run": 4,
-    "total": 306
+    "compile": 281,
+    "run": 5,
+    "total": 286
    },
    "check_exit": 0
   },
@@ -1600,9 +1600,9 @@
    "diagnostics": null,
    "formatted": "pub trait Show\n  abstract def show : String\nend\n\npub struct Box(T)\n  getter value : T\n\n  def initialize(@value : T)\n  end\nend\n\nimpl Show for Box(T) forall T\n  def show : String\n    \"Box(#{value})\"\n  end\nend\n\nputs Box.new(41).show   # Box(41)\nputs Box.new(\"hi\").show # Box(hi)\n",
    "duration_ms": {
-    "compile": 444,
-    "run": 5,
-    "total": 449
+    "compile": 274,
+    "run": 3,
+    "total": 277
    },
    "check_exit": 0
   },
@@ -1620,9 +1620,9 @@
    "diagnostics": null,
    "formatted": "pub trait Show\n  abstract def show : String\nend\n\npub struct Box(T)\n  getter value : T\n\n  def initialize(@value : T)\n  end\nend\n\nimpl Show for Box(T) forall T\n  def show : String\n    \"Box(#{value})\"\n  end\nend\n\nputs Box.new(41).show   # Box(41)\nputs Box.new(\"hi\").show # Box(hi)\n",
    "duration_ms": {
-    "compile": 336,
-    "run": 4,
-    "total": 340
+    "compile": 265,
+    "run": 3,
+    "total": 268
    },
    "check_exit": 0
   },
@@ -1648,9 +1648,9 @@
    ],
    "formatted": "module notes\n\nimport db\nimport db/db/errors::{DBError}\nimport sqlite\n\ndef run : Nil | DBError\n  Db.open(\"sqlite3::memory:\") do |db|\n    db.exec(\"create table notes (body text)\")!\n    db.exec(\"insert into notes values (?)\", \"iyi is Turkish for good\")!\n    db.exec(\"insert into notes values (?)\", \"modules compile against declarations\")!\n    puts db.scalar(\"select count(*) from notes\")!\n  end\nend\n\ncase run\nin Nil     then puts \"done\"\nin DBError then puts \"failed: #{it.message}\"\nend\n",
    "duration_ms": {
-    "compile": 61,
+    "compile": 58,
     "run": 0,
-    "total": 61
+    "total": 58
    },
    "check_exit": 1
   },
@@ -1668,9 +1668,9 @@
    "diagnostics": null,
    "formatted": "i = 42                  # Int32\nbig = 4_000_000_000_i64 # Int64, with a suffix\nf = 3.14                # Float64\nb = true                # Bool\nc = 'a'                 # Char\ns = \"text\"              # String\n\nputs typeof(i)\nputs typeof(big)\nputs 7 // 2\nputs 7 / 2\n",
    "duration_ms": {
-    "compile": 311,
-    "run": 4,
-    "total": 315
+    "compile": 275,
+    "run": 3,
+    "total": 278
    },
    "check_exit": 0
   },
@@ -1688,9 +1688,9 @@
    "diagnostics": null,
    "formatted": "i = 42                  # Int32\nbig = 4_000_000_000_i64 # Int64, with a suffix\nf = 3.14                # Float64\nb = true                # Bool\nc = 'a'                 # Char\ns = \"text\"              # String\n\nputs typeof(i)\nputs typeof(big)\nputs 7 // 2\nputs 7 / 2\n",
    "duration_ms": {
-    "compile": 283,
+    "compile": 288,
     "run": 3,
-    "total": 286
+    "total": 291
    },
    "check_exit": 0
   },
@@ -1708,9 +1708,9 @@
    "diagnostics": null,
    "formatted": "year = 2026\nyear = year + 1\ncount : Int32 = 10\n",
    "duration_ms": {
-    "compile": 361,
-    "run": 4,
-    "total": 365
+    "compile": 285,
+    "run": 3,
+    "total": 288
    },
    "check_exit": 0
   },
@@ -1728,9 +1728,9 @@
    "diagnostics": null,
    "formatted": "name : String? = nil\nputs name.nil? # true\nname = \"iyi\"\nputs name.size # 3\n",
    "duration_ms": {
-    "compile": 282,
-    "run": 4,
-    "total": 286
+    "compile": 278,
+    "run": 3,
+    "total": 281
    },
    "check_exit": 0
   },
@@ -1748,9 +1748,9 @@
    "diagnostics": null,
    "formatted": "name : String? = nil\nputs name.nil? # true\nname = \"iyi\"\nputs name.size # 3\n",
    "duration_ms": {
-    "compile": 303,
+    "compile": 278,
     "run": 3,
-    "total": 306
+    "total": 281
    },
    "check_exit": 0
   },
@@ -1768,9 +1768,9 @@
    "diagnostics": null,
    "formatted": "point = {3, 4}\nputs point[0] + point[1] # 7\nputs typeof(point)       # Tuple(Int32, Int32)\n\nwords = [\"iyi\", \"is\", \"good\"]\nputs words.map { |w| w.upcase } # [\"IYI\", \"IS\", \"GOOD\"]\n\nages = {\"Ayşe\" => 31, \"Mehmet\" => 28}\nputs ages[\"Ayşe\"]         # 31\nputs ages[\"Nobody\"]?.nil? # true\nputs (1..5).sum           # 15\n",
    "duration_ms": {
-    "compile": 300,
-    "run": 4,
-    "total": 304
+    "compile": 265,
+    "run": 3,
+    "total": 268
    },
    "check_exit": 0
   },
@@ -1788,9 +1788,9 @@
    "diagnostics": null,
    "formatted": "point = {3, 4}\nputs point[0] + point[1] # 7\nputs typeof(point)       # Tuple(Int32, Int32)\n\nwords = [\"iyi\", \"is\", \"good\"]\nputs words.map { |w| w.upcase } # [\"IYI\", \"IS\", \"GOOD\"]\n\nages = {\"Ayşe\" => 31, \"Mehmet\" => 28}\nputs ages[\"Ayşe\"]         # 31\nputs ages[\"Nobody\"]?.nil? # true\nputs (1..5).sum           # 15\n",
    "duration_ms": {
-    "compile": 298,
+    "compile": 277,
     "run": 4,
-    "total": 302
+    "total": 281
    },
    "check_exit": 0
   },
@@ -1808,9 +1808,9 @@
    "diagnostics": null,
    "formatted": "module wordcount\n\n# The words in a line: runs of anything but a space.\npub def words(text : String) : Array(String)\n  text.split(' ').reject { |word| word.empty? }\nend\n\npub def count(text : String) : Int32\n  words(text).size\nend\n",
    "duration_ms": {
-    "compile": 281,
-    "run": 4,
-    "total": 285
+    "compile": 264,
+    "run": 3,
+    "total": 267
    },
    "check_exit": 0
   },
@@ -1836,9 +1836,9 @@
    ],
    "formatted": "module wordcount_test\n\nimport wordcount::{words, count}\n\ntest \"counts words separated by spaces\" do\n  assert count(\"a good language\") == 3\nend\n\ntest \"extra spaces are not words\" do\n  assert count(\"  iyi   is  good \") == 3\nend\n\ntest \"an empty line has no words\" do\n  assert words(\"\").empty?\nend\n",
    "duration_ms": {
-    "compile": 60,
+    "compile": 54,
     "run": 0,
-    "total": 60
+    "total": 54
    },
    "check_exit": 1
   },
@@ -1856,9 +1856,69 @@
    "diagnostics": null,
    "formatted": "test \"a case waiting on a fix\", skip: \"the parser does not read this yet\" do\n  assert false\nend\n",
    "duration_ms": {
-    "compile": 290,
+    "compile": 272,
     "run": 3,
-    "total": 293
+    "total": 275
+   },
+   "check_exit": 0
+  },
+  "extra/dependencies": {
+   "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
+   "stdin": "",
+   "phase": "run",
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "stdout": "merhebe\n",
+   "stderr": "",
+   "stdout_truncated": false,
+   "stderr_truncated": false,
+   "diagnostics": null,
+   "formatted": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
+   "duration_ms": {
+    "compile": 252,
+    "run": 3,
+    "total": 255
+   },
+   "check_exit": 0
+  },
+  "extra/targets": {
+   "source": "# Sizes the compiler fixes for the target it builds for.\nputs \"Int32: #{sizeof(Int32)} bytes\"\nputs \"a pointer: #{sizeof(Pointer(UInt8))} bytes\"\n",
+   "stdin": "",
+   "phase": "run",
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "stdout": "Int32: 4 bytes\na pointer: 8 bytes\n",
+   "stderr": "",
+   "stdout_truncated": false,
+   "stderr_truncated": false,
+   "diagnostics": null,
+   "formatted": "# Sizes the compiler fixes for the target it builds for.\nputs \"Int32: #{sizeof(Int32)} bytes\"\nputs \"a pointer: #{sizeof(Pointer(UInt8))} bytes\"\n",
+   "duration_ms": {
+    "compile": 241,
+    "run": 3,
+    "total": 244
+   },
+   "check_exit": 0
+  },
+  "play/blank": {
+   "source": "",
+   "stdin": "",
+   "phase": "run",
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "stdout": "",
+   "stderr": "",
+   "stdout_truncated": false,
+   "stderr_truncated": false,
+   "diagnostics": null,
+   "formatted": "",
+   "duration_ms": {
+    "compile": 235,
+    "run": 3,
+    "total": 238
    },
    "check_exit": 0
   }

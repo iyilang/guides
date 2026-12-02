@@ -1,13 +1,4 @@
-struct NotANumber
-  def initialize(@text : String)
-  end
-end
-
-impl Error for NotANumber
-  def message : String
-    "#{@text.inspect} is not a number"
-  end
-end
+record NotANumber, text : String
 
 def parse(text : String) : Int32 | NotANumber
   text.to_i? || NotANumber.new(text)
