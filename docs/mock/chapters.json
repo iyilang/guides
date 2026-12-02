@@ -68,8 +68,8 @@
     "proseWords": 582,
     "checks": 1,
     "headings": 5,
-    "cells": 0,
-    "tryit": "guides/modules-and-imports-01"
+    "cells": 1,
+    "tryit": "extra/modules-and-imports"
   },
   {
     "slug": "traits-and-impls",
@@ -92,8 +92,8 @@
     "proseWords": 269,
     "checks": 0,
     "headings": 3,
-    "cells": 0,
-    "tryit": "guides/errors-are-values-01"
+    "cells": 1,
+    "tryit": "ex/errors"
   },
   {
     "slug": "tasks-and-groups",
@@ -152,8 +152,8 @@
     "proseWords": 420,
     "checks": 0,
     "headings": 6,
-    "cells": 1,
-    "tryit": "guides/writing-tests-01"
+    "cells": 2,
+    "tryit": "extra/writing-tests"
   },
   {
     "slug": "testing-concurrent-code",

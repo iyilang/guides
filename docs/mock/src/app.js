@@ -482,7 +482,7 @@
 
   function checkHTML(ed, step) {
     const c = ed.check;
-    if (!c) return `<p class="goal-wait">The check runs when you press Run and check.</p>`;
+    if (!c) return `<p class="goal-wait">The check runs when you press Run.</p>`;
     if (c.passed) return `<div class="verdict pass">${nokta}<div><p class="v-h">Passed</p><p>The output matches the goal exactly.</p>${step.next === "finale" ? `<p><a href="#/tour/finale">On to the finale</a></p>` : step.next ? `<p><a href="#/tour/${step.next}">Next level</a></p>` : `<p><a href="#/tour">Back to the track</a></p>`}</div></div>`;
     if (!c.firstDiff) return `<div class="verdict"><div><p class="v-h">Not yet</p><p>The program has to compile and run before the output can match.</p></div></div>`;
     return `<div class="verdict"><div><p class="v-h">Not yet</p><p>Line ${c.firstDiff.line} of the output differs.</p>
@@ -1150,6 +1150,7 @@
       $(".playmode [data-slot=status]").textContent = `Loaded ${ex.slug}. The output shown is recorded; press Run to run it.`;
     };
     mountEditor(root, ed, {
+      run: () => act(ed, "run", { root }),
       sharePath: "/play",
       extra: {
         load: (b) => load(exBySlug[b.dataset.ex]),
@@ -1221,7 +1222,7 @@
       coachSlot.innerHTML = coachHTML(fill(heartLine(H, ed, null), slots(ed, null)), { says: d ? { text: d.message.split("\n")[0], line: d.line, column: d.column } : null, mood: moodOf(o) });
     };
     root.onPaint = () => { if (!ed.running) repaintCoach(); };
-    mountEditor(root, ed, { sharePath: "/play" });
+    mountEditor(root, ed, { run: () => act(ed, "run", { root }), sharePath: "/play" });
     repaintCoach();
   }
   function mountChapter(slug, anchor) {
@@ -1506,6 +1507,8 @@
           <div class="goal"><p class="label">goal: the program prints exactly</p><pre tabindex="0">${esc(L.goal)}</pre></div>
           <section aria-labelledby="${idp}-steps-h"><h2 class="lesson-label" id="${idp}-steps-h">Steps</h2><ol class="steps-guided" data-slot="steps">${stepsHTML(L, ed)}</ol></section>
           <div data-slot="hint">${hintHTML(L.hint, ed.hintShown)}</div>
+        </div>
+        <div class="teach teach-more">
           <div data-slot="actcard">${last && passed(path) ? actCardHTML(a) : ""}</div>
           ${ch && D.chapterTitles[ch] ? `<p class="small">Goes deeper: <a href="${chapterURL(L.chapter)}">${esc(D.chapterTitles[ch])}</a>, a chapter with programs to run.</p>` : ""}
           <p class="level-actions"><button type="button" class="button button--ghost" data-act="progress">Your progress</button>${L.path === D.race.level ? ` <a class="button button--ghost" href="#/tour/${L.path}/race">Race an agent on this level</a>` : ""}</p>

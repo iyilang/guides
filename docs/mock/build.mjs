@@ -251,6 +251,7 @@ for (const c of chapters) {
   if (!id) throw new Error(`chapter ${c.slug} has no try-it program`);
   const r = rec.programs[id];
   if (!r || !(r.phase === "run" || C.CELL_FAILS_OK.includes(id))) throw new Error(`chapter ${c.slug}: try-it ${id} does not run`);
+  if (r.phase === "run" && !r.stdout.trim()) throw new Error(`chapter ${c.slug}: try-it ${id} prints nothing`);
 }
 const cellCount = chapters.reduce((n, c) => n + (c.html.match(/class="cell"/g) || []).length, 0);
 

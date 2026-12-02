@@ -819,6 +819,24 @@ details.formats[open] > label { display: block; margin-top: 8px; }
 .missing ul { margin: 0; padding-inline-start: 1.3em; }
 .missing img { width: 100%; height: auto; }
 
+/* chips, from the guides mock's base.css */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px;
+  font: 400 11.5px/1.55 var(--font-mono);
+  background: var(--raise); color: var(--mute); width: fit-content; white-space: nowrap;
+}
+.chip--red { background: var(--brand-soft); color: var(--brand-deep); }
+.chip--ok { background: var(--ok-soft); color: var(--ok); }
+.chip--warn { background: var(--warn-soft); color: var(--warn); }
+figure.code svg, .copy svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.search .visually-hidden { left: 0; top: 0; }
+.chips a.chip-link { display: inline-block; font: 13px var(--font-mono); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 8px; padding: 6px 10px; text-decoration: none; }
+.chips a.chip-link:hover { border-color: var(--graphite); }
+.pg--solo { grid-template-columns: minmax(0, 1fr); }
+.playmode .pg-title h1 { font-family: var(--font-sans); font-weight: 700; font-stretch: 106%; letter-spacing: -0.04em; }
+.ed-ta::placeholder { color: var(--mute); opacity: 1; }
+
 /* ===================================================================
  * The guide: the story track, the chapters and the playground on one
  * site. Below come the chapters' reader (sidebar, prose, code panels,
@@ -893,6 +911,9 @@ body.drawer .sidebar { transform: none; visibility: visible; transition: transfo
  * editor and what it printed on the right. The editor side stays in view
  * while the left side scrolls. */
 .split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(24px, 3vw, 40px); align-items: start; padding: clamp(24px, 4vw, 44px) 0 24px; }
+.split > .teach { grid-column: 1; }
+.split > .play { grid-column: 2; grid-row: 1 / span 2; }
+.split > .teach-more { grid-row: 2; }
 .teach { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .play { position: sticky; top: calc(var(--bar-h) + 16px); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .teach .pg-title h1 { font-size: var(--step-3); }
@@ -968,6 +989,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 
 @media (max-width: 1100px) {
   .split { grid-template-columns: minmax(0, 1fr); }
+  .split > .teach, .split > .play, .split > .teach-more { grid-column: 1; grid-row: auto; }
   .play { position: static; }
   .path-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

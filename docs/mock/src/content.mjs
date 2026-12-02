@@ -20,9 +20,9 @@ export const CELL_FAILS_OK = ["guides/tooling-01", "guides/coming-from-crystal-0
 // written for it (programs/extra) or an example stands in.
 export const TRYIT = {
   introduction: "ex/hello", installing: "ex/hello", "first-program": "guides/first-program-01", tooling: "guides/tooling-01",
-  "values-and-types": "guides/values-and-types-01", "modules-and-imports": "guides/modules-and-imports-01", "traits-and-impls": "guides/traits-and-impls-01",
-  "errors-are-values": "guides/errors-are-values-01", "tasks-and-groups": "guides/tasks-and-groups-01", channels: "guides/channels-01",
-  dependencies: "extra/dependencies", "using-a-database": "ex/errors", "writing-tests": "guides/writing-tests-01",
+  "values-and-types": "guides/values-and-types-01", "modules-and-imports": "extra/modules-and-imports", "traits-and-impls": "guides/traits-and-impls-01",
+  "errors-are-values": "ex/errors", "tasks-and-groups": "guides/tasks-and-groups-01", channels: "guides/channels-01",
+  dependencies: "extra/dependencies", "using-a-database": "ex/errors", "writing-tests": "extra/writing-tests",
   "testing-concurrent-code": "guides/testing-concurrent-code-01", "coming-from-crystal": "guides/coming-from-crystal-01", "targets-and-linking": "extra/targets",
 };
 
@@ -187,6 +187,9 @@ export const DEV_NOTES = [
   { tag: "recorded", text: "The race's agent lane is three attempts written for the mock, each run with iyi 0.22.0. It is not a live agent." },
   { tag: "storage", text: "Inside a Relic frame the browser refuses localStorage and downloads, so progress lasts for the visit and Download shows the file to copy. Opened from disk, the same code saves to iyi:try:progress." },
   { tag: "gap for guides", text: "No chapter teaches III.13 yet, so level 9 links none; no chapter teaches enums and case over an enum; there is no Publishing a module chapter." },
+  { tag: "redirect", text: "try.iyi.dev is meant to redirect here: its / to #/play with the fragment kept (src, in, p), and its /tour paths to the same paths. The redirect itself is not built." },
+  { tag: "show me", text: "Show me is on every editor from the first visit, as Jason asked. Spec B.4 unlocked the solution only after four failed runs; the spec needs that line changed." },
+  { tag: "try-it", text: "Three chapters open on a block that prints nothing, so their try-it cells run an example or a short program written for them (programs/extra), recorded like the rest." },
 ];
 
 // C-E, with the plain-language reading each problem page gives.
