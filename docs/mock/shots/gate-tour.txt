@@ -1,0 +1,1 @@
+=== DESIGN GATE EVALUATION === | URL: guides-mock.html#/tour/01-say-something | Measured at: 2026-12-02T04:56:38.866Z |  | PASSED: Zero template tells detected. |  | Nearest registered sites (registry: 14 sites, threshold: 0.59): |   [ok] ai-dlc (https://ai-dlc.dev/): 0.550 (skel: 0.417, shape: 0.794, pal: 0.684, type: 0.000, img: 0.500)

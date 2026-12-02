@@ -1,0 +1,8 @@
+module main
+
+import geometry/point::{Point, distance}
+
+home = Point.new(0, 0)
+work = Point.new(3, 4)
+puts distance(home, work)
+puts Geometry::Point.distance(home, Point.new(6, 8))

@@ -1,0 +1,12 @@
+# A test block runs where it stands, and assert_eq says what it expected.
+def double(n : Int32) : Int32
+  n * 2
+end
+
+test "double doubles" do
+  assert_eq 4, double(2)
+end
+
+test "double keeps the sign" do
+  assert_eq -6, double(-3)
+end

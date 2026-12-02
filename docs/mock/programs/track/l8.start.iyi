@@ -1,0 +1,13 @@
+record NotANumber, text : String
+
+def parse(text : String) : Int32 | NotANumber
+  text.to_i? || NotANumber.new(text)
+end
+
+total = 0
+["4", "x", "15"].each do |order|
+  case parse(order)
+  in Int32 then total += it
+  end
+end
+puts total

@@ -1,0 +1,4 @@
+name : String? = nil
+puts name.nil?    # true
+name = "iyi"
+puts name.size    # 3

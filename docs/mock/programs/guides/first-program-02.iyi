@@ -1,0 +1,5 @@
+module app/greeter
+
+pub def polite(name : String) : String
+  "Hello, #{name}."
+end

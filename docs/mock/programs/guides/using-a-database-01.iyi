@@ -1,0 +1,19 @@
+module notes
+
+import db
+import db/db/errors::{DBError}
+import sqlite
+
+def run : Nil | DBError
+  Db.open("sqlite3::memory:") do |db|
+    db.exec("create table notes (body text)")!
+    db.exec("insert into notes values (?)", "iyi is Turkish for good")!
+    db.exec("insert into notes values (?)", "modules compile against declarations")!
+    puts db.scalar("select count(*) from notes")!
+  end
+end
+
+case run
+in Nil     then puts "done"
+in DBError then puts "failed: #{it.message}"
+end

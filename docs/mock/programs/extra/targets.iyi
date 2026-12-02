@@ -1,0 +1,3 @@
+# Sizes the compiler fixes for the target it builds for.
+puts "Int32: #{sizeof(Int32)} bytes"
+puts "a pointer: #{sizeof(Pointer(UInt8))} bytes"

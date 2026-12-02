@@ -1,0 +1,121 @@
+{
+ "compiler": "iyi 0.22.0 (built on Crystal 1.22.0-dev [259a875] (2026-11-22))",
+ "recorded_at": "2026-12-02T04:52:39.877Z",
+ "host": "darwin-arm64",
+ "steps": [
+  {
+   "n": 1,
+   "title": "Start a module named for where it will live",
+   "items": [
+    {
+     "command": "iyi init github.com/someone/noktali",
+     "stdout": "wrote iyi.mod\nwrote noktali.iyi\n\niyi run noktali.iyi    # builds and runs it\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "file": "iyi.mod",
+     "text": "# `iyi get example.com/someone/lib` adds a dependency here.\nmodule github.com/someone/noktali\n"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Write one exported function; the compiler wants its full type",
+   "items": [
+    {
+     "file": "noktali.iyi",
+     "text": "module noktali\n\n# Upcases text the Turkish way: i becomes İ first, so the dots stay.\npub def upcase_tr(text : String)\n  text.gsub('i', 'İ').upcase\nend\n"
+    },
+    {
+     "command": "iyi check --no-color noktali.iyi",
+     "stdout": "",
+     "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn noktali.iyi:4:9\n\n 4 | pub def upcase_tr(text : String)\n             ^--------\nError: `upcase_tr` is exported and does not say what it returns\n\nR-2 asks an exported signature for full types. A consumer types a call to this from the return type alone, since the body stays in this module: without one it infers `Nil`, and the symbol it then asks the linker for is not the symbol this module emitted.\n\nAnnotate the return type, or leave the def unexported.\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Annotate it; gsub needs an import",
+   "items": [
+    {
+     "file": "noktali.iyi",
+     "text": "module noktali\n\n# Upcases text the Turkish way: i becomes İ first, so the dots stay.\npub def upcase_tr(text : String) : String\n  text.gsub('i', 'İ').upcase\nend\n"
+    },
+    {
+     "command": "iyi check --no-color noktali.iyi",
+     "stdout": "",
+     "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn noktali.iyi:5:8\n\n 5 | text.gsub('i', 'İ').upcase\n          ^---\nError: undefined method 'gsub' for String\n\n`std/regex` and `std/text` each add `gsub` to String, for different arguments: `import` the one whose `gsub` takes these.\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Import std/text and test it",
+   "items": [
+    {
+     "file": "noktali.iyi",
+     "text": "module noktali\n\nimport std/text::*\n\n# Upcases text the Turkish way: i becomes İ first, so the dots stay.\npub def upcase_tr(text : String) : String\n  text.gsub('i', 'İ').upcase\nend\n"
+    },
+    {
+     "file": "noktali_test.iyi",
+     "text": "import noktali::*\n\ntest \"keeps the dots\" do\n  assert_eq \"İYİ\", upcase_tr(\"iyi\")\nend\n\ntest \"leaves other letters to upcase\" do\n  assert_eq \"MERHABA\", upcase_tr(\"merhaba\")\nend\n"
+    },
+    {
+     "command": "iyi test",
+     "stdout": "1 passed, 0 failed\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Read what you export",
+   "items": [
+    {
+     "command": "iyi doc noktali.iyi",
+     "stdout": "module noktali\n\n# Upcases text the Turkish way: i becomes İ first, so the dots stay.\npub def upcase_tr(text : String) : String\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Ask what the first release is",
+   "items": [
+    {
+     "command": "iyi mod release",
+     "stdout": "no release before this one: any version starts github.com/someone/noktali, as `git tag v0.1.0`\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Add an export, and ask again",
+   "items": [
+    {
+     "file": "noktali.iyi",
+     "text": "module noktali\n\nimport std/text::*\n\n# Upcases text the Turkish way: i becomes İ first, so the dots stay.\npub def upcase_tr(text : String) : String\n  text.gsub('i', 'İ').upcase\nend\n\n# Downcases text the Turkish way: I becomes ı first, so no dot appears.\npub def downcase_tr(text : String) : String\n  text.gsub('I', 'ı').downcase\nend\n"
+    },
+    {
+     "command": "iyi mod release",
+     "stdout": "compared with v0.1.0: 1 module, 0 things gone, 1 new\n  new   noktali: def downcase_tr(text : String) : String\nthe next release is v0.1.1: something is new\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "command": "iyi mod release v0.1.1",
+     "stdout": "compared with v0.1.0: 1 module, 0 things gone, 1 new\n  new   noktali: def downcase_tr(text : String) : String\nv0.1.1 holds what changed: `git tag v0.1.1` and push it\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  }
+ ]
+}

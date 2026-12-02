@@ -1,0 +1,4 @@
+import std/text::*
+
+puts "iyi".upcase
+puts "iyi".gsub('i', 'İ').upcase

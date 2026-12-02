@@ -1,0 +1,5 @@
+# A standard module comes in by name, and the import says which names you use.
+import std/math::{Math}
+
+puts Math.sqrt(16.0)
+puts Math::PI.round(2)

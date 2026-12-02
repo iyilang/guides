@@ -1,0 +1,4 @@
+case fetch("missing")
+in String   then puts it
+in NotFound then puts it.message
+end

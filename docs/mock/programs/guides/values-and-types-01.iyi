@@ -1,0 +1,11 @@
+i = 42                   # Int32
+big = 4_000_000_000_i64  # Int64, with a suffix
+f = 3.14                 # Float64
+b = true                 # Bool
+c = 'a'                  # Char
+s = "text"               # String
+
+puts typeof(i)
+puts typeof(big)
+puts 7 // 2
+puts 7 / 2

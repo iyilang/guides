@@ -1,0 +1,10 @@
+module order_test
+
+test "replies arrive in the order they were asked for" do
+  replies = Channel(String).new(2)
+  group do |g|
+    g.spawn { replies.send("first"); 0 }
+    g.spawn { replies.send("second"); 0 }
+  end
+  assert replies.receive == "first"
+end

@@ -1,0 +1,17 @@
+def slow_square(n : Int32) : Int32
+  sleep 10   # milliseconds
+  n * n
+end
+
+results = [] of Int32
+
+group do |g|
+  (1..4).each do |n|
+    g.spawn do
+      results << slow_square(n)
+      0
+    end
+  end
+end
+
+puts results.sorted
