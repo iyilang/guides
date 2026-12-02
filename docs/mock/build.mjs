@@ -340,7 +340,7 @@ const aboutMd = C.ABOUT.map((s) => `## ${s.h}\n\n${s.p.join("\n\n")}\n\n${s.note
 const S = C.SITE, A = C.BASE;
 const llmsTxt = `# iyi guides
 
-> Learn iyi and play in it: a story track of ten levels, sixteen chapters with runnable cells, and a playground. Programs run on a server, in a confined sandbox, from a web page, curl or an MCP client. No account, no key, no CAPTCHA. Every page has a Markdown twin at its path plus .md.
+> Learn iyi: a story track of ten levels and sixteen chapters with runnable cells, and a Scratch tab beside every editor for running anything. Programs run on a server, in a confined sandbox, from a web page, curl or an MCP client. No account, no key, no CAPTCHA. Every page has a Markdown twin at its path plus .md.
 
 ## Learn
 
@@ -353,10 +353,10 @@ ${TOUR.map((t) => `- [${t.n}. ${t.title}](${S}/tour/${t.path}.md): ${t.prompt.sp
 
 ${chapters.map((c) => `- [${c.title}](${S}/guides/${c.slug}.md): ${c.summary}`).join("\n")}
 
-## Play
+## Run something
 
-- [Playground](${S}/play.md): an empty editor; try.iyi.dev redirects here
-${C.EXAMPLES.map((e) => `- [${e.title}](${S}/examples/${e.slug}.md): ${e.line}`).join("\n")}
+- [The first page](${S}/index.md): a program to run, and Scratch, the empty editor beside every lesson; try.iyi.dev redirects here. Its twin carries every recorded program below with its source and output.
+${C.EXAMPLES.map((e) => `- ${e.title}: ${e.line}`).join("\n")}
 
 ## Run code
 

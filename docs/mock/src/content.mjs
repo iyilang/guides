@@ -5,7 +5,7 @@
 
 // One site: the guide, which teaches and plays. Its pages and their Markdown
 // twins live at SITE; the run API and MCP stay where they are, at API.
-// try.iyi.dev redirects into the guide's Play mode.
+// try.iyi.dev redirects to the first page, with Scratch open.
 export const SITE = "https://iyi-guides.web.app";
 export const BASE = "https://iyi-try.web.app";
 export const GUIDES = SITE;
@@ -187,7 +187,8 @@ export const DEV_NOTES = [
   { tag: "recorded", text: "The race's agent lane is three attempts written for the mock, each run with iyi 0.22.0. It is not a live agent." },
   { tag: "storage", text: "Inside a Relic frame the browser refuses localStorage and downloads, so progress lasts for the visit and Download shows the file to copy. Opened from disk, the same code saves to iyi:try:progress." },
   { tag: "gap for guides", text: "No chapter teaches III.13 yet, so level 9 links none; no chapter teaches enums and case over an enum; there is no Publishing a module chapter." },
-  { tag: "redirect", text: "try.iyi.dev is meant to redirect here: its / to #/play with the fragment kept (src, in, p), and its /tour paths to the same paths. The redirect itself is not built." },
+  { tag: "redirect", text: "try.iyi.dev is meant to redirect to this site's first page with Scratch open, the fragment kept (src, in, p), and its /tour paths to the same paths. The old #/play and #/examples/<slug> addresses do the same here. The redirect itself is not built." },
+  { tag: "iyi.dev nav", text: "There is no Playground in this site's masthead. iyi.dev's own nav should point its Playground link at this site's first page, where Scratch is one tab away; that change is in iyilang/website, not here." },
   { tag: "show me", text: "Show me is on every editor from the first visit, as Jason asked. Spec B.4 unlocked the solution only after four failed runs; the spec needs that line changed." },
   { tag: "try-it", text: "Three chapters open on a block that prints nothing, so their try-it cells run an example or a short program written for them (programs/extra), recorded like the rest." },
 ];
