@@ -20,7 +20,7 @@
   // ------------------------------------------------------------------ state
   const S = {
     theme: "dark", // dark by default, as on iyi.dev
-    ws: null, // the playground's editor state, kept across routes
+    ws: null, // the first page's editor, kept across routes
     tours: {}, // per step editor state
     cache: new Map(), // key -> ran_at
     tokens: D.limits.bucket,
@@ -33,7 +33,8 @@
     front: { stage: 0, firstSource: null }, // the front door's sequence (spec A)
     prog: null, // progress (spec D), loaded below
     racePlayed: false,
-    play: null, // the playground's editor (#/play)
+    scratch: null, // Scratch: one blank editor shared by every page's Scratch tab
+    tabs: {}, // which editor tab each page shows: mine, sol or scratch
     cells: {}, // chapter cells' editors, by program id
     notice: "", // a link that could not be opened says why, once
   };
@@ -326,9 +327,9 @@
     // Run, Check, Explain and Show me are on every editor. Show me never
     // replaces what you wrote: on a level it opens the recorded solution in
     // a second tab, in a chapter it shows what the program printed when it
-    // was recorded, and in the playground it loads an example.
+    // was recorded, and in Scratch it loads a recorded program.
     const tools = toolbar === "full"
-      ? run("Run") + ghost("check", "Check") + ghost("explain", "Explain") + ghost("showme", "Show me an example") + ghost("format", "Format") + ghost("share", "Share") +
+      ? run("Run") + ghost("check", "Check") + ghost("explain", "Explain") + ghost("showme", "Show me a program") + ghost("format", "Format") + ghost("share", "Share") +
         ghost("input", "Input", ` aria-expanded="${ed.showInput}" aria-controls="${idp}-stdin-wrap"`)
       : toolbar === "cell"
         ? run("Run") + ghost("check", "Check") + ghost("explain", "Explain") + ghost("restore", "Show me") + ghost("share", "Share")
@@ -336,7 +337,7 @@
     return `
     <div class="pg-card ed-sheet" data-ed="${idp}">
       <div class="source-head">
-        <span class="path"><span id="${idp}-cap">${esc(path)}</span>${front ? "" : ` · iyi ${esc(D.version)}`} · <span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
+        <span class="path">${front ? "" : `<span id="${idp}-cap">${esc(path)}</span> · iyi ${esc(D.version)} · `}<span class="state" data-slot="state">${esc(stateWord(ed))}</span></span>
         ${front ? "" : `<a href="#/about">runs on our server, in a sandbox</a>`}
       </div>
       <div class="bar"><div class="bar-actions toolbar" role="toolbar" aria-label="Program" aria-controls="${idp}-ta">${tools}</div></div>
@@ -348,7 +349,7 @@
               <div class="ed-body">
                 <pre class="ed-hl" aria-hidden="true" data-slot="hl"></pre>
                 <pre class="ed-marks" aria-hidden="true" data-slot="marks"></pre>
-                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} aria-labelledby="${idp}-cap" aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
+                <textarea id="${idp}-ta" class="ed-ta"${ed.placeholder ? ` placeholder="${esc(ed.placeholder)}"` : ""} ${front ? `aria-label="${esc(path)}, the program"` : `aria-labelledby="${idp}-cap"`} aria-describedby="${idp}-keys" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-keyshortcuts="Control+Enter Meta+Enter Control+BracketRight Control+BracketLeft Escape"></textarea>
               </div>
             </div>
           </div>
@@ -725,7 +726,7 @@
     const a = L && actById[L.act];
     const goal = L ? L.goal : m && m[1] === "finale" ? D.finale.goal : null;
     return `<figure class="og-card"><div class="og" aria-hidden="true">
-      <div class="og-text"><p class="og-eyebrow">guides.iyi.dev · ${L ? `Level ${L.n} · Act ${a.id}, ${esc(a.title)}` : m && m[1] === "finale" ? "Keep the dots · Finale" : "Playground"}</p>
+      <div class="og-text"><p class="og-eyebrow">guides.iyi.dev · ${L ? `Level ${L.n} · Act ${a.id}, ${esc(a.title)}` : m && m[1] === "finale" ? "Keep the dots · Finale" : "Scratch"}</p>
       <p class="og-title">${L ? esc(L.title) : m && m[1] === "finale" ? "Keep the dots" : "Write iyi. Run it on our server."}</p>
       ${goal ? `<pre class="og-goal">${esc(goal.replace(/\n$/, ""))}</pre>` : ""}</div>
       <img src="${D.img.mascot}" alt="" class="og-heart"></div>
@@ -735,7 +736,7 @@
     const payload = await encodePayload(ed.source);
     const url = realURL(path, "src", payload);
     const L = levelByPath[(path.split("/")[2] || "")];
-    const title = L ? `Level ${L.n}, ${L.title}, on the iyi tour` : path === "/tour/finale" ? "Keep the dots, the iyi tour's finale" : "A program on the iyi playground";
+    const title = L ? `Level ${L.n}, ${L.title}, on the iyi tour` : path === "/tour/finale" ? "Keep the dots, the iyi tour's finale" : "A program on the iyi guides";
     const forum = "```iyi\n" + ed.source.replace(/\n$/, "") + "\n```\n\n" + url;
     const chat = `${title}: ${url}`;
     const dlg = $("#dlg-share");
@@ -960,14 +961,12 @@
     if (path === "/") {
       const ed = S.ws || newEditor("ex/hello");
       const id = recordFor(ed.source, ed.stdin);
-      return head("iyi guides") + `Learn iyi and play in it. The first page holds a program you can run; its twin gives the API call that does the same thing.\n\n## The program on the first page\n\n` +
+      const sc = S.scratch && S.scratch.source.trim() ? S.scratch : null;
+      return head("iyi guides") + `Learn iyi and run it. The first page holds a program you can run, and every editor has a Scratch tab beside the lesson; this twin gives the API call that does the same thing. try.iyi.dev redirects here, and a link can carry a program (src=), an input (in=) and progress (p=) after the #.\n\n## The first program\n\n` +
         fence("iyi", ed.source) + "\n\n## Run it\n\n" + fence("sh", curlFor(ed)) + "\n\n" + (id ? outFence(R[id]) + "\n\n" : "") +
-        `## Learn\n\n- [Keep the dots, the story track](${D.base}/tour.md)\n- [The chapters](${D.base}/guides.md)\n\n## Play\n\n- [Playground](${D.base}/play.md)\n- [Examples](${D.base}/examples.md)\n\n## More\n\n- [For agents](${D.base}/agents.md)\n- [Limits and privacy](${D.base}/about.md)\n- [llms.txt](${D.base}/llms.txt)\n`;
-    }
-    if (path === "/play") {
-      const ed = S.play || blankEditor();
-      return head("Playground") + `An empty editor that runs iyi ${D.version} on a server, in a confined sandbox. try.iyi.dev redirects here. A link can carry a program (src=), an input (in=) and progress (p=) after the #.\n\n## The program in the editor\n\n` +
-        fence("iyi", ed.source) + "\n\n## Run it\n\n" + fence("sh", curlFor(ed)) + "\n\n" + `## Examples\n\n` + D.examples.map((e) => `- [${e.title}](${D.base}/examples/${e.slug}.md): ${e.line}`).join("\n") + "\n";
+        (sc ? "## In Scratch\n\n" + fence("iyi", sc.source) + "\n\n" + fence("sh", curlFor(sc)) + "\n\n" : "") +
+        `## Programs to try in Scratch\n\n` + D.groups.map((g) => `### ${g.title}\n\n${g.line}\n\n` + D.examples.filter((e) => e.group === g.id).map((e) => `#### ${e.title}\n\n${e.line}\n\n` + fence("iyi", R[e.program].source) + "\n\n" + outFence(R[e.program])).join("\n\n")).join("\n\n") +
+        `\n\n## Learn\n\n- [Keep the dots, the story track](${D.base}/tour.md)\n- [The chapters](${D.base}/guides.md)\n\n## More\n\n- [For agents](${D.base}/agents.md)\n- [Limits and privacy](${D.base}/about.md)\n- [llms.txt](${D.base}/llms.txt)\n`;
     }
     if (parts[0] === "guides" && parts[1]) {
       const c = chBySlug[parts[1]]; if (!c) return twin("/404");
@@ -976,14 +975,6 @@
     }
     if (parts[0] === "guides") {
       return head("The chapters") + D.parts.map((p) => `## Part ${p.n}: ${p.title}\n\n` + p.chapters.map((s) => `- [${chBySlug[s].title}](${D.base}/guides/${s}.md): ${chBySlug[s].summary}`).join("\n")).join("\n\n") + "\n";
-    }
-    if (parts[0] === "examples" && parts[1]) {
-      const ex = exBySlug[parts[1]]; if (!ex) return twin("/404");
-      const r = R[ex.program];
-      return head(ex.title) + ex.line + "\n\n" + fence("iyi", r.source) + "\n\n" + (r.stdin ? "Input:\n\n" + fence("text", r.stdin) + "\n\n" : "") + outFence(r) + "\n\n## Run it\n\n" + fence("sh", curlFor({ source: r.source, stdin: r.stdin })) + "\n";
-    }
-    if (parts[0] === "examples") {
-      return head("Examples") + D.groups.map((g) => `## ${g.title}\n\n${g.line}\n\n` + D.examples.filter((e) => e.group === g.id).map((e) => `- [${e.title}](${D.base}/examples/${e.slug}.md): ${e.line}`).join("\n")).join("\n\n") + "\n";
     }
     // A level's twin has fixed sections (spec F), so an agent can read any
     // level the same way.
@@ -1064,10 +1055,12 @@
     ed.demoteRun = S.front.stage >= 2;
     const n = passedCount();
     return `<div class="landing">
-    <h1 class="visually-hidden">Learn iyi</h1>
-    <div class="front ws" data-idp="ws">
-      <div data-slot="coach" aria-live="polite">${frontCoach(ed)}</div>
-      ${editorHTML(ed, "ws", { path: "main.iyi", front: true })}
+    <h1 class="visually-hidden">iyi</h1>
+    <div class="front" data-tab="${tabOf("home")}">
+      <div data-slot="coach" aria-live="polite"${tabOf("home") === "scratch" ? " hidden" : ""}>${frontCoach(ed)}</div>
+      ${tabsHTML("home", "home", [["mine", "Lesson"], ["scratch", "Scratch"]])}
+      ${panelHTML("home", "home", "mine", `<div class="ws" data-idp="ws">${editorHTML(ed, "ws", { path: "main.iyi", front: true })}</div>`)}
+      ${panelHTML("home", "home", "scratch", tabOf("home") === "scratch" ? scratchHTML() : "")}
     </div>
     <section class="landing-sec" aria-labelledby="path-h">
       <h2 id="path-h">Keep the dots</h2>
@@ -1081,19 +1074,21 @@
       <ol class="parts">${partCards()}</ol>
     </section>
     <section class="landing-sec" aria-labelledby="play-h">
-      <h2 id="play-h">Play</h2>
-      <p class="lede">An empty editor, the examples, an input box and share links. <a href="#/play">Open the playground</a>.</p>
-      <ul class="chips">${D.examples.map((e) => `<li><a class="chip-link" href="#/play" data-open="${e.slug}">${esc(e.slug)}</a></li>`).join("")}</ul>
-      ${consoleHTML("ws-curl", "sh · the program above, without a browser", "", { note: `Agents and scripts get everything this site does, with no key and no CAPTCHA. <a href="#/agents">Bring your agent</a>` })}
+      <h2 id="play-h">Just run something</h2>
+      <p class="lede">Every editor here has a Scratch tab beside the lesson: an empty editor that keeps its own code, with the recorded programs under Try a different program, an input box, Format and Share.</p>
+      <ul class="chips">${D.examples.map((e) => `<li><button type="button" data-act="open-ex" data-ex="${e.slug}">${esc(e.slug)}</button></li>`).join("")}</ul>
+      ${consoleHTML("ws-curl", "sh · the first program, without a browser", "", { note: `Agents and scripts get everything this site does, with no key and no CAPTCHA. <a href="#/agents">Bring your agent</a>` })}
     </section>
     ${twinLink("/")}
     </div>`;
   }
 
   function mountLanding() {
+    $("#ws-curl").textContent = curlFor(S.ws);
     const root = $(".ws");
+    if (!root) return;
     const ed = S.ws;
-    const repaintCoach = () => { $("[data-slot=coach]", root).innerHTML = frontCoach(ed); };
+    const repaintCoach = () => { $(".front > [data-slot=coach]").innerHTML = frontCoach(ed); };
     root.onPaint = () => { $("#ws-curl").textContent = curlFor(ed); if (!ed.running) repaintCoach(); };
     mountEditor(root, ed, {
       run: async () => {
@@ -1108,58 +1103,89 @@
         }
         repaintCoach();
       },
-      sharePath: "/play",
-      extra: { showme: () => { S.play = newEditor(nextExample().program); location.hash = "#/play"; } },
+      sharePath: "/",
+      extra: { showme: () => openExample(nextExample().slug) },
     });
   }
 
-  // ------------------------------------------------------------- play mode
-  // The playground: an empty editor, the examples beside it, an input box,
-  // format and share. try.iyi.dev redirects here, links and all.
+  // --------------------------------------------------------------- scratch
+  // There is no separate playground. Every page with an editor (the first
+  // page, each level, each chapter) has a Scratch tab beside the lesson: one
+  // blank editor that keeps its own code across pages, with the recorded
+  // programs under "Try a different program", input, Format and Share.
+  // try.iyi.dev redirects to the first page with Scratch open.
   let exAt = -1;
   const nextExample = () => D.examples[(exAt = (exAt + 1) % D.examples.length)];
+  const BLANK_HINT = "Write a program here, or pick one from Try a different program.";
   function blankEditor() {
-    return { ...newEditor("play/blank"), origin: "recorded", result: null, placeholder: "Write a program here, or press Show me an example." };
+    return { ...newEditor("play/blank"), origin: "recorded", result: null, placeholder: BLANK_HINT };
   }
-  function viewPlay() {
-    if (!S.play) S.play = blankEditor();
-    const ed = S.play;
-    return `<div class="playmode" data-idp="pl">
-      <div class="bench">
-        <div class="pg-title"><h1>Playground</h1><p class="small">Write anything and run it on our server, with iyi ${esc(D.version)}. In this mock every answer is a recording.</p></div>
-        ${editorHTML(ed, "pl", { path: "main.iyi" })}
-        ${consoleHTML("pl-curl", "sh · the same run, without a browser", "", { note: `The same request an agent sends. <a href="#/agents">Everything for agents</a>` })}
-        ${twinLink("/play")}
-      </div>
-      <aside class="playmode-side" aria-labelledby="pl-ex-h">
-        <h2 id="pl-ex-h">Examples</h2>
-        ${D.groups.map((g) => `<div><p class="small">${esc(g.title)}</p><ul>${D.examples.filter((e) => e.group === g.id).map((e) => `<li><button type="button" class="ex-load" data-act="load" data-ex="${e.slug}">${esc(e.slug)}</button></li>`).join("")}</ul></div>`).join("")}
-        <p class="small"><a href="#/examples">Every example, with what it prints</a></p>
-        <button type="button" class="button button--ghost" data-act="blank">Empty the editor</button>
-      </aside>
+  const scratchEd = () => S.scratch || (S.scratch = blankEditor());
+  const tabOf = (key) => S.tabs[key] || "mine";
+  const panelHTML = (key, idp, k, body) => `<div class="panel" id="${idp}-panel-${k}" role="tabpanel" aria-labelledby="${idp}-tab-${k}"${tabOf(key) !== k ? " hidden" : ""}>${body}</div>`;
+  function scratchHTML() {
+    const ed = scratchEd();
+    const opts = D.groups.map((g) => `<optgroup label="${esc(g.title)}">${D.examples.filter((e) => e.group === g.id).map((e) => `<option value="${e.slug}">${esc(e.slug)}: ${esc(e.line)}</option>`).join("")}</optgroup>`).join("");
+    return `<div class="scratch" data-idp="sc">
+      <div class="scratch-menu"><label for="sc-menu">Try a different program</label>
+        <select id="sc-menu"><option value="">Pick a recorded program</option>${opts}<optgroup label="Or"><option value="__blank">An empty editor</option></optgroup></select></div>
+      ${editorHTML(ed, "sc", { path: "scratch.iyi" })}
+      <p class="small">Scratch keeps its code while you move between pages. Its runs share your limits: <a href="#/about">limits and privacy</a>.</p>
     </div>`;
   }
-  function mountPlay() {
-    const root = $(".playmode");
-    const ed = S.play;
-    root.onPaint = () => { $("#pl-curl").textContent = curlFor(ed); };
-    const load = (ex) => {
-      S.play = newEditor(ex.program);
-      render();
-      $(".playmode .ed-ta").focus();
-      $(".playmode [data-slot=status]").textContent = `Loaded ${ex.slug}. The output shown is recorded; press Run to run it.`;
-    };
+  function loadScratch(ed, note) {
+    S.scratch = ed;
+    render();
+    const ta = $(".scratch .ed-ta");
+    if (ta) { ta.focus(); if (note) $(".scratch [data-slot=status]").textContent = note; }
+  }
+  function mountScratch() {
+    const root = $(".scratch");
+    if (!root) return;
+    const ed = scratchEd();
+    const fromEx = (ex) => loadScratch(newEditor(ex.program), `Loaded ${ex.slug}. The output shown is recorded; press Run to run it.`);
     mountEditor(root, ed, {
       run: () => act(ed, "run", { root }),
-      sharePath: "/play",
-      extra: {
-        load: (b) => load(exBySlug[b.dataset.ex]),
-        showme: () => load(nextExample()),
-        blank: () => { S.play = blankEditor(); render(); $(".playmode .ed-ta").focus(); },
-      },
+      sharePath: "/",
+      extra: { showme: () => fromEx(nextExample()) },
     });
-    root.onPaint();
+    $("#sc-menu", root).addEventListener("change", (e) => {
+      const v = e.target.value;
+      if (v === "__blank") loadScratch(blankEditor(), "An empty editor.");
+      else if (exBySlug[v]) fromEx(exBySlug[v]);
+    });
   }
+  // A recorded program opens in this page's Scratch tab, or on the first
+  // page's when this page has no editor.
+  function openExample(slug) {
+    const ex = exBySlug[slug]; if (!ex) return;
+    S.scratch = newEditor(ex.program);
+    const b = $('[data-act=ptab][data-tab="scratch"]');
+    const key = b ? b.dataset.key : "home";
+    S.tabs[key] = "scratch";
+    S.focusScratch = true;
+    if (b) render(); else location.hash = "#/";
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-act=ptab]");
+    if (t) {
+      S.tabs[t.dataset.key] = t.dataset.tab;
+      render();
+      const n = $(`[data-act=ptab][data-key="${t.dataset.key}"][data-tab="${t.dataset.tab}"]`); if (n) n.focus();
+      return;
+    }
+    const x = e.target.closest("[data-act=open-ex]");
+    if (x) { e.preventDefault(); openExample(x.dataset.ex); }
+  });
+  // Arrow keys move along a tablist, as a tablist does.
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.closest && e.target.closest("[data-act=ptab]");
+    if (!t || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+    e.preventDefault();
+    const all = $$(`[data-act=ptab][data-key="${t.dataset.key}"]`);
+    const i = all.indexOf(t);
+    all[(i + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length].click();
+  });
 
   // -------------------------------------------------------------- chapters
   // The chapters are the deeper Learn pages. Each opens with a try-it cell
@@ -1199,8 +1225,10 @@
       </header>
       <section class="tryit" id="try-it" aria-labelledby="try-it-h">
         <h2 class="tryit-h" id="try-it-h">Try it</h2>
-        <div data-slot="coach" aria-live="polite"></div>
-        <div class="cell-ed" data-idp="try"></div>
+        <div data-slot="coach" aria-live="polite"${tabOf("ch:" + slug) === "scratch" ? " hidden" : ""}></div>
+        ${tabsHTML("ch:" + slug, "try", [["mine", "This chapter's program"], ["scratch", "Scratch"]])}
+        ${panelHTML("ch:" + slug, "try", "mine", `<div class="cell-ed" data-idp="try"></div>`)}
+        ${panelHTML("ch:" + slug, "try", "scratch", tabOf("ch:" + slug) === "scratch" ? scratchHTML() : "")}
       </section>
       <div class="prose" data-slot="prose"></div>
       <footer class="lesson-foot">
@@ -1251,38 +1279,6 @@
   function firstLine(r) {
     const lines = ((r.phase === "run" ? r.stdout : r.stderr) || "").split("\n");
     return (r.phase === "run" ? lines.find((l) => l.trim()) : lines.find((l) => l.startsWith("Error:"))) || "";
-  }
-  function viewExamples() {
-    let n = 0;
-    return `${hero("Playground", "Examples", `Programs to change and run again, mistakes to read, and limits to meet on purpose. Every output here was recorded by running the program with ${esc(D.compiler)}.`)}
-    <div class="page">
-      ${D.groups.map((g, gi) => `<section class="sec" aria-labelledby="g-${g.id}"><div class="sec__head"><span class="num">${pad2(gi + 1)}</span><h2 id="g-${g.id}">${g.title}</h2><p>${g.line}</p></div>
-        <ul class="items">${D.examples.filter((e) => e.group === g.id).map((e) => { n++; return `<li${n === 1 ? ` class="lead"` : ""}><span class="num">${n}</span><a class="name" href="#/examples/${e.slug}">${esc(e.slug)}</a><p class="desc">${esc(e.line)}</p><p class="first"><span class="visually-hidden">First line of output: </span>${esc(firstLine(R[e.program]))}</p><a class="open" href="#/play" data-open="${e.slug}">Open in the playground<span class="visually-hidden">: ${esc(e.title)}</span></a></li>`; }).join("")}</ul></section>`).join("")}
-      ${twinLink("/examples")}
-    </div>`;
-  }
-  function viewExample(slug) {
-    const e = exBySlug[slug]; if (!e) return viewNotFound();
-    const r = R[e.program];
-    const idx = D.examples.indexOf(e);
-    const out = (r.phase === "run" ? r.stdout : r.stderr);
-    return `<div class="pg pg--solo">
-      <div class="bench">
-        <div class="pg-title"><p class="small"><a href="#/play">Playground</a> · <a href="#/examples">Examples</a> · ${idx + 1} of ${D.examples.length}</p><h1>${esc(slug)}</h1><p class="lede">${esc(e.line)}${e.from ? ` From <code>${esc(e.from)}</code> in the iyi ${esc(D.version)} release, Apache-2.0.` : ""}</p></div>
-        <div class="pg-card">
-          <div class="source-head"><span class="path">programs/${esc(slug)}.iyi · recorded with iyi ${esc(D.version)}</span><button type="button" class="copy" data-copy="#ex-src">Copy</button></div>
-          <div class="panes">
-            <div class="pane-listing"><pre class="ed-static" tabindex="0" id="ex-src" aria-label="The program"><code>${lex(r.source)}</code></pre>
-              ${r.stdin ? `<div class="stdin-wrap"><span class="micro">input</span><pre tabindex="0">${esc(r.stdin)}</pre></div>` : ""}</div>
-            <section class="pane-output" aria-labelledby="rec-h"><div class="out-head"><h2 id="rec-h">recorded output</h2><p class="status">${r.phase === "run" ? `exit ${r.exit_code == null ? "none" : r.exit_code}${r.timed_out ? ", timed out" : ""}${r.stdout_truncated ? ", truncated" : ""}` : "did not compile"}</p></div>
-              <div class="out-body"><pre tabindex="0" class="rec">${esc(out.slice(0, 4000))}${out.length > 4000 ? `<span class="cut">\n[${(out.length - 4000).toLocaleString("en")} more bytes on the page]</span>` : ""}</pre>
-              ${r.diagnostics ? diagList(r, "exd").replace(/<button[^>]*class="loc"[^>]*>([^<]*)<\/button>/g, "<code>$1</code>") : ""}</div></section>
-          </div>
-        </div>
-        <p class="hero-actions"><a class="button" href="#/play" data-open="${e.slug}">Open in the playground →</a></p>
-        ${twinLink("/examples/" + slug)}
-      </div>
-    </div>`;
   }
 
   // ------------------------------------------------------------ the track
@@ -1401,7 +1397,7 @@
         <h2 id="act-${a.id}-h">${esc(a.title)}</h2>
         <p>${esc(a.card)}</p>
         <p class="small">${D.chapterTitles[ch] ? `Chapter: <a href="${chapterURL(ch)}">${esc(D.chapterTitles[ch])}</a>` : ""}${a.learn && D.learn[a.learn] ? ` · iyi.dev/learn, ${esc(a.learn)}: <a href="${learnURL(a.learn)}">${esc(D.learn[a.learn].title)}</a>` : ""}</p>
-        ${a.id === "IV" ? `<p class="small">Before act V, the sandbox's limits: <a href="#/examples/never-stops">never-stops</a> and <a href="#/examples/too-much-output">too-much-output</a>, recorded.</p>` : ""}
+        ${a.id === "IV" ? `<p class="small">Before act V, the sandbox's limits: <button type="button" class="linkish" data-act="open-ex" data-ex="never-stops">never-stops</button> and <button type="button" class="linkish" data-act="open-ex" data-ex="too-much-output">too-much-output</button>, recorded.</p>` : ""}
         <p class="hero-actions"><a class="button" href="${nextHref}">${next ? `Next act: ${esc(next.title)} →` : "Next: the finale →"}</a>${D.chapterTitles[ch] ? ` <a class="button button--ghost" href="${chapterURL(ch)}">Read more</a>` : ""}</p>
       </div>
     </section>`;
@@ -1421,7 +1417,7 @@
       ${D.acts.map((a) => `<section class="sec act" aria-labelledby="act-h-${a.id}"><div class="sec__head"><span class="num">${a.id}</span><h2 id="act-h-${a.id}">${esc(a.title)}</h2><p>${esc(a.card)}</p>${tittles(levelsOf(a.id))}</div>
         <ol class="items" start="${levelsOf(a.id)[0].n}">${levelsOf(a.id).map((l) => `<li${passed(l.path) ? ` class="lead"` : ""}><span class="num">${l.n}</span><a class="name" href="#/tour/${l.path}"><span class="visually-hidden">Level ${l.n}: </span>${esc(l.slug)}</a><p class="desc">${esc(first(l.prompt))}</p><p class="state${passed(l.path) ? "" : " todo"}">${passed(l.path) ? "dot kept" : l.starter_phase === "compile" ? "starts with a compile error" : "starts with the wrong output"}</p></li>`).join("")}</ol></section>
         ${a.id === "IV" ? `<aside class="interlude" aria-labelledby="interlude-h"><h2 id="interlude-h">Between acts: the sandbox's limits</h2><p>Two recordings, not levels: each run of the first spends the whole wall clock.</p>
-          <ul><li><a href="#/examples/never-stops">never-stops</a>: stopped after ${forever.duration_ms.total.toLocaleString("en")} ms, ${esc(forever.signal || "")}</li><li><a href="#/examples/too-much-output">too-much-output</a>: stdout cut at ${D.limits.output_bytes.toLocaleString("en")} bytes</li></ul></aside>` : ""}`).join("")}
+          <ul><li><button type="button" class="linkish" data-act="open-ex" data-ex="never-stops">never-stops</button>: stopped after ${forever.duration_ms.total.toLocaleString("en")} ms, ${esc(forever.signal || "")}</li><li><button type="button" class="linkish" data-act="open-ex" data-ex="too-much-output">too-much-output</button>: stdout cut at ${D.limits.output_bytes.toLocaleString("en")} bytes</li></ul></aside>` : ""}`).join("")}
       <section class="sec act finale-row" aria-labelledby="act-h-finale"><div class="sec__head"><span class="num">İ</span><h2 id="act-h-finale">Finale</h2><p>Keep the dots in a module of your own, then publish it.</p></div>
         <ol class="items"><li><span class="num">·</span><a class="name" href="#/tour/finale">keep-the-dots</a><p class="desc">${esc(first(D.finale.prompt))}</p><p class="state todo">${fr.phase === "compile" ? "starts with a compile error" : ""}</p></li></ol></section>
       ${agentPanelHTML(levelByPath[D.race.level])}
@@ -1432,7 +1428,7 @@
   function levelEditor(L) {
     if (!S.tours[L.path]) {
       const ed = newEditor(L.start);
-      ed.result = null; ed.fails = 0; ed.tab = "mine";
+      ed.result = null; ed.fails = 0;
       const saved = S.prog.levels[L.path];
       if (saved && saved.source && saved.source !== ed.source) { ed.source = saved.source; ed.origin = "edited"; }
       S.tours[L.path] = ed;
@@ -1445,21 +1441,20 @@
       <pre class="ed-static" tabindex="0" id="${idp}-solsrc" aria-label="The solution"><code>${lex(r.source)}</code></pre>
       <p class="small sol-note">It prints the goal. Your program, in the other tab, is unchanged.</p></div>`;
   }
-  function tabsHTML(ed, idp) {
-    if (!ed.solutionOpen) return "";
-    const t = (k, label) => `<button type="button" role="tab" id="${idp}-tab-${k}" aria-controls="${idp}-panel-${k}" aria-selected="${ed.tab === k}" tabindex="${ed.tab === k ? 0 : -1}" data-act="tab" data-tab="${k}">${label}</button>`;
-    return `<div class="tabs" role="tablist" aria-label="Program">${t("mine", "Your program")}${t("sol", "Solution")}</div>`;
+  function tabsHTML(key, idp, items) {
+    const cur = tabOf(key);
+    const t = ([k, label]) => `<button type="button" role="tab" id="${idp}-tab-${k}" aria-controls="${idp}-panel-${k}" aria-selected="${cur === k}" tabindex="${cur === k ? 0 : -1}" data-act="ptab" data-key="${key}" data-tab="${k}">${label}</button>`;
+    return `<div class="tabs" role="tablist" aria-label="Editors">${items.map(t).join("")}</div>`;
   }
-  function benchFor({ ed, idp, solveId, goal, hint, coach, toolbarPath }) {
-    const tabbed = ed.solutionOpen;
+  function benchFor({ ed, key, idp, solveId, goal, hint, coach, toolbarPath }) {
+    const items = [["mine", "Your program"], ...(ed.solutionOpen ? [["sol", "Solution"]] : []), ["scratch", "Scratch"]];
     return `
       <div class="goal"><p class="label">goal: the program prints exactly</p><pre tabindex="0">${esc(goal)}</pre></div>
-      <div data-slot="coach" aria-live="polite">${coach}</div>
-      ${tabsHTML(ed, idp)}
-      <div class="panel" id="${idp}-panel-mine"${tabbed ? ` role="tabpanel" aria-labelledby="${idp}-tab-mine"` : ""}${tabbed && ed.tab !== "mine" ? " hidden" : ""}>
-        ${editorHTML(ed, idp, { path: toolbarPath, toolbar: "tour", tour: true })}
-      </div>
-      ${tabbed ? `<div class="panel" id="${idp}-panel-sol" role="tabpanel" aria-labelledby="${idp}-tab-sol"${ed.tab !== "sol" ? " hidden" : ""}>${solutionPanel(solveId, idp)}</div>` : ""}
+      <div data-slot="coach" aria-live="polite"${tabOf(key) === "scratch" ? " hidden" : ""}>${coach}</div>
+      ${tabsHTML(key, idp, items)}
+      ${panelHTML(key, idp, "mine", editorHTML(ed, idp, { path: toolbarPath, toolbar: "tour", tour: true }))}
+      ${ed.solutionOpen ? panelHTML(key, idp, "sol", solutionPanel(solveId, idp)) : ""}
+      ${panelHTML(key, idp, "scratch", tabOf(key) === "scratch" ? scratchHTML() : "")}
       <div data-slot="hint">${ed.hintShown ? `<div class="hint"><p class="label">hint</p><p>${esc(hint)}</p></div>` : ""}</div>`;
   }
 
@@ -1497,7 +1492,7 @@
     const idp = `t${L.n}`;
     const prev = D.tour[i - 1], next = D.tour[i + 1];
     const last = levelsOf(a.id).slice(-1)[0] === L;
-    const tabbed = ed.solutionOpen;
+    const key = "lvl:" + path;
     const ch = chapterSlug(L.chapter);
     return `<div class="level" data-idp="${idp}">
       <div class="split">
@@ -1517,13 +1512,11 @@
           ${twinLink("/tour/" + path)}
         </div>
         <div class="play">
-          <div data-slot="coach" aria-live="polite">${levelCoach(L, ed)}</div>
-          ${tabsHTML(ed, idp)}
-          <div class="panel" id="${idp}-panel-mine"${tabbed ? ` role="tabpanel" aria-labelledby="${idp}-tab-mine"` : ""}${tabbed && ed.tab !== "mine" ? " hidden" : ""}>
-            ${editorHTML(ed, idp, { path: `tour/${L.path}.iyi`, toolbar: "tour", tour: true })}
-          </div>
-          ${tabbed ? `<div class="panel" id="${idp}-panel-sol" role="tabpanel" aria-labelledby="${idp}-tab-sol"${ed.tab !== "sol" ? " hidden" : ""}>${solutionPanel(L.solve, idp)}</div>` : ""}
-        </div>
+          <div data-slot="coach" aria-live="polite"${tabOf(key) === "scratch" ? " hidden" : ""}>${levelCoach(L, ed)}</div>
+          ${tabsHTML(key, idp, [["mine", "Your program"], ...(ed.solutionOpen ? [["sol", "Solution"]] : []), ["scratch", "Scratch"]])}
+          ${panelHTML(key, idp, "mine", editorHTML(ed, idp, { path: `tour/${L.path}.iyi`, toolbar: "tour", tour: true }))}
+          ${ed.solutionOpen ? panelHTML(key, idp, "sol", solutionPanel(L.solve, idp)) : ""}
+          ${panelHTML(key, idp, "scratch", tabOf(key) === "scratch" ? scratchHTML() : "")}
       </div>
     </div>`;
   }
@@ -1571,15 +1564,14 @@
       extra: {
         reset: () => { const fresh = newEditor(startId); fresh.result = null; fresh.fails = 0; fresh.tab = "mine"; S.tours[key] = fresh; render(); const ta = $(".ed-ta"); if (ta) ta.focus(); },
         hint: (b) => { ed.hintShown = !ed.hintShown; b.setAttribute("aria-expanded", String(ed.hintShown)); $("[data-slot=hint]", root).innerHTML = hintHTML((level || D.finale).hint, ed.hintShown); },
-        solution: () => { ed.solutionOpen = !ed.solutionOpen || ed.tab !== "sol"; ed.tab = ed.solutionOpen ? "sol" : "mine"; render(); const t = $("[role=tab][aria-selected=true]") || $(".ed-ta"); if (t) t.focus(); },
-        tab: (b) => { ed.tab = b.dataset.tab; render(); const t = $(`[role=tab][data-tab="${ed.tab}"]`); if (t) t.focus(); },
+        solution: () => {
+          const tk = "lvl:" + key;
+          ed.solutionOpen = !ed.solutionOpen || tabOf(tk) !== "sol";
+          S.tabs[tk] = ed.solutionOpen ? "sol" : "mine";
+          render();
+          const t = $("[role=tab][aria-selected=true]") || $(".ed-ta"); if (t) t.focus();
+        },
       },
-    });
-    // Arrow keys move between the two tabs, as a tablist does.
-    root.addEventListener("keydown", (e) => {
-      const t = e.target.closest("[role=tab]");
-      if (!t || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
-      e.preventDefault(); ed.tab = ed.tab === "mine" ? "sol" : "mine"; render(); const n = $(`[role=tab][data-tab="${ed.tab}"]`); if (n) n.focus();
     });
   }
   function mountLevel(path) {
@@ -1610,7 +1602,7 @@
       <div class="bench">
         <div class="pg-title"><p class="small"><a href="#/tour">Keep the dots</a> · Finale</p><h1>Keep the dots</h1><p class="lede">${esc(F.prompt)}</p></div>
         <h2 class="part-h">1. In the browser</h2>
-        ${benchFor({ ed, idp: "fin", solveId: F.solve, goal: F.goal, hint: F.hint, coach: coachHTML(fill(heartLine(F.heart, ed, null), slots(ed, null))), toolbarPath: "tour/finale.iyi" })}
+        ${benchFor({ ed, key: "lvl:finale", idp: "fin", solveId: F.solve, goal: F.goal, hint: F.hint, coach: coachHTML(fill(heartLine(F.heart, ed, null), slots(ed, null))), toolbarPath: "tour/finale.iyi" })}
         <section class="ritual" aria-labelledby="rit-h">
           <h2 class="part-h" id="rit-h">2. On your machine</h2>
           <p>Publish a module that keeps the dots. <code>noktali</code>, dotted, is the worked example; your own idea is better. Every output below is what iyi ${esc(D.version)} printed on ${esc(D.ritual.host)} when we ran these steps, and <code>someone</code> stands for your GitHub name. Tick each step in this browser as you go.</p>
@@ -1783,7 +1775,7 @@
     return `${hero("Learn and play", "Limits and privacy", "Your program runs on our server, not in your browser. Here is what it can do there, how much of it everyone gets, and what we keep.")}
     <div class="page about">
       ${D.aboutHtml}
-      <section class="about-sec" aria-labelledby="ab-now"><h2 id="ab-now">Your bucket right now</h2><p>In this mock: <span data-slot="tokens"></span> of ${D.limits.bucket} runs in hand. Press Run eleven times in a row in the playground and the eleventh answers <a href="#/problems/rate-limited">rate-limited</a>.</p></section>
+      <section class="about-sec" aria-labelledby="ab-now"><h2 id="ab-now">Your bucket right now</h2><p>In this mock: <span data-slot="tokens"></span> of ${D.limits.bucket} runs in hand. Press Run eleven times in a row in Scratch and the eleventh answers <a href="#/problems/rate-limited">rate-limited</a>.</p></section>
       ${twinLink("/about")}
     </div>`;
   }
@@ -1820,7 +1812,7 @@
         <h1 tabindex="-1">No page here</h1>
         <p>Nothing lives at <code>${esc(location.hash || "#/")}</code>. It may have moved, or the link may have a typo in it.</p>
         ${near.length ? `<p>These share a word with that address:</p><ul>${near.map((r) => `<li><a href="${r.href}">${esc(r.title)}</a></li>`).join("")}</ul>` : ""}
-        <p class="hero-actions"><a class="button" href="#/">Start from the first page →</a> <a class="button button--ghost" href="#/play">Open the playground</a></p>
+        <p class="hero-actions"><a class="button" href="#/">Start from the first page →</a> <a class="button button--ghost" href="#/tour">Keep the dots</a></p>
       </div>
       <img src="${D.img.mascot}" alt="The iyi mascot, a red heart, waving" width="628" height="591">
     </div>`;
@@ -1828,7 +1820,8 @@
 
   // ------------------------------------------------------ sidebar, search
   // One sidebar for the whole site: the story track with its dots, the
-  // chapters by part, and the playground's pages. Search covers all three.
+  // chapters by part, and the pages for agents and limits. Search also
+  // covers the recorded programs, which open in Scratch.
   const openParts = new Set();
   const CHEVRON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5"></path></svg>';
   function renderTree(current) {
@@ -1852,8 +1845,8 @@
           return `<div class="part" data-part="${p.id}"><button type="button" class="part-toggle" aria-expanded="${isOpen}" aria-controls="p-${p.id}"><span>${esc(p.title)}<small>part ${p.n} · ${p.chapters.length} chapters</small></span>${CHEVRON}</button>` +
             `<ol id="p-${p.id}"${isOpen ? "" : " hidden"}>${p.chapters.map((s) => { const c = chBySlug[s]; return `<li><a href="#/guides/${s}"${cur("#/guides/" + s)}><span class="num">${c.n}</span><span>${esc(c.title)}</span></a></li>`; }).join("")}</ol></div>`;
         }).join("")}</div>
-      <div class="tree-sec"><p class="tree-h">Play</p>
-        <ul class="tree-list">${link("#/play", "Playground")}${link("#/examples", "Examples")}${link("#/agents", "For agents")}${link("#/about", "Limits and privacy")}${link("#/problems", "Problems")}
+      <div class="tree-sec"><p class="tree-h">More</p>
+        <ul class="tree-list">${link("#/agents", "For agents")}${link("#/about", "Limits and privacy")}${link("#/problems", "Problems")}
           <li><button type="button" data-act="keymap-global" aria-keyshortcuts="Shift+Slash"><span class="num"></span><span>Keys <kbd>?</kbd></span></button></li></ul></div>`;
   }
   $(".tree").addEventListener("click", (e) => {
@@ -1910,8 +1903,8 @@
     for (const h of c.headings) INDEX.push({ kind: "heading", href: `#/guides/${c.slug}/${h.id}`, title: h.text, where: `in ${c.title}`, hay: fold(h.text), weight: 2 });
     INDEX.push({ kind: "text", href: `#/guides/${c.slug}`, slug: c.slug, title: c.title, where: "", text: c.text, hay: fold(c.text), weight: 1 });
   }
-  for (const e of D.examples) INDEX.push({ kind: "play", href: `#/examples/${e.slug}`, title: e.title, where: `example · ${e.line}`, hay: fold(e.title + " " + e.slug + " " + e.line), weight: 2 });
-  for (const [href, title, words] of [["#/play", "Playground", "playground play editor empty run share stdin input format try"], ["#/agents", "For agents", "agents api mcp curl llms markdown twin bring your agent"], ["#/about", "Limits and privacy", "limits privacy progress storage kept sandbox"], ["#/problems", "Problems", "problems errors rate limited busy budget"]])
+  for (const e of D.examples) INDEX.push({ kind: "play", href: `#/examples/${e.slug}`, title: e.title, where: `opens in Scratch · ${e.line}`, hay: fold(e.title + " " + e.slug + " " + e.line), weight: 2 });
+  for (const [href, title, words] of [["#/play", "Scratch, on the first page", "scratch playground play editor empty run share stdin input format try"], ["#/agents", "For agents", "agents api mcp curl llms markdown twin bring your agent"], ["#/about", "Limits and privacy", "limits privacy progress storage kept sandbox"], ["#/problems", "Problems", "problems errors rate limited busy budget"]])
     INDEX.push({ kind: "play", href, title, where: "page", hay: fold(title + " " + words), weight: 2 });
   function searchIndex(q) {
     const terms = fold(q).split(/\s+/).filter(Boolean);
@@ -1963,7 +1956,7 @@
     active = found.length ? 0 : -1;
     if (!found.length) results.innerHTML = `<p>Nothing in the guide matches \u201c${esc(q)}\u201d.</p>`;
     else {
-      const groups = [["level", "story track"], ["chapter", "chapters"], ["heading", "sections"], ["play", "playground and pages"], ["text", "in the text"]];
+      const groups = [["level", "story track"], ["chapter", "chapters"], ["heading", "sections"], ["play", "scratch and pages"], ["text", "in the text"]];
       let html = "", n = 0;
       for (const [kind, label] of groups) {
         const g = found.filter((r) => r.kind === kind);
@@ -2039,11 +2032,11 @@
         let stdin = "";
         if (P.has("in")) { const i = await decodePayload(P.get("in"), "input"); if (i.why) S.notice = i.why; else stdin = i.text; }
         const L = parts[0] === "tour" && levelByPath[parts[1]];
-        const ed = sharedEditor(r.text, L ? L.start : parts[1] === "finale" ? D.finale.start : "play/blank");
+        const ed = sharedEditor(r.text, L ? L.start : parts[0] === "tour" && parts[1] === "finale" ? D.finale.start : "play/blank");
         if (stdin) { ed.stdin = stdin; ed.showInput = true; ed.programId = recordFor(r.text, stdin) || ed.programId; }
         if (L) S.tours[L.path] = ed;
         else if (parts[0] === "tour" && parts[1] === "finale") S.tours.finale = ed;
-        else S.play = ed;
+        else { S.scratch = ed; S.tabs.home = "scratch"; }
       }
     }
     if (P.has("p")) {
@@ -2062,13 +2055,22 @@
   }
   async function render() {
     let h = location.hash || "#/";
-    // try.iyi.dev redirects here: /#src=... lands in the playground, and
+    // try.iyi.dev redirects here: /#src=... lands in Scratch on the first page, and
     // /tour#p=... on the track, arriving as a bare fragment.
-    if (/^#(src|in|p|log)=/.test(h)) h = (h.startsWith("#p=") ? "#/tour?" : "#/play?") + h.slice(1);
+    if (/^#(src|in|p|log)=/.test(h)) h = (h.startsWith("#p=") ? "#/tour?" : "#/?") + h.slice(1);
     const qAt = h.indexOf("?");
     let path = (qAt < 0 ? h.slice(1) : h.slice(1, qAt)) || "/";
     const P = params(qAt < 0 ? "" : h.slice(qAt + 1));
-    if (P.has("src") && path === "/") path = "/play";
+    // The old playground addresses (#/play, #/examples/<slug>) are not pages
+    // any more: they open the first page with Scratch, and an example in it.
+    const legacy = /^\/(play|examples)(\/|$)/.test(path) && !path.endsWith(".md");
+    if (legacy) {
+      const slug = path.split("/")[2];
+      if (slug && exBySlug[slug] && !P.has("src")) S.scratch = newEditor(exBySlug[slug].program);
+      S.tabs.home = "scratch";
+      path = "/";
+      if (!P.size) { try { history.replaceState(null, "", "#/"); } catch { /* keep the address */ } }
+    }
     if (P.size && h !== S.consumedShare) {
       S.consumedShare = h;
       await consumeFragment(path, P);
@@ -2081,11 +2083,8 @@
     const parts = base.split("/").filter(Boolean);
     let html, title, mount = null, mode = "learn", wide = false, where = "";
     if (isTwin) { html = viewTwin(base); title = "Markdown twin"; mode = ""; where = "Markdown twin"; }
-    else if (base === "/") { html = viewLanding(); title = "Learn iyi"; mount = mountLanding; wide = true; where = "First steps"; }
-    else if (parts[0] === "play") { html = viewPlay(); title = "Playground"; mount = mountPlay; mode = "play"; wide = true; where = "Playground"; }
+    else if (base === "/") { html = viewLanding(); title = "Learn iyi"; mount = mountLanding; wide = true; where = tabOf("home") === "scratch" ? "First steps · Scratch" : "First steps"; }
     else if (parts[0] === "track.json") { html = viewTrackJSON(); title = "track.json"; mode = ""; where = "For agents"; }
-    else if (parts[0] === "examples" && parts[1]) { html = viewExample(parts[1]); title = exBySlug[parts[1]]?.title || "Not found"; mode = "play"; where = "Playground · Examples"; }
-    else if (parts[0] === "examples") { html = viewExamples(); title = "Examples"; mode = "play"; where = "Playground · Examples"; }
     else if (parts[0] === "tour" && parts[1] === "finale") { html = viewFinale(); title = "Finale: keep the dots"; mount = mountFinale; where = "Keep the dots · Finale"; }
     else if (parts[0] === "tour" && parts[1] && parts[2] === "race") {
       const log = S.raceLog && S.raceLog.path === parts[1] ? S.raceLog.log : null;
@@ -2115,15 +2114,16 @@
     document.body.classList.toggle("wide-main", wide);
     document.body.dataset.view = isTwin ? "twin" : (parts[0] || "landing");
     document.title = `${title}: iyi guides`;
-    // The masthead says which half of the site you are in: Learn or Playground.
+    // Learn is current on the first page and every lesson; there is no Playground.
     for (const a of $$("#site-nav a[data-mode]")) a.setAttribute("aria-current", a.dataset.mode === mode ? "page" : "false");
-    $(".guidebar-play").setAttribute("aria-current", mode === "play" ? "page" : "false");
     $("[data-slot=where]").textContent = where;
     renderTree("#" + base);
     $("#twin-foot").href = "#" + (base === "/" ? "/index" : base) + ".md";
     $("#twin-foot").textContent = (base === "/" ? "/index" : base) + ".md";
     S.anchored = false;
     if (mount) mount();
+    mountScratch();
+    if (S.focusScratch) { S.focusScratch = false; const ta = $(".scratch .ed-ta"); if (ta) { ta.focus({ preventScroll: true }); ta.closest(".panel").scrollIntoView({ block: "center" }); S.anchored = true; } }
     paintBucket();
     S.navOpen = false; paintNav();
     setDrawer(false, false);
@@ -2141,11 +2141,6 @@
     return `${hero("For agents", "<code>/track.json</code>", "The track as data: acts, levels, goals, starters and chapters. <code>list_levels</code> over MCP answers the same.")}
     <div class="page">${consoleHTML("track-json", "application/json", JSON.stringify(D.track, null, 1))}</div>`;
   }
-  // "Open in the playground" links carry the example to load.
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest("a[data-open]");
-    if (a) S.play = newEditor(exBySlug[a.dataset.open].program);
-  }, true);
   window.addEventListener("hashchange", render);
   setInterval(paintBucket, 1000);
   applyTheme();

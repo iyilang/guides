@@ -834,7 +834,6 @@ figure.code svg, .copy svg { fill: none; stroke: currentColor; stroke-width: 1.5
 .chips a.chip-link { display: inline-block; font: 13px var(--font-mono); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 8px; padding: 6px 10px; text-decoration: none; }
 .chips a.chip-link:hover { border-color: var(--graphite); }
 .pg--solo { grid-template-columns: minmax(0, 1fr); }
-.playmode .pg-title h1 { font-family: var(--font-sans); font-weight: 700; font-stretch: 106%; letter-spacing: -0.04em; }
 .ed-ta::placeholder { color: var(--mute); opacity: 1; }
 .page-hero code, .twin-link code { white-space: normal; overflow-wrap: anywhere; }
 h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
@@ -876,9 +875,6 @@ body.wide-main .guidebar, .guidebar.always {
 .contents-toggle:hover { border-color: var(--graphite); }
 .contents-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .guidebar-where { min-width: 0; flex: 1; font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.guidebar-play { flex: none; font: 600 13px var(--font-sans); color: var(--ink); padding: 6px 10px; border-radius: 8px; text-decoration: none; }
-.guidebar-play:hover { background: var(--raise); }
-.guidebar-play[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--brand); }
 body.wide-main .sidebar, .sidebar.as-drawer {
   position: fixed; z-index: 40; left: 0; top: var(--drawer-top, calc(var(--bar-h) + 53px)); bottom: 0; max-height: none;
   width: min(21rem, 88vw); padding: 20px var(--edge) 40px; margin: 0; background: var(--paper);
@@ -965,6 +961,18 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 .prose .cell + p, .prose .cell + h2 { margin-top: 0; }
 .lesson-foot { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; border-top: var(--hair) solid var(--hairline); }
 
+/* -------------------------------------------------------------- scratch */
+/* Scratch sits in a tab beside the lesson on every page with an editor. */
+.front { display: flex; flex-direction: column; gap: 14px; }
+.front .tabs, .play .tabs, .tryit .tabs { margin-bottom: -6px; }
+.scratch { display: flex; flex-direction: column; gap: 12px; }
+.ws, .cell-ed { display: flex; flex-direction: column; gap: 10px; }
+.scratch-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.scratch-menu label { font: 600 12px var(--font-mono); color: var(--mute); }
+.scratch-menu select { min-width: 0; max-width: 100%; flex: 1 1 16rem; height: 40px; padding: 0 12px; font: 14px var(--font-sans); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 10px; }
+.scratch-menu select:hover { border-color: var(--graphite); }
+.scratch .small { margin: 0; }
+
 /* ------------------------------------------------------------- landing */
 .landing { display: flex; flex-direction: column; gap: 8px; }
 .landing .front { padding-top: clamp(20px, 3vw, 32px); }
@@ -980,13 +988,6 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 .path-acts .tittles { grid-column: auto; margin-top: auto; }
 
 /* --------------------------------------------------------------- play */
-.playmode { padding: clamp(20px, 3vw, 32px) 0 24px; display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: clamp(20px, 3vw, 36px); align-items: start; }
-.playmode-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--bar-h) + 70px); }
-.playmode-side h2 { margin: 0; font-size: 15px; font-weight: 650; }
-.playmode-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.playmode-side button.ex-load { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--graphite); font: 500 13px var(--font-mono); cursor: pointer; }
-.playmode-side button.ex-load:hover { background: var(--raise); color: var(--ink); }
-.playmode h1 { margin: 0 0 6px; font-size: var(--step-2); }
 .empty-hint { margin: 0; font-size: 14px; color: var(--mute); }
 
 @media (max-width: 1100px) {
@@ -1012,8 +1013,6 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
     transform: translateX(-100%); visibility: hidden;
     transition: transform 0.22s ease, visibility 0s linear 0.22s;
   }
-  .playmode { grid-template-columns: minmax(0, 1fr); }
-  .playmode-side { position: static; }
   .card ol { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 599px) {
