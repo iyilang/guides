@@ -1,0 +1,54 @@
+module src/learning_test
+
+import std/http::{Request}
+import std/json::{JSON}
+
+import src/learning::{load_track, levels, level_md, public_track}
+import src/model::{load}
+import src/search::{SearchEntry}
+import src/serve::{Stored, Site, handle}
+
+track = load_track(".")
+lessons = levels(track)
+raise "expected ten levels" unless lessons.size == 10
+seen = {} of String => Bool
+lessons.each_with_index do |lesson, index|
+  id = lesson["id"].as_s
+  raise "duplicate level #{id}" if seen[id]?
+  seen[id] = true
+  raise "wrong order for #{id}" unless lesson["n"].as_i == index + 1
+  raise "empty starter for #{id}" if lesson["starter"].as_s.empty?
+  raise "empty solution for #{id}" if lesson["solution"].as_s.empty?
+  raise "empty goal for #{id}" if lesson["goal"]["stdout"].as_s.empty?
+end
+guides = load(".")
+public_data = JSON.parse(public_track(track, guides, "0123456789012345678901234567890123456789"))
+raise "wrong progress version" unless public_data["progress_version"].as_i == 1
+raise "the public track is missing the first level" unless public_data["acts"].as_a[0]["levels"].as_a[0]["id"].as_s == "01-say-something"
+raise "the public track exposed a solution" if public_data.to_json.includes?("\"solution\"")
+md = level_md(lessons[0], guides)
+raise "level twin omits source" unless md.includes?("Source: __BASE__/tour/01-say-something")
+raise "level twin omits the API" unless md.includes?("/api/v1/run")
+
+files = {
+  "/index.html"                 => Stored.new("<h1>home</h1>", "text/html; charset=utf-8"),
+  "/index.md"                   => Stored.new("# home\n", "text/markdown; charset=utf-8"),
+  "/tour/01-say-something.html" => Stored.new("<h1>level</h1>", "text/html; charset=utf-8"),
+  "/tour/01-say-something.md"   => Stored.new("# level\n", "text/markdown; charset=utf-8"),
+  "/404.html"                   => Stored.new("<h1>missing</h1>", "text/html; charset=utf-8"),
+  "/404.md"                     => Stored.new("# missing\n", "text/markdown; charset=utf-8"),
+}
+site = Site.new(files, [] of SearchEntry, "https://guides.example", "noindex, nofollow", "", nil)
+path = "/tour/01-say-something"
+html = handle(site, Request.new("GET", path, nil, {"Accept" => "text/html"}, ""))
+raise "nested level HTML did not resolve" unless html.status == 200 && html.body == "<h1>level</h1>"
+raise "HTML has no Markdown Link" unless (html.headers["Link"]? || "").includes?(path + ".md")
+markdown = handle(site, Request.new("GET", path, nil, {"Accept" => "text/markdown"}, ""))
+twin = handle(site, Request.new("GET", path + ".md", nil, {} of String => String, ""))
+raise "negotiated Markdown differs from twin" unless markdown.status == 200 && markdown.body == twin.body
+raise "negotiated Markdown does not vary on Accept" unless markdown.headers["Vary"]? == "Accept"
+missing = handle(site, Request.new("GET", "/tour/missing", nil, {"Accept" => "text/markdown"}, ""))
+raise "unknown level did not return a Markdown 404" unless missing.status == 404 && missing.body == "# missing\n"
+post = handle(site, Request.new("POST", path, nil, {} of String => String, ""))
+raise "static route accepted POST" unless post.status == 405
+puts "learning: #{lessons.size} levels, public track, Markdown twins and 4 server routes passed"

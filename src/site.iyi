@@ -4,11 +4,13 @@ import std/dir::{Dir}
 import std/file::{File}
 import std/text
 import std/digest::{SHA256}
+import std/json::{JSON, Any}
 
 import src/model::{Chapter, Group, Guides, load}
 import src/render::{COMPILER, Rendered, render_chapter}
 import src/search::{SearchEntry}
 import src/text::{esc, json_string, plain}
+import src/learning::{load_track, levels, editor, chapter_tryit, front_body, tour_body, level_body, finale_body, race_body, level_md, public_track}
 
 # Placeholders the build writes where an absolute URL belongs. The pages
 # server replaces them at request time from its environment, so a custom
@@ -42,19 +44,32 @@ def hashed_name(name : String, content : String) : String
   "#{stem}.#{digest[0, 12]}#{ext}"
 end
 
-# Copies assets/ into target/assets under hashed names and returns the mapping.
+# Copies the approved mock's local brand assets alongside the site's scripts.
 def write_assets(source : String, target : String) : Assets
   names = {} of String => String
   dir = "#{source}/assets"
   Dir.mkdir_p("#{target}/assets")
-  Dir.glob("#{dir}/*").sorted.each do |path|
+  paths = Dir.glob("#{dir}/*").sorted
+  paths = paths + Dir.glob("#{source}/docs/mock/fonts/*.woff2").sorted
+  paths = paths + Dir.glob("#{source}/docs/mock/brand/*.png").sorted
+  paths.each do |path|
     name = path.split('/').last
     content = File.read(path)
     hashed = hashed_name(name, content)
     File.write("#{target}/assets/#{hashed}", content)
     names[name] = hashed
   end
-  Assets.new(names)
+  assets = Assets.new(names)
+  fonts = [
+    "@font-face{font-family:'Mona Sans Variable';font-style:normal;font-weight:200 900;font-stretch:75% 125%;font-display:swap;src:url('#{assets.path("mona-sans-latin-wdth-normal.woff2")}') format('woff2')}",
+    "@font-face{font-family:'Mona Sans Variable';font-style:normal;font-weight:200 900;font-stretch:75% 125%;font-display:swap;src:url('#{assets.path("mona-sans-latin-ext-wdth-normal.woff2")}') format('woff2');unicode-range:U+0100-02FF,U+1D00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}",
+    "@font-face{font-family:'JetBrains Mono Variable';font-style:normal;font-weight:100 800;font-display:swap;src:url('#{assets.path("jetbrains-mono-latin-wght-normal.woff2")}') format('woff2')}",
+    "@font-face{font-family:'JetBrains Mono Variable';font-style:normal;font-weight:100 800;font-display:swap;src:url('#{assets.path("jetbrains-mono-latin-ext-wght-normal.woff2")}') format('woff2');unicode-range:U+0100-02FF,U+1D00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}",
+  ].join("\n")
+  font_file = hashed_name("fonts.css", fonts)
+  File.write("#{target}/assets/#{font_file}", fonts)
+  names["fonts.css"] = font_file
+  assets
 end
 
 def head_html(title : String, description : String, path : String, robots : String, assets : Assets, commit : String, alternate : String?) : String
@@ -64,39 +79,55 @@ def head_html(title : String, description : String, path : String, robots : Stri
     "<title>#{esc(title)} · iyi guides</title>\n" +
     "<meta name=\"description\" content=\"#{esc(description)}\">\n" +
     "<meta name=\"robots\" content=\"#{ROBOTS}\">\n" +
+    "<meta name=\"iyi-api-base\" content=\"__API__\">\n" +
     "<link rel=\"canonical\" href=\"#{BASE}#{esc(path)}\">\n" +
+    "<meta name=\"iyi-mascot\" content=\"#{assets.path("mascot-80.png")}\">\n" +
     "<meta name=\"iyi-guides-commit\" content=\"#{esc(commit)}\">\n" +
     "<meta property=\"og:title\" content=\"#{esc(title)}\">\n" +
     "<meta property=\"og:description\" content=\"#{esc(description)}\">\n" +
     "<meta property=\"og:url\" content=\"#{BASE}#{esc(path)}\">\n" +
+    "<meta property=\"og:image\" content=\"#{BASE}#{assets.path("mascot.png")}\">\n" +
+    "<link rel=\"icon\" type=\"image/png\" href=\"#{assets.path("favicon-32.png")}\">\n" +
     alt +
+    "<link rel=\"stylesheet\" href=\"#{assets.path("fonts.css")}\">\n" +
     "<link rel=\"stylesheet\" href=\"#{assets.path("site.css")}\">\n" +
+    "<link rel=\"stylesheet\" href=\"#{assets.path("learning.css")}\">\n" +
     "<script src=\"#{assets.path("theme.js")}\"></script>\n</head>\n"
 end
 
-def chrome_html(guides : Guides, current : String?, body : String, outline : String, footer : String, assets : Assets, sidebar : Bool) : String
-  nav = ""
+def chrome_html(guides : Guides, track : Any, current : String?, body : String, outline : String, footer : String, assets : Assets, sidebar : Bool) : String
+  nav = "<div class=\"tree-sec\"><p class=\"tree-h\"><a href=\"/tour\">Keep the dots</a></p><ul class=\"tree-list\">"
+  track["acts"].as_a.each do |act|
+    nav = nav + "<li class=\"tree-act\">Act #{esc(act["id"].as_s)} · #{esc(act["title"].as_s)}</li>"
+    act["levels"].as_a.each do |level|
+      id = level["id"].as_s
+      nav = nav + "<li><a href=\"/tour/#{esc(id)}\" data-level-id=\"#{esc(id)}\"><span class=\"tittle\" data-tittle=\"#{esc(id)}\" aria-hidden=\"true\"></span><span>#{level["n"].as_i}. #{esc(level["title"].as_s)}</span></a></li>"
+    end
+  end
+  nav = nav + "<li><a href=\"/tour/finale\"><span class=\"num\"></span><span>Finale</span></a></li></ul></div>"
+  nav = nav + "<div class=\"tree-sec\"><p class=\"tree-h\"><a href=\"/guides\">Chapters</a></p><ul class=\"tree-list\">"
   guides.groups.each do |part|
     items = guides.chapters.select { |c| c.part.dir == part.dir }
     next if items.empty?
-    nav = nav + "<h2 class=\"nav-part\">#{esc(part.title)}</h2>\n<ul>\n"
+    nav = nav + "<li class=\"tree-act\">#{esc(part.title)}</li>"
     items.each do |c|
       current_attr = current == c.slug ? " aria-current=\"page\"" : ""
-      nav = nav + "<li><a href=\"/#{c.slug}\"#{current_attr}>#{esc(c.title)}</a></li>\n"
+      nav = nav + "<li><a href=\"/#{c.slug}\"#{current_attr}><span class=\"num\"></span><span>#{esc(c.title)}</span></a></li>"
     end
-    nav = nav + "</ul>\n"
   end
-  side = sidebar ? "<nav class=\"chapters\" aria-label=\"Chapters\">\n#{nav}</nav>\n" : ""
-  aside = outline.empty? ? "" : "<aside class=\"outline\" aria-label=\"On this page\"><h2>On this page</h2>\n#{outline}</aside>\n"
-  "<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n" +
-    "<header class=\"site-header\"><a class=\"home\" href=\"/\">iyi guides</a>\n" +
-    "<form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label>\n" +
-    "<input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form>\n" +
-    "<button type=\"button\" class=\"theme\" data-theme-toggle>Theme: system</button></header>\n" +
-    "<div class=\"layout\">\n#{side}<main id=\"main\" tabindex=\"-1\">\n#{body}</main>\n#{aside}</div>\n" +
-    "<footer class=\"site-footer\">#{footer}</footer>\n" +
+  nav = nav + "</ul></div><div class=\"tree-sec\"><p class=\"tree-h\">More</p><ul class=\"tree-list\"><li><a href=\"/agents\"><span class=\"num\"></span><span>For agents</span></a></li><li><a href=\"/about\"><span class=\"num\"></span><span>Limits and privacy</span></a></li></ul></div>"
+  wide = sidebar ? "" : " class=\"wide-main\""
+  aside = outline.empty? ? "" : "<nav class=\"on-this-page\" aria-label=\"On this page\"><h2>On this page</h2>#{outline}</nav>"
+  "<body#{wide}>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n" +
+    "<header class=\"masthead\"><div class=\"masthead-inner\"><a class=\"wordmark\" href=\"https://iyi.dev/\" aria-label=\"iyi, home\"><img src=\"#{assets.path("mascot-56.png")}\" alt=\"\" width=\"28\" height=\"26\"><span>iyi</span></a>" +
+    "<nav id=\"site-nav\" aria-label=\"Sections\"><ul><li><a href=\"https://iyi.dev/why/\">Why iyi</a></li><li><a href=\"/\" aria-current=\"page\">Learn</a></li><li><a href=\"https://iyi.dev/reference/\">Reference</a></li><li><a href=\"https://iyi.dev/agents/\">Agents</a></li><li><a href=\"https://iyi.dev/blog/\">Blog</a></li><li><a href=\"https://iyi.dev/install/\">Install</a></li><li><a href=\"https://packs.iyi.dev/\">Packages</a></li><li><a href=\"https://forum.iyi.dev/\">Forum</a></li><li><a href=\"https://github.com/iyilang/iyi\">GitHub</a></li></ul></nav>" +
+    "<div class=\"masthead-controls\"><button type=\"button\" class=\"icon-button\" data-theme-toggle aria-label=\"Switch the color scheme\">◐</button><button type=\"button\" class=\"icon-button menu-toggle\" data-nav-toggle aria-expanded=\"false\" aria-controls=\"site-nav\" aria-label=\"Menu\"><span class=\"bars\" aria-hidden=\"true\"><i></i><i></i><i></i></span></button></div></div></header>\n" +
+    "<div class=\"guidebar\"><button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button><span class=\"guidebar-where\">Learn iyi</span></div>\n" +
+    "<div class=\"frame\"><aside id=\"sidebar\" class=\"sidebar\" aria-label=\"Guide\"><form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guide</label><input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form><nav class=\"tree\" data-track data-progress-version=\"1\" aria-label=\"Contents\">#{nav}</nav>#{aside}</aside><button type=\"button\" class=\"scrim\" data-drawer-close aria-label=\"Close contents\" hidden></button><main id=\"main\" tabindex=\"-1\">#{body}</main></div>\n" +
+    "<footer class=\"colophon\"><div class=\"colophon-inner\"><div class=\"colophon-top\"><div class=\"colophon-brand\"><a class=\"wordmark wordmark--large\" href=\"https://iyi.dev/\"><img src=\"#{assets.path("mascot-80.png")}\" alt=\"The iyi mascot, a waving heart\" width=\"40\" height=\"37\"><span>iyi</span></a><p><strong>iyi is Turkish for good.</strong> iyi is a compiled programming language for developers and the agents working beside them.</p><a class=\"button button--ink\" href=\"https://iyi.dev/install/\">Install iyi</a></div><nav class=\"colophon-links\" aria-label=\"Footer\"><ul><li><a href=\"/\">Learn</a></li><li><a href=\"/tour\">Keep the dots</a></li><li><a href=\"/agents\">For agents</a></li><li><a href=\"/about\">Limits and privacy</a></li></ul><ul><li><a href=\"https://packs.iyi.dev/\">Packages</a></li><li><a href=\"https://github.com/iyilang/iyi\">Source on GitHub</a></li><li><a href=\"https://forum.iyi.dev/\">Forum</a></li></ul></nav></div><p class=\"colophon-bottom\">#{footer}</p></div></footer>\n" +
     "<script src=\"#{assets.path("search.js")}\" defer></script>\n" +
-    "<script src=\"#{assets.path("site.js")}\" defer></script>\n</body>\n</html>\n"
+    "<script src=\"#{assets.path("site.js")}\" defer></script>\n" +
+    "<script src=\"#{assets.path("learn.js")}\" defer></script>\n</body>\n</html>\n"
 end
 
 def outline_html(rendered : Rendered) : String
@@ -133,43 +164,90 @@ def unverified_intro(chapter : Chapter) : String
 end
 
 # Writes one chapter's HTML and Markdown twin.
-def write_chapter(guides : Guides, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
+def write_chapter(guides : Guides, track : Any, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
   description = chapter.summary
-  body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{rendered.html}\n#{prev_next(guides, chapter)}</article>\n"
+  tryit = chapter_tryit(track, chapter.slug)
+  body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{prev_next(guides, chapter)}</article>\n"
   html = head_html(chapter.title, description, "/#{chapter.slug}", ROBOTS, assets, commit, "/#{chapter.slug}.md") +
-         chrome_html(guides, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
+         chrome_html(guides, track, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
   File.write("#{target}/#{chapter.slug}.html", html)
-  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{rendered.md}"
+  example = track["tryit"].as_h[chapter.slug]?
+  try_md = example ? "## Try it\n\n```iyi\n#{example["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{example["expected"].as_s}```\n\n" : ""
+  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{try_md}#{rendered.md}"
   File.write("#{target}/#{chapter.slug}.md", twin)
 end
 
-# The index and the Markdown twin of the index list every chapter by part.
-def write_index(guides : Guides, target : String, assets : Assets, commit : String) : Nil
-  body = "<section class=\"home\">\n<h1>iyi guides</h1>\n<p>Guides to the iyi programming language, with runnable examples. Every page is also available as Markdown.</p>\n"
-  md = "# iyi guides\n\nGuides to the iyi programming language, with runnable examples. Every page is also available as Markdown.\n\n"
+# Writes a negotiated HTML page and its Markdown twin, including nested routes.
+def write_page(guides : Guides, track : Any, target : String, assets : Assets, commit : String, path : String, title : String, description : String, body : String, md : String, sidebar : Bool) : Nil
+  name = path == "/" ? "index" : path[1, path.size - 1]
+  slash = name.rindex("/")
+  Dir.mkdir_p("#{target}/#{name[0, slash]}") if slash
+  twin = path == "/" ? "/index.md" : "#{path}.md"
+  html = head_html(title, description, path, ROBOTS, assets, commit, twin) +
+         chrome_html(guides, track, nil, body, "", footer_for(commit, nil), assets, sidebar)
+  File.write("#{target}/#{name}.html", html)
+  File.write("#{target}/#{name}.md", md)
+end
+
+def write_learning_pages(guides : Guides, track : Any, target : String, assets : Assets, commit : String) : Nil
+  front = track["front"]
+  front_md = "# Learn iyi\n\nSource: #{BASE}/\n\nRun a program, then change it. The same code can be sent to the run API:\n\n```iyi\n#{front["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{front["expected"].as_s}```\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\"\n```\n\n- [Keep the dots](#{BASE}/tour.md)\n- [Chapters](#{BASE}/guides.md)\n- [Bring your agent](#{BASE}/agents.md)\n"
+  write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, false), front_md, false)
+  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n"
+  write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, true), play_md, false)
+
+  index_body = "<section class=\"page\"><h1>The chapters</h1><p>Read the guides and run their examples.</p>"
+  index_md = "# The chapters\n\nSource: #{BASE}/guides\n\n"
   guides.groups.each do |part|
     items = guides.chapters.select { |c| c.part.dir == part.dir }
     next if items.empty?
-    body = body + "<h2>#{esc(part.title)}</h2>\n<ol>\n"
-    md = md + "## #{part.title}\n\n"
+    index_body = index_body + "<h2>#{esc(part.title)}</h2><ol>"
+    index_md = index_md + "## #{part.title}\n\n"
     items.each do |c|
-      body = body + "<li><a href=\"/#{c.slug}\">#{esc(c.title)}</a> <span class=\"summary\">#{esc(c.summary)}</span></li>\n"
-      md = md + "- [#{c.title}](#{BASE}/#{c.slug}.md): #{c.summary}\n"
+      index_body = index_body + "<li><a href=\"/#{c.slug}\">#{esc(c.title)}</a> #{esc(c.summary)}</li>"
+      index_md = index_md + "- [#{c.title}](#{BASE}/#{c.slug}.md): #{c.summary}\n"
     end
-    body = body + "</ol>\n"
-    md = md + "\n"
+    index_body = index_body + "</ol>"
+    index_md = index_md + "\n"
   end
-  body = body + "</section>\n"
-  html = head_html("Guides", "Guides to the iyi programming language, with runnable examples.", "/", ROBOTS, assets, commit, "/index.md") +
-         chrome_html(guides, nil, body, "", footer_for(commit, nil), assets, false)
-  File.write("#{target}/index.html", html)
-  File.write("#{target}/index.md", md)
+  write_page(guides, track, target, assets, commit, "/guides", "The chapters", "Guides to the iyi language.", index_body + "</section>", index_md, true)
+
+  tour_md = "# Keep the dots\n\nSource: #{BASE}/tour\n\nTen levels in five acts. Each run is checked against the goal using the real run API. Progress stays in the browser and in files and links you choose to make.\n\n"
+  track["acts"].as_a.each do |act|
+    tour_md = tour_md + "## Act #{act["id"].as_s}: #{act["title"].as_s}\n\n"
+    act["levels"].as_a.each do |level|
+      tour_md = tour_md + "- [#{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md): #{level["prompt"].as_s}\n"
+    end
+    tour_md = tour_md + "\n"
+  end
+  tour_md = tour_md + "- [Finale](#{BASE}/tour/finale.md)\n- [Track data](#{BASE}/track.json)\n- [Bring your agent](#{BASE}/agents.md)\n"
+  write_page(guides, track, target, assets, commit, "/tour", "Keep the dots", "Ten levels for learning iyi.", tour_body(track), tour_md, true)
+  levels(track).each do |level|
+    id = level["id"].as_s
+    title = "Level #{level["n"].as_i}: #{level["title"].as_s}"
+    write_page(guides, track, target, assets, commit, "/tour/#{id}", title, level["prompt"].as_s, level_body(track, level, guides), level_md(level, guides), true)
+    race_md = "# Race your agent: #{level["title"].as_s}\n\nSource: #{BASE}/tour/#{id}/race\n\nAttempts and labels in the link are reported by its author. Outcomes are read from the server. Results last up to 24 hours and can expire sooner if the service restarts. [Build a race link](#{BASE}/agents.md).\n"
+    write_page(guides, track, target, assets, commit, "/tour/#{id}/race", "Race: #{level["title"].as_s}", "Compare attempts on this level.", race_body(level), race_md, true)
+  end
+  finale = track["finale"]
+  finale_md = "# Finale: Keep the dots\n\nSource: #{BASE}/tour/finale\n\n#{finale["prompt"].as_s}\n\n## Starter\n\n```iyi\n#{finale["starter"].as_s}```\n\n## Goal\n\n```output\n#{finale["goal"]["stdout"].as_s}```\n\n## Publish\n\nRun `iyi init`, write and test a module, then use `iyi mod release` and a git tag to publish it.\n"
+  write_page(guides, track, target, assets, commit, "/tour/finale", "Finale: Keep the dots", finale["prompt"].as_s, finale_body(track), finale_md, true)
+
+  agent_body = "<div class=\"page prose\"><h1>Bring your agent</h1><p>Use the same run API as the editor, or connect the MCP server. Each level has a Markdown twin and the track has machine-readable data.</p><h2>Run a program</h2><pre><code>curl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><h2>Connect</h2><pre><code>claude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp</code></pre><p>Remote tools include list_guides, read_guide, search_guides, run_snippet and explain_error. <a href=\"/track.json\">Track data</a> · <a href=\"#{BASE}/openapi.json\">OpenAPI</a></p><h2>Share a race</h2><p>Write a JSON log with v, level, by and steps. Each step has source, result and at_ms; result is an id returned by a run. Encode it with the command in the Markdown twin, then append it after <code>#log=</code> to the level's race URL.</p></div>"
+  race_command = "node -e 'const z=require(\"node:zlib\");const log=JSON.parse(process.argv[1]);console.log(\"v1.\"+z.deflateRawSync(Buffer.from(JSON.stringify(log))).toString(\"base64url\"))' \"$RACE_LOG\""
+  agent_md = "# Bring your agent\n\nSource: #{BASE}/agents\n\nUse the same run API as the editor or connect the MCP server. Read the [track](#{BASE}/track.json) and each level's Markdown twin.\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'\nclaude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp\n```\n\nRemote tools include `list_guides`, `read_guide`, `search_guides`, `run_snippet` and `explain_error`. The [OpenAPI document](#{BASE}/openapi.json) describes the HTTP API.\n\n## Share a race\n\nSet `RACE_LOG` to JSON with `v: 1`, `level`, `by` and `steps`. Each step contains `source`, `result` (an id from the run API), and `at_ms`. Encode it:\n\n```sh\n#{race_command}\n```\n\nUse the output as `log` in `/tour/<level>/race#log=<output>`. The label and times are reported by the link; results come from the server and can expire before 24 hours if it restarts.\n"
+  write_page(guides, track, target, assets, commit, "/agents", "Bring your agent", "Use the guide with an agent.", agent_body, agent_md, true)
+  about_text = "Your progress lives in this browser and in the files and links you choose to make. The site does not upload its storage. Clearing site data clears progress. Scratch source and input stay in this browser tab. A fragment after # is not sent in the page request. When you press Run, Check, Format or Explain, your program is sent to the sandbox."
+  about_body = "<div class=\"page prose\"><h1>Limits and privacy</h1><h2>What we keep</h2><p>#{esc(about_text)}</p><h2>Running code</h2><p>Programs run on the server. Requests can be rate limited, and the sandbox can be busy or unavailable. A shared link loads code without running it.</p></div>"
+  about_md = "# Limits and privacy\n\nSource: #{BASE}/about\n\n## What we keep\n\n#{about_text}\n\n## Running code\n\nPrograms run on the server. Requests can be rate limited, and the sandbox can be busy or unavailable. A shared link loads code without running it.\n"
+  write_page(guides, track, target, assets, commit, "/about", "Limits and privacy", "What is stored and sent when you use the guide.", about_body, about_md, true)
+  File.write("#{target}/track.json", public_track(track, guides, commit))
 end
 
-def write_not_found(target : String, assets : Assets, commit : String) : Nil
-  body = "<section data-page=\"not-found\" class=\"not-found\">\n<h1>Page not found</h1>\n<p>No guide lives at this address. Start at the <a href=\"/\">index</a>, or search.</p>\n</section>\n"
+def write_not_found(guides : Guides, track : Any, target : String, assets : Assets, commit : String) : Nil
+  body = "<section data-page=\"not-found\" class=\"missing\"><div class=\"missing-copy\"><h1>Page not found</h1><p>No guide lives at this address. Start at the <a href=\"/\">first page</a>, or search.</p></div></section>\n"
   html = head_html("Page not found", "No guide lives at this address.", "/404", "noindex, nofollow", assets, commit, nil) +
-         chrome_html(Guides.new([] of Group, [] of Chapter), nil, body, "", footer_for(commit, nil), assets, false)
+         chrome_html(guides, track, nil, body, "", footer_for(commit, nil), assets, true)
   File.write("#{target}/404.html", html)
   File.write("#{target}/404.md", "# Page not found\n\nNo guide lives at this address. Start at [the index](#{BASE}/index.md), or search.\n")
 end
@@ -201,7 +279,7 @@ def search_json(entries : Array(SearchEntry)) : String
   "[" + parts.join(",\n") + "]\n"
 end
 
-def write_discovery(guides : Guides, target : String, commit : String, rendered : Hash(String, Rendered)) : Nil
+def write_discovery(guides : Guides, track : Any, target : String, commit : String, rendered : Hash(String, Rendered)) : Nil
   parts = guides.groups.map do |part|
     chapters = guides.chapters.select { |c| c.part.dir == part.dir }.map do |c|
       verified = c.verified == COMPILER ? json_string(COMPILER) : "null"
@@ -222,16 +300,21 @@ def write_discovery(guides : Guides, target : String, commit : String, rendered 
     end
     llms = llms + "\n"
   end
-  llms = llms + "## Try it\n\n- [Run iyi code](#{TRY}/llms.txt): the playground, its run API, examples and tour\n- [Run API reference](#{BASE}/api/v1): OpenAPI and limits, same origin\n- [MCP server](#{BASE}/mcp): streamable HTTP tools run_snippet, explain_error, list_guides, read_guide, search_guides\n"
+  llms = llms + "## Tour\n\n- [Keep the dots](#{BASE}/tour.md): ten levels and a finale\n- [Track data](#{BASE}/track.json): goals and starters\n"
+  levels(track).each do |level|
+    llms = llms + "- [#{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md): #{level["prompt"].as_s}\n"
+  end
+  llms = llms + "- [Finale](#{BASE}/tour/finale.md): keep the dots\n\n## Agents\n\n- [Bring your agent](#{BASE}/agents.md): HTTP and MCP access\n- [Run API](#{BASE}/api/v1): OpenAPI and limits\n- [MCP server](#{BASE}/mcp): streamable HTTP tools\n- [Limits and privacy](#{BASE}/about.md)\n"
   File.write("#{target}/llms.txt", llms)
 
-  full = "# iyi guides (full text)\n\n> Every chapter, in book order. Source: #{BASE}\n\n"
-  guides.chapters.each do |c|
-    full = full + "\n---\n\n" + File.read("#{target}/#{c.slug}.md") + "\n"
+  paths = ["/guides", "/tour"] + levels(track).map { |level| "/tour/#{level["id"].as_s}" } + ["/tour/finale", "/agents", "/about"] + guides.chapters.map { |c| "/#{c.slug}" }
+  full = "# iyi guides (full text)\n\n> Learning track and chapters. Source: #{BASE}\n\n"
+  paths.each do |path|
+    full = full + "\n---\n\n" + File.read("#{target}#{path}.md") + "\n"
   end
   File.write("#{target}/llms-full.txt", full)
 
-  urls = ["#{BASE}/"] + guides.chapters.map { |c| "#{BASE}/#{c.slug}" }
+  urls = ["#{BASE}/"] + paths.map { |path| "#{BASE}#{path}" }
   xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
   urls.each do |u|
     xml = xml + "<url><loc>#{esc(u)}</loc></url>\n"
@@ -245,22 +328,23 @@ pub def build(source : String, target : String, commit : String, compiler : Stri
   raise "this build is for iyi #{COMPILER}, not #{compiler}" unless compiler == COMPILER
   raise "--commit must be a full commit id" unless commit.size == 40
   guides = load(source)
+  track = load_track(source)
   rendered = {} of String => Rendered
   guides.chapters.each do |chapter|
     rendered[chapter.slug] = render_chapter(chapter, guides, source, unverified_intro(chapter))
   end
   Dir.mkdir_p(target)
   assets = write_assets(source, target)
-  write_index(guides, target, assets, commit)
-  write_not_found(target, assets, commit)
+  write_learning_pages(guides, track, target, assets, commit)
+  write_not_found(guides, track, target, assets, commit)
   entries = [] of SearchEntry
   guides.chapters.each_with_index do |chapter, order|
     r = rendered[chapter.slug]
-    write_chapter(guides, chapter, r, target, assets, commit, source)
+    write_chapter(guides, track, chapter, r, target, assets, commit, source)
     entries << SearchEntry.new(chapter.slug, chapter.title, chapter.part.title, chapter.summary, r.headings.map { |h| h.text }, r.headings.map { |h| h.id }, search_text(r.md), order)
   end
   index = search_json(entries)
   raise "search.json is #{index.size} bytes, over the #{SEARCH_LIMIT} limit" if index.size > SEARCH_LIMIT
   File.write("#{target}/search.json", index)
-  write_discovery(guides, target, commit, rendered)
+  write_discovery(guides, track, target, commit, rendered)
 end

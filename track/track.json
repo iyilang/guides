@@ -1,0 +1,351 @@
+{
+  "compiler": "0.22.0",
+  "progress_version": 1,
+  "acts": [
+    {
+      "id": "I",
+      "title": "Merhaba",
+      "card": "A program prints, and when it cannot compile, the compiler says what it wanted.",
+      "chapter": "first-program",
+      "learn": null,
+      "levels": [
+        {
+          "id": "01-say-something",
+          "n": 1,
+          "title": "Say something",
+          "act": "I",
+          "prompt": "Every program here starts by saying something. Make this one print the goal.",
+          "hint": "The text between the quotes is what puts prints.",
+          "heart": {
+            "open": "Make it print the goal.",
+            "wrong": "It ran. Line {n} printed {got_line}, and the goal wants {expected_line}.",
+            "pass": "Merhaba is hello in Turkish, and iyi means good."
+          },
+          "chapter": "first-program",
+          "learn": null,
+          "starter": "puts \"Hello\"\n",
+          "starter_phase": "run",
+          "solution": "puts \"Merhaba, iyi\"\n",
+          "goal": {
+            "stdout": "Merhaba, iyi\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "output",
+            "text": "Hello\n"
+          }
+        },
+        {
+          "id": "02-a-typo",
+          "n": 2,
+          "title": "A typo",
+          "act": "I",
+          "prompt": "This one has a typo the compiler can name. Run it, read the error, then make it greet all three.",
+          "hint": "Press Explain: the compiler's suggested edit is one click away.",
+          "heart": {
+            "open": "This one does not compile yet. Run it and read what the compiler says.",
+            "compile": "Stopped at line {line}. The compiler also wrote the fix: Apply the fix, then Run.",
+            "pass": "When the compiler knows the name you meant, it says so. On your machine, iyi fix applies it."
+          },
+          "chapter": "tooling",
+          "learn": null,
+          "starter": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  put \"Merhaba, #{name}\"\nend\n",
+          "starter_phase": "compile",
+          "solution": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  puts \"Merhaba, #{name}\"\nend\n",
+          "goal": {
+            "stdout": "Merhaba, Ada\nMerhaba, Grace\nMerhaba, Linus\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/02-a-typo/main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"message\":\"undefined method 'put' for top-level\\nDid you mean 'puts'?\",\"suggested_edit\":{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/02-a-typo/main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"replacement\":\"puts\"}}]\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "II",
+      "title": "Types say no",
+      "card": "Types and traits are promises, and the compiler checks every one before anything runs.",
+      "chapter": "values-and-types",
+      "learn": "R-3",
+      "levels": [
+        {
+          "id": "03-types-say-no",
+          "n": 3,
+          "title": "Types say no",
+          "act": "II",
+          "prompt": "double takes an Int32. Read what the compiler says it was given, then make the program print the goal.",
+          "hint": "\"21\" in quotes is a String. Without the quotes it is a number.",
+          "heart": {
+            "open": "double wants a number. Look at what it gets.",
+            "compile": "Line {line}: quotes make text, and text is not a number.",
+            "pass": "Checked before anything ran, so a wrong type never reaches the people using your program."
+          },
+          "chapter": "values-and-types",
+          "learn": null,
+          "starter": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\")\n",
+          "starter_phase": "compile",
+          "solution": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(21)\n",
+          "goal": {
+            "stdout": "42\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/03-types-say-no/main.iyi\",\"line\":5,\"column\":13,\"size\":0,\"message\":\"expected argument #1 to 'double' to be Int32, not String\\n\\nOverloads are:\\n - double(n : Int32)\"}]\n"
+          }
+        },
+        {
+          "id": "04-keep-the-promise",
+          "n": 4,
+          "title": "Keep the promise",
+          "act": "II",
+          "prompt": "impl Greet for Cat promises a greet method and does not have one. Write it so the cat answers the goal.",
+          "hint": "Inside impl Greet for Cat, write def greet : String and return the goal.",
+          "heart": {
+            "open": "Cat signed up for Greet. Make it keep the promise.",
+            "compile": "A trait lists what you owe, and the compiler counts.",
+            "pass": "miyav is what a Turkish cat says."
+          },
+          "chapter": "traits-and-impls",
+          "learn": "R-3",
+          "starter": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\nend\n\nputs Cat.new.greet\n",
+          "starter_phase": "compile",
+          "solution": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"miyav\"\n  end\nend\n\nputs Cat.new.greet\n",
+          "goal": {
+            "stdout": "miyav\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/04-keep-the-promise/main.iyi\",\"line\":8,\"column\":6,\"size\":0,\"message\":\"impl Greet for Cat is missing a method required by the trait: greet\"}]\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "III",
+      "title": "Every case",
+      "card": "Every answer a value can hold is in its type, nil and errors included, and case has to handle each one.",
+      "chapter": "errors-are-values",
+      "learn": "III.1",
+      "levels": [
+        {
+          "id": "05-every-case",
+          "n": 5,
+          "title": "Every case",
+          "act": "III",
+          "prompt": "next_light forgets one colour. Handle Light::Amber so the program prints the goal.",
+          "hint": "Add a branch: in Light::Amber then Light::Red.",
+          "heart": {
+            "open": "A traffic light has three colours. Count the branches.",
+            "compile": "The first line it printed is where the call came from. The last one is the error.",
+            "pass": "Add a colour to Light and this case stops compiling until you handle it."
+          },
+          "chapter": "errors-are-values",
+          "learn": "III.1",
+          "starter": "enum Light\n  Red\n  Amber\n  Green\nend\n\ndef next_light(light : Light) : Light\n  case light\n  in Light::Red   then Light::Green\n  in Light::Green then Light::Amber\n  end\nend\n\nputs next_light(Light::Amber)\n",
+          "starter_phase": "compile",
+          "solution": "enum Light\n  Red\n  Amber\n  Green\nend\n\ndef next_light(light : Light) : Light\n  case light\n  in Light::Red   then Light::Green\n  in Light::Green then Light::Amber\n  in Light::Amber then Light::Red\n  end\nend\n\nputs next_light(Light::Amber)\n",
+          "goal": {
+            "stdout": "Red\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/05-every-case/main.iyi\",\"line\":14,\"column\":6,\"size\":10,\"message\":\"instantiating 'next_light(Light)'\"},{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/05-every-case/main.iyi\",\"line\":8,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive for enum Light.\\n\\nMissing members:\\n - Amber\"}]\n"
+          }
+        },
+        {
+          "id": "06-nil-is-a-value",
+          "n": 6,
+          "title": "Nil is a value",
+          "act": "III",
+          "prompt": "to_i? answers nil for text that is not a number. Use the number only when there is one, so the program prints the goal.",
+          "hint": "The error names the way out: if value = parse(\"12\"), then use value.",
+          "heart": {
+            "open": "to_i? answers nil for text that is not a number. Use the number safely.",
+            "compile": "Read the sentence after the error too: it names two ways out.",
+            "pass": "nil is in the type, so it cannot surprise you while the program runs."
+          },
+          "chapter": "values-and-types#nil-is-a-value",
+          "learn": null,
+          "starter": "def parse(text : String) : Int32 | Nil\n  text.to_i?\nend\n\nputs parse(\"12\") * 2\n",
+          "starter_phase": "compile",
+          "solution": "def parse(text : String) : Int32 | Nil\n  text.to_i?\nend\n\nif value = parse(\"12\")\n  puts value * 2\nend\n",
+          "goal": {
+            "stdout": "24\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/06-nil-is-a-value/main.iyi\",\"line\":5,\"column\":18,\"size\":1,\"message\":\"undefined method '*' for Nil (compile-time type is (Int32 | Nil))\\n`parse(\\\"12\\\")` can be nil here, and a call is made again each time it is written, so `if parse(\\\"12\\\")` narrows nothing: bind it and narrow the variable (`if value = parse(\\\"12\\\")`, then use `value`) or give the nil an answer (`parse(\\\"12\\\") || default`)\"}]\n"
+          }
+        },
+        {
+          "id": "07-errors-are-values",
+          "n": 7,
+          "title": "Errors are values",
+          "act": "III",
+          "prompt": "parse answers a number or a NotANumber. Total the orders, and report the one that is not a number.",
+          "hint": "Give case a branch for NotANumber. The text it could not read is it.text.",
+          "heart": {
+            "open": "parse can answer an error. Total the orders and report the bad one.",
+            "compile": "An error is one of the answers, so case has to handle it.",
+            "pass": "No exceptions to catch: the error is a value, and case made you look at it."
+          },
+          "chapter": "errors-are-values",
+          "learn": "III.1",
+          "starter": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32 then total += it\n  end\nend\nputs total\n",
+          "starter_phase": "compile",
+          "solution": "record NotANumber, text : String\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\ntotal = 0\n[\"4\", \"x\", \"15\"].each do |order|\n  case parse(order)\n  in Int32      then total += it\n  in NotANumber then puts \"#{it.text.inspect} is not a number\"\n  end\nend\nputs total\n",
+          "goal": {
+            "stdout": "\"x\" is not a number\n19\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/07-errors-are-values/main.iyi\",\"line\":9,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive.\\n\\nMissing types:\\n - NotANumber\"}]\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "IV",
+      "title": "Two at once",
+      "card": "Tasks run inside a group, and the group answers only when every task it started has.",
+      "chapter": "tasks-and-groups",
+      "learn": "III.4",
+      "levels": [
+        {
+          "id": "08-two-at-once",
+          "n": 8,
+          "title": "Two at once",
+          "act": "IV",
+          "prompt": "both promises a pair. Spawn a second task that answers 2 ** 10 so the program prints the goal.",
+          "hint": "Inside the group, b = g.spawn { 2 ** 10 }.",
+          "heart": {
+            "open": "both promises two numbers. Start the second task.",
+            "compile": "The return type says two, and the group answered one.",
+            "pass": "The group waited for both tasks. Nothing outlives the group that started it."
+          },
+          "chapter": "tasks-and-groups",
+          "learn": "III.4",
+          "starter": "def both : Tuple(Int32, Int32) | Panicked\n  group do |g|\n    a = g.spawn { 6 * 7 }\n  end!\nend\n\nputs both\n",
+          "starter_phase": "compile",
+          "solution": "def both : Tuple(Int32, Int32) | Panicked\n  group do |g|\n    a = g.spawn { 6 * 7 }\n    b = g.spawn { 2 ** 10 }\n  end!\nend\n\nputs both\n",
+          "goal": {
+            "stdout": "{42, 1024}\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/08-two-at-once/main.iyi\",\"line\":1,\"column\":1,\"size\":4,\"message\":\"instantiating 'both()'\"},{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/08-two-at-once/main.iyi\",\"line\":1,\"column\":12,\"size\":0,\"message\":\"method ::both must return (Panicked | Tuple(Int32, Int32)) but it is returning (Panicked | Tuple(Int32))\\nTuple(Int32) is not in the declared type\"}]\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V",
+      "title": "Written down",
+      "card": "What a module shows the next reader is written above it: why it is unsafe, and what its exports return.",
+      "chapter": "modules-and-imports",
+      "learn": "R-2",
+      "levels": [
+        {
+          "id": "09-say-why",
+          "n": 9,
+          "title": "Say why",
+          "act": "V",
+          "prompt": "This program calls C, which the compiler cannot check. Write down why, above it, so the program prints the goal.",
+          "hint": "Press Explain: the compiler drafts the @[Unsafe(...)] line for you.",
+          "heart": {
+            "open": "This program calls C. iyi allows it, with a reason written above it.",
+            "compile": "The compiler drafted the reason for you. Apply the fix, then Run.",
+            "pass": "The reason sits above the code now, where the next reader looks first."
+          },
+          "chapter": null,
+          "learn": null,
+          "starter": "lib LibC\n  fun getpid : Int32\nend\n\nputs LibC.getpid > 0\n",
+          "starter_phase": "compile",
+          "solution": "@[Unsafe(\"declares the C library `LibC`, line 1\")]\nlib LibC\n  fun getpid : Int32\nend\n\nputs LibC.getpid > 0\n",
+          "goal": {
+            "stdout": "true\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/09-say-why/main.iyi\",\"line\":1,\"column\":1,\"size\":0,\"message\":\"`lib LibC` declares C functions the compiler does not check, and `main.iyi` is not marked unsafe (1 more place in this module does the same). If this module handles raw memory, say why above its first statement: `@[Unsafe(\\\"...\\\")]` (SPEC.md III.13)\",\"spec\":[\"III.13\"],\"suggested_edit\":{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/09-say-why/main.iyi\",\"line\":1,\"column\":1,\"size\":1,\"replacement\":\"@[Unsafe(\\\"declares the C library `LibC`, line 1\\\")]\\nl\"}}]\n"
+          }
+        },
+        {
+          "id": "10-written-down",
+          "n": 10,
+          "title": "Written down",
+          "act": "V",
+          "prompt": "total is exported, so other modules call it from its signature alone. Write down what it returns.",
+          "hint": "Annotate the return type: pub def total(prices : Array(Int32)) : Int32.",
+          "heart": {
+            "open": "total is exported. Make its signature complete.",
+            "compile": "Callers read the signature, not the body.",
+            "pass": "A module compiles against what its imports declare. Yours now declares everything."
+          },
+          "chapter": "modules-and-imports",
+          "learn": "R-2",
+          "starter": "module main\n\npub def total(prices : Array(Int32))\n  prices.sum\nend\n\nputs total([1, 2, 3])\n",
+          "starter_phase": "compile",
+          "solution": "module main\n\npub def total(prices : Array(Int32)) : Int32\n  prices.sum\nend\n\nputs total([1, 2, 3])\n",
+          "goal": {
+            "stdout": "6\n",
+            "exit_code": 0
+          },
+          "recorded": {
+            "kind": "diagnostics",
+            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/10-written-down/main.iyi\",\"line\":3,\"column\":9,\"size\":5,\"message\":\"`total` is exported and does not say what it returns\\n\\nR-2 asks an exported signature for full types. A consumer types a call to this from the return type alone, since the body stays in this module: without one it infers `Nil`, and the symbol it then asks the linker for is not the symbol this module emitted.\\n\\nAnnotate the return type, or leave the def unexported.\"}]\n"
+          }
+        }
+      ]
+    }
+  ],
+  "front": {
+    "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+    "expected": "Merhaba, dünya!\n5 letters in that name\n",
+    "heart": {
+      "open": "Press Run. This compiles for real.",
+      "first": "That was iyi {version}, in a sandbox. Change dünya to your name and run it again.",
+      "second": "Ten levels from here, one dot each."
+    }
+  },
+  "finale": {
+    "id": "finale",
+    "prompt": "upcase is ASCII only by design, so it turns iyi into IYI and drops both dots. Make the second line keep them.",
+    "hint": "The compiler names two modules that add gsub. Import the one whose gsub takes two strings: import std/text::*.",
+    "heart": {
+      "open": "My name has two dots, and upcase drops them.",
+      "compile": "Stopped at line {line}. The compiler names the import it needs.",
+      "pass": "Keep the dots, then publish it."
+    },
+    "starter": "puts \"iyi\".upcase\nputs \"iyi\".gsub('i', 'İ').upcase\n",
+    "starter_phase": "compile",
+    "solution": "import std/text::*\n\nputs \"iyi\".upcase\nputs \"iyi\".gsub('i', 'İ').upcase\n",
+    "goal": {
+      "stdout": "IYI\nİYİ\n",
+      "exit_code": 0
+    },
+    "recorded": {
+      "kind": "diagnostics",
+      "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/finale/main.iyi\",\"line\":2,\"column\":12,\"size\":4,\"message\":\"undefined method 'gsub' for String\\n`std/regex` and `std/text` each add `gsub` to String, for different arguments: `import` the one whose `gsub` takes these.\"}]\n"
+    }
+  },
+  "tryit": {
+    "installing": {
+      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+      "expected": "Merhaba, dünya!\n5 letters in that name\n"
+    },
+    "first-program": {
+      "source": "module main\n\nputs \"Hello, world.\"\n",
+      "expected": "Hello, world.\n"
+    }
+  }
+}

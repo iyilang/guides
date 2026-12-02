@@ -49,7 +49,7 @@ pub class Guides
 end
 
 FRONT_KEYS     = ["title", "order", "summary", "verified", "spec", "sources"]
-RESERVED_SLUGS = ["index", "404", "search", "sitemap", "robots", "assets", "api", "mcp", "guides", "llms"]
+RESERVED_SLUGS = ["index", "404", "search", "sitemap", "robots", "assets", "api", "mcp", "guides", "llms", "tour", "play", "agents", "about", "problems", "track", "examples", "exercises"]
 
 # Reads guides/groups.yml: "- dir: NAME" starts a part and "  title: TEXT"
 # names it. Refuses anything else, so the file cannot quietly drop a part.

@@ -8,6 +8,7 @@ import std/text
 import src/model::{Chapter, Guides, load}
 import src/render::{Block, COMPILER, render_chapter}
 import src/run::{Ran, run_command}
+import src/learning::{load_track, levels}
 
 # The module file a program's first line names, relative to the scratch
 # directory: "module app/greeter" is app/greeter.iyi, and no module line means
@@ -85,6 +86,39 @@ pub def examples(root : String) : Array(String)
         log << "challenge #{where} ok (solution)"
       end
     end
+  end
+  track = load_track(root)
+  lessons = levels(track) + [track["finale"]]
+  lessons.each do |lesson|
+    id = lesson["id"].as_s
+    dir = "#{scratch}/track-#{id}"
+    Dir.mkdir_p(dir)
+    starter = write_program(dir, "main.iyi", lesson["starter"].as_s)
+    checked = run_command("iyi", ["check", starter], nil, dir)
+    phase = checked.exit_code == 0 ? "run" : "compile"
+    raise "track #{id}: starter phase #{phase}, expected #{lesson["starter_phase"].as_s}" unless phase == lesson["starter_phase"].as_s
+    if phase == "run"
+      started = run_command("iyi", ["run", starter], nil, dir)
+      if started.exit_code == 0 && started.stdout == lesson["goal"]["stdout"].as_s
+        raise "track #{id}: the starter already passes"
+      end
+    end
+    solution = write_program(dir, "main.iyi", lesson["solution"].as_s)
+    ran = run_command("iyi", ["run", solution], nil, dir)
+    raise "track #{id}: solution exited #{ran.exit_code}:\n#{ran.stderr}" unless ran.exit_code == 0
+    expected = lesson["goal"]["stdout"].as_s
+    raise "track #{id}: output differs.\nexpected:\n#{expected}got:\n#{ran.stdout}" unless ran.stdout == expected
+    log << "track #{id} starter #{phase}, solution ok"
+  end
+  samples = [track["front"]] + track["tryit"].as_h.values
+  samples.each_with_index do |sample, i|
+    dir = "#{scratch}/learning-example-#{i}"
+    Dir.mkdir_p(dir)
+    file = write_program(dir, "main.iyi", sample["source"].as_s)
+    ran = run_command("iyi", ["run", file], nil, dir)
+    raise "learning example #{i}: exited #{ran.exit_code}:\n#{ran.stderr}" unless ran.exit_code == 0
+    raise "learning example #{i}: output differs" unless ran.stdout == sample["expected"].as_s
+    log << "learning example #{i} ok"
   end
   log
 end

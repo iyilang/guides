@@ -46,6 +46,7 @@ def content_type_for(path : String) : String
   return "application/xml; charset=utf-8" if path.ends_with?(".xml")
   return "text/plain; charset=utf-8" if path.ends_with?(".txt")
   return "image/svg+xml" if path.ends_with?(".svg")
+  return "image/png" if path.ends_with?(".png")
   return "font/woff2" if path.ends_with?(".woff2")
   "application/octet-stream"
 end
@@ -60,7 +61,7 @@ pub def load_site(target : String, base : String, robots : String, try_url : Str
     type = content_type_for(name)
     body = File.read(file)
     if type.starts_with?("text/") || type.includes?("json") || type.includes?("xml")
-      body = body.gsub("__BASE__", base).gsub("__ROBOTS__", robots).gsub("__TRY__", try_url)
+      body = body.gsub("__BASE__", base).gsub("__ROBOTS__", robots).gsub("__TRY__", try_url).gsub("__API__", esc(ENV.fetch("GUIDES_API_BASE", "")))
     end
     files[name] = Stored.new(body, type)
   end
@@ -190,7 +191,12 @@ def proxy(site : Site, request : Request) : Response
   end
   answer = HTTP.request(request.method, url, body: request.body, headers: headers)
   if answer.is_a?(Response)
-    return Response.new(answer.status, answer.body, {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"})
+    response_headers = {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"}
+    ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"].each do |name|
+      value = answer.headers[name]?
+      response_headers[name] = value if value
+    end
+    return Response.new(answer.status, answer.body, response_headers)
   end
   problem(502, "runner-failed", "Front unavailable", "the local front did not answer")
 end
@@ -237,9 +243,9 @@ pub def handle(site : Site, request : Request) : Response
   problem(404, "not-found", "Not found", "no page at #{path}")
 end
 
-# Serves a built tree on port. Environment: PUBLIC_BASE_URL (the absolute URL
-# of this site), ROBOTS (index or noindex; noindex is the default), TRY_URL
-# (the try site, for links), FRONT_URL (development proxy for /api and /mcp).
+# Serves a built tree on port. PUBLIC_BASE_URL sets canonical links; ROBOTS
+# controls indexing; FRONT_URL is a development-only proxy for /api and /mcp.
+# GUIDES_API_BASE optionally sets the editor's API base (same origin by default).
 pub def serve(target : String, port : Int32) : Nil
   base = ENV.fetch("PUBLIC_BASE_URL", "http://127.0.0.1:#{port}")
   robots = ENV.fetch("ROBOTS", "noindex") == "index" ? "index, follow" : "noindex, nofollow"
