@@ -5,116 +5,97 @@
   const bySlug = new Map(chapters.map((c, i) => [c.slug, Object.assign(c, { n: i + 1 })]));
   const partById = new Map(parts.map((p) => [p.id, p]));
   const $ = (s, r = document) => r.querySelector(s);
-  const el = (tag, attrs = {}, html = "") => {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v === false || v == null) continue;
-      if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v === true ? "" : v);
-    }
-    if (html) e.innerHTML = html;
-    return e;
-  };
   const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const mascot = (attrs) => `<img src="${MASCOT}" ${attrs}>`;
+  document.querySelectorAll("img[data-mascot]").forEach((img) => { img.src = MASCOT; });
 
-  // Each part's paper, written once as a custom property so the CSS can use it.
-  const DARK_ON = [':root[data-theme="dark"] ', '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) '];
-  const paperRules = Object.entries(SWATCH).map(([id, src]) =>
-    `[data-part="${id}"]{--ebru:url("${src.l}")}\n` +
-    `${DARK_ON[0]}[data-part="${id}"]{--ebru:url("${src.d}")}\n` +
-    `${DARK_ON[1]}[data-part="${id}"]{--ebru:url("${src.d}")}}`).join("\n");
-  const paper = (src, attrs) => `<img class="paper-l" src="${src.l}" ${attrs}><img class="paper-d" src="${src.d}" ${attrs}>`;
-  document.head.appendChild(Object.assign(document.createElement("style"), { textContent: paperRules }));
-
-  const main = $("#main");
-  const sidebar = $("#sidebar");
-  const outline = $(".outline");
   const body = document.body;
+  const main = $("#main");
+  const tree = $(".tree");
+  const outline = $(".outline");
+  const where = $(".guidebar-where");
 
   // ------------------------------------------------------------- storage
-  // A Relic frame has an opaque origin, where storage throws. Settings then
-  // live in memory for this visit, and the reader is told once.
-  const memory = {};
-  let toldStorage = false;
-  function save(key, value) {
-    try { localStorage.setItem(key, value); return; } catch (e) { /* opaque origin */ }
-    memory[key] = value;
-    if (!toldStorage) {
-      toldStorage = true;
-      toast("This page cannot save settings here, so your colour scheme lasts until you close it.");
-    }
-  }
-  function load(key) {
-    try { const v = localStorage.getItem(key); if (v != null) return v; } catch (e) { /* opaque origin */ }
-    return memory[key] ?? null;
-  }
+  // A Relic frame has an opaque origin, where storage throws. The scheme then
+  // lives in memory for this visit, and the reader is told once.
+  let memoryTheme = null;
+  let told = false;
   function toast(text) {
-    const t = el("div", { class: "toast", role: "status" });
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
     t.textContent = text;
     body.appendChild(t);
     setTimeout(() => t.remove(), 6000);
   }
-
-  // --------------------------------------------------------------- theme
-  const themeBtn = $(".theme");
-  const THEME_NEXT = { auto: "light", light: "dark", dark: "auto" };
-  const THEME_LABEL = {
-    auto: "Colour scheme: follows your system. Switch to light",
-    light: "Colour scheme: light. Switch to dark",
-    dark: "Colour scheme: dark. Switch to following your system",
-  };
-  function applyTheme(t) {
-    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-    else delete document.documentElement.dataset.theme;
-    themeBtn.setAttribute("aria-label", THEME_LABEL[t] || THEME_LABEL.auto);
-    themeBtn.title = THEME_LABEL[t] || THEME_LABEL.auto;
+  function remember(want) {
+    try { localStorage.setItem("iyi-theme", want); return; } catch (e) { /* opaque origin */ }
+    memoryTheme = want;
+    if (!told) { told = true; toast("This page cannot save settings here, so the colour scheme lasts until you close it."); }
   }
-  let theme = load("iyi-guides-theme") || "auto";
-  applyTheme(theme);
-  themeBtn.addEventListener("click", () => {
-    theme = THEME_NEXT[theme] || "light";
-    applyTheme(theme);
-    save("iyi-guides-theme", theme);
+
+  // --------------------------------------------------------------- scheme
+  // As on iyi.dev: dark unless <html> says light, and the mark names the press.
+  const root = document.documentElement;
+  const meta = $('meta[name="theme-color"]');
+  const scheme = $(".scheme-toggle");
+  function applyScheme(want) {
+    if (want === "light") root.dataset.theme = "light"; else delete root.dataset.theme;
+    meta.content = want === "light" ? "#ffffff" : "#0a0908";
+    scheme.setAttribute("aria-label", want === "light" ? "Switch to the dark color scheme" : "Switch to the light color scheme");
+  }
+  applyScheme(root.dataset.theme === "light" ? "light" : "dark");
+  scheme.addEventListener("click", () => {
+    const want = root.dataset.theme === "light" ? "dark" : "light";
+    applyScheme(want);
+    remember(want);
   });
 
-  // -------------------------------------------------------------- drawer
-  const menuBtn = $(".menu");
+  // ------------------------------------------------------------ site menu
+  const masthead = $(".masthead");
+  const menu = $(".menu-toggle");
+  const setMenu = (open) => { masthead.dataset.open = String(open); menu.setAttribute("aria-expanded", String(open)); };
+  menu.addEventListener("click", () => setMenu(masthead.dataset.open !== "true"));
+  $("#site-nav").addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+
+  // --------------------------------------------------------- chapter drawer
+  const chaptersBtn = $(".chapters-toggle");
   const scrim = $(".scrim");
-  const narrow = window.matchMedia("(max-width: 920px)");
+  const narrow = window.matchMedia("(max-width: 959px)");
   function setDrawer(open, focus = true) {
     body.classList.toggle("drawer", open);
-    menuBtn.setAttribute("aria-expanded", String(open));
-    menuBtn.setAttribute("aria-label", open ? "Close the contents" : "Open the contents");
+    chaptersBtn.setAttribute("aria-expanded", String(open));
     scrim.hidden = !open;
+    if (open) setMenu(false);
     if (open && focus) {
-      const cur = sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector("a");
+      const cur = tree.querySelector('[aria-current="page"]') || tree.querySelector("a");
       if (cur) cur.focus();
-    } else if (!open && focus && narrow.matches) menuBtn.focus();
+    } else if (!open && focus && narrow.matches) chaptersBtn.focus();
   }
-  menuBtn.addEventListener("click", () => setDrawer(!body.classList.contains("drawer")));
+  chaptersBtn.addEventListener("click", () => setDrawer(!body.classList.contains("drawer")));
   scrim.addEventListener("click", () => setDrawer(false));
   narrow.addEventListener("change", () => setDrawer(false, false));
 
-  // -------------------------------------------------------------- sidebar
+  // ---------------------------------------------------------------- tree
   const open = new Set();
   const chevron = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
-  function renderSidebar(current) {
+  function renderTree(current) {
     const cur = current && bySlug.get(current);
     if (cur) open.add(cur.part);
-    let html = '<a class="home" href="#/">The contents</a>';
+    let html = `<a class="home" href="#/">${mascot('alt="" width="20" height="19"')}The guides</a>`;
     for (const p of parts) {
       const isOpen = open.has(p.id);
       html += `<div class="part" data-part="${p.id}">` +
-        `<button type="button" class="part-toggle" aria-expanded="${isOpen}" aria-controls="p-${p.id}">` +
-        `<span class="edge" aria-hidden="true"></span><span class="t">${escHtml(p.title)}<small>Part ${p.n}</small></span>${chevron}</button>` +
+        `<button type="button" class="part-toggle" aria-expanded="${isOpen}" aria-controls="p-${p.id}"><span>${escHtml(p.title)}<small>part ${p.n} · ${p.chapters.length} chapters</small></span>${chevron}</button>` +
         `<ol id="p-${p.id}"${isOpen ? "" : " hidden"}>` +
         p.chapters.map((s) => {
           const c = bySlug.get(s);
           return `<li><a href="#/guides/${s}"${s === current ? ' aria-current="page"' : ""}><span class="num">${c.n}</span><span>${escHtml(c.title)}</span></a></li>`;
         }).join("") + "</ol></div>";
     }
-    sidebar.innerHTML = html;
+    tree.innerHTML = html;
   }
-  sidebar.addEventListener("click", (e) => {
+  tree.addEventListener("click", (e) => {
     const b = e.target.closest(".part-toggle");
     if (!b) return;
     const id = b.closest(".part").dataset.part;
@@ -127,95 +108,85 @@
   // -------------------------------------------------------------- landing
   function renderLanding() {
     body.dataset.view = "landing";
-    document.title = "The iyi guides";
+    document.title = "Guides | iyi";
     outline.innerHTML = "";
-    const start = parts[0].chapters.map((s) => {
-      const c = bySlug.get(s);
-      return `<li><a href="#/guides/${s}">${escHtml(c.title)}</a><p>${escHtml(c.summary)}</p></li>`;
-    }).join("");
-    const contents = parts.map((p) => `
-      <li data-part="${p.id}">
-        <figure class="slip">${paper(SWATCH[p.id], 'alt="" width="960" height="640"')}</figure>
-        <div>
-          <h3 id="part-${p.id}"><span class="roman">${p.n}</span>${escHtml(p.title)}</h3>
-          <p class="bound">Bound in ${escHtml(p.pattern)}</p>
-          <ol>${p.chapters.map((s) => {
-            const c = bySlug.get(s);
-            return `<li><a href="#/guides/${s}"><span class="lt"><b>${escHtml(c.title)}</b><span>${escHtml(c.summary)}</span></span><span class="dots" aria-hidden="true"></span><span class="pg" aria-label="chapter ${c.n}">${c.n}</span></a></li>`;
-          }).join("")}</ol>
-        </div>
+    where.textContent = "The guides";
+    const path = chapters.map((c) => `<a href="#/guides/${c.slug}"><span>${c.n}</span>${escHtml(c.short || c.title)}</a>`).join("");
+    const cards = parts.map((p) => `
+      <li class="card" data-part="${p.id}">
+        <div class="card__bar"><strong id="part-${p.id}">${escHtml(p.title)}</strong><span>part ${p.n} · ${p.chapters.length} chapters</span></div>
+        <ol aria-labelledby="part-${p.id}">${p.chapters.map((s) => {
+          const c = bySlug.get(s);
+          return `<li><a href="#/guides/${s}"><span class="num">${String(c.n).padStart(2, "0")}</span><b>${escHtml(c.title)}</b><span class="sum">${escHtml(c.summary)}</span></a></li>`;
+        }).join("")}</ol>
       </li>`).join("");
     main.innerHTML = `
-      <div class="book">
-        <figure class="endpaper">
-          ${paper(ENDPAPER, 'alt="A marbled endpaper: stones of indigo, slate and celadon ink combed downward, with madder and ochre hearts dropped into them." width="720" height="1080"')}
-          <figcaption>The endpaper is battal ground with hatip hearts, after the heart iyi already wears. Every pattern in these guides is computed, not drawn.</figcaption>
-        </figure>
-        <div class="title-page">
-          <h1>The <b>iyi</b> guides</h1>
-          <p class="what">iyi is a compiled language with Crystal's syntax, built on one rule: a module compiles against what its imports declare, never against their bodies. That rule is why its rebuilds are short, its programs small, and its interfaces readable without the source.</p>
-          <p class="meta">Written for iyi 0.22.0. This is a draft: anything not yet run against that release is marked <span class="check">check against 0.22</span> where it appears.</p>
-          <section aria-labelledby="start">
-            <h2 id="start">Start here</h2>
-            <p class="lede">Read Part I in order. It installs the compiler, builds a program in two modules, and tours the tools.</p>
-            <ol class="start">${start}</ol>
-          </section>
-          <section class="contents-part" aria-labelledby="contents">
-            <h2 id="contents">Contents</h2>
-            <p class="lede">After Part I, read whatever your program needs next. Each part is bound in a different ebru pattern, and the same paper runs along the top of its chapters.</p>
-            <ol class="contents">${contents}</ol>
-          </section>
-          <div class="colophon-land">
-            <p>Ebru is the Turkish craft of floating ink on thickened water and lifting it onto paper. The six patterns here are battal, taraklı, gelgit, bülbül yuvası, şal and hatip, each computed from Jaffer and Lu's model of marbling with a fixed seed.</p>
-            <p>Set in Literata and Atkinson Hyperlegible Mono, both under the SIL Open Font License.</p>
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">${mascot('alt="" width="20" height="19"')}Learn</p>
+          <h1>The iyi guides</h1>
+          <p class="lead">iyi is a compiled language with Crystal's syntax, built on one rule: a module compiles against what its imports declare, never against their bodies. These guides teach it by writing programs, a short chapter at a time.</p>
+          <p class="meta">Written for iyi 0.22.0. This is a draft: anything not yet run against that release is marked <span class="chip chip--warn">check 0.22</span> where it appears.</p>
+          <div class="btns">
+            <a class="button" href="#/guides/introduction">Start at chapter one &#8594;</a>
+            <a class="button button--ghost" href="#/guides/first-program">Or write your first program</a>
           </div>
         </div>
-      </div>`;
+        ${mascot('class="hero-mascot" alt="The iyi mascot, a red heart, waving" width="628" height="591"')}
+      </div>
+      <section class="sec" aria-labelledby="start">
+        <h2 id="start">The path</h2>
+        <p class="lead">Sixteen chapters in six parts. Read Part I in order; after that, read whatever your program needs next.</p>
+        <nav class="path" aria-label="Every chapter">${path}</nav>
+      </section>
+      <section class="sec" aria-labelledby="contents">
+        <h2 id="contents">Contents</h2>
+        <p class="lead">Each chapter runs its examples against the 0.22.0 compiler and shows what it printed.</p>
+        <ol class="parts">${cards}</ol>
+      </section>`;
   }
 
   // -------------------------------------------------------------- chapter
-  const ICON_OK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg>';
-  const ICON_PART = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke-dasharray="2.6 2.2"/><path d="M10 6v4.5M10 13.6v.1"/></svg>';
-  const COUNT = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
   let spy = null;
-
   function renderChapter(slug) {
     const c = bySlug.get(slug);
     const p = partById.get(c.part);
-    const idx = c.n - 1;
-    const prev = chapters[idx - 1];
-    const next = chapters[idx + 1];
+    const prev = chapters[c.n - 2];
+    const next = chapters[c.n];
     body.dataset.view = "chapter";
-    document.title = `${c.title}: the iyi guides`;
-    renderSidebar(slug);
+    document.title = `${c.title} | iyi guides`;
+    where.textContent = `Part ${p.n} · ${c.title}`;
+    renderTree(slug);
 
-    const article = el("article", { class: "chapter", "data-part": c.part, "aria-labelledby": "chapter-title" });
     const status = c.checks
-      ? `<p class="status partial">${ICON_PART}<span>The examples here ran against iyi 0.22.0 on macOS arm64, except the ${c.checks === 1 ? "one place" : (COUNT[c.checks] || c.checks) + " places"} marked <span class="check">check against 0.22</span>.</span></p>`
-      : `<p class="status ok">${ICON_OK}<span>Every example here ran against iyi 0.22.0 on macOS arm64, and the output shown is what it printed.</span></p>`;
+      ? `<p class="status"><span class="chip chip--warn">${COUNT[c.checks] || c.checks} to check</span>Examples ran against iyi 0.22.0 on macOS arm64, except where marked.</p>`
+      : `<p class="status"><span class="chip chip--ok">ran on 0.22.0</span>Every example ran against iyi 0.22.0 on macOS arm64, and the output is what it printed.</p>`;
+    const article = document.createElement("article");
+    article.className = "lesson";
+    article.setAttribute("aria-labelledby", "chapter-title");
     article.innerHTML = `
-      <div class="marbled-edge">${paper(SWATCH[c.part], 'alt=""')}</div>
-      <header>
-        <p class="binding"><span><span class="roman">Part ${p.n}</span>, <em>${escHtml(p.title)}</em></span><span>bound in ${escHtml(p.pattern)}</span></p>
-        <h1 id="chapter-title" tabindex="-1"><span class="cnum">${c.n}</span> ${escHtml(c.title)}</h1>
-        <p class="dek">${escHtml(c.summary)}</p>
+      <header class="lesson-head">
+        <p class="eyebrow">${mascot('alt="" width="20" height="19"')}Part ${p.n} · ${escHtml(p.title)}</p>
+        <h1 id="chapter-title" tabindex="-1">${escHtml(c.title)}</h1>
+        <p class="lead">${escHtml(c.summary)}</p>
+        <p class="small"><a href="#/">Learn</a> · chapter ${c.n} of ${chapters.length}</p>
         ${status}
       </header>
       <div class="prose"></div>
-      <nav class="turn" aria-label="Previous and next chapter">
-        ${prev ? `<a class="prev" href="#/guides/${prev.slug}" rel="prev"><span class="dir">Previous</span><span class="ttl">${escHtml(prev.title)}</span><span class="prt">Part ${partById.get(prev.part).n}, ${escHtml(partById.get(prev.part).title)}</span></a>`
-              : `<a class="prev" href="#/" rel="prev"><span class="dir">Previous</span><span class="ttl">The contents</span><span class="prt">Where the book begins</span></a>`}
-        ${next ? `<a class="next" href="#/guides/${next.slug}" rel="next"><span class="dir">Next</span><span class="ttl">${escHtml(next.title)}</span><span class="prt">Part ${partById.get(next.part).n}, ${escHtml(partById.get(next.part).title)}</span></a>`
-              : `<a class="next" href="#/" rel="next"><span class="dir">Next</span><span class="ttl">The contents</span><span class="prt">The end of the book, for now</span></a>`}
-      </nav>
-      <p class="colophon">${escHtml(p.caption)}</p>`;
+      <nav class="pager" aria-label="Sequence">
+        ${prev ? `<a class="button button--ghost prev" href="#/guides/${prev.slug}" rel="prev"><span><span class="dir">previous</span>&#8592; ${prev.n}. ${escHtml(prev.title)}</span></a>`
+               : `<a class="button button--ghost prev" href="#/" rel="prev"><span><span class="dir">previous</span>&#8592; All chapters</span></a>`}
+        ${next ? `<a class="button next" href="#/guides/${next.slug}" rel="next"><span><span class="dir">next</span>${next.n}. ${escHtml(next.title)} &#8594;</span></a>`
+               : `<a class="button next" href="#/" rel="next"><span><span class="dir">next</span>Back to the contents &#8594;</span></a>`}
+      </nav>`;
     article.querySelector(".prose").appendChild(document.getElementById("ch-" + slug).content.cloneNode(true));
     main.replaceChildren(article);
 
     const heads = c.headings.filter((h) => h.depth <= 3);
     outline.innerHTML = heads.length
-      ? `<h2 id="otp">On this page</h2><ol aria-labelledby="otp">${heads.map((h) =>
-          `<li><a href="#/guides/${slug}/${h.id}" data-id="${h.id}"${h.depth === 3 ? ' style="padding-left:1.6rem"' : ""}>${escHtml(h.text)}</a></li>`).join("")}</ol>`
+      ? `<h2 id="otp">In this chapter</h2><ol aria-labelledby="otp">${heads.map((h) =>
+          `<li><a href="#/guides/${slug}/${h.id}" data-id="${h.id}"${h.depth === 3 ? ' style="padding-left:22px"' : ""}>${escHtml(h.text)}</a></li>`).join("")}</ol>`
       : "";
     startSpy();
   }
@@ -229,11 +200,10 @@
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 80;
+        const line = parseFloat(getComputedStyle(root).scrollPaddingTop) || 84;
         let on = -1;
         targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line + 8) on = i; });
-        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-        if (atEnd && targets.length) on = targets.length - 1;
+        if (window.innerHeight + window.scrollY >= root.scrollHeight - 4 && targets.length) on = targets.length - 1;
         links.forEach((a, i) => { a.classList.toggle("on", i === on); if (i === on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
       });
     };
@@ -244,8 +214,9 @@
   // ------------------------------------------------------------------ 404
   function renderMissing(hash) {
     body.dataset.view = "missing";
-    document.title = "Not in the book: the iyi guides";
-    renderSidebar(null);
+    document.title = "Not in the guides | iyi";
+    where.textContent = "Not in the guides";
+    renderTree(null);
     outline.innerHTML = "";
     const words = decodeURIComponent(hash.replace(/^#\/?(guides\/)?/, "")).replace(/[-_/]+/g, " ").trim();
     // Suggest chapters sharing any word with the address, best first.
@@ -255,12 +226,18 @@
       return { slug: c.slug, title: c.title, score: terms.filter((t) => hay.includes(t) || (t.length > 4 && hay.includes(t.replace(/(es|s)$/, "")))).length };
     }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
     main.innerHTML = `
-      <div class="missing" data-part="crystal-and-targets">
-        <div class="torn" role="img" aria-label="A marbled sheet with a strip torn out of it"></div>
-        <h1 tabindex="-1">This page is not in the book</h1>
-        <p>Nothing in the guides lives at <code>${escHtml(hash || "#")}</code>. It may have moved when the chapters were rearranged, or the link may have a typo in it.</p>
-        ${near.length ? `<p>These chapters share a word with that address:</p><ul>${near.map((r) => `<li><a href="#/guides/${r.slug}">${escHtml(r.title)}</a></li>`).join("")}</ul>` : ""}
-        <p><a href="#/">Go to the contents</a>, or start at <a href="#/guides/introduction">the introduction</a>.</p>
+      <div class="missing">
+        <div class="missing-copy">
+          <p class="eyebrow">Learn</p>
+          <h1 tabindex="-1">This page is not in the guides</h1>
+          <p>Nothing lives at <code>${escHtml(hash || "#")}</code>. It may have moved when the chapters were rearranged, or the link may have a typo in it.</p>
+          ${near.length ? `<p>These chapters share a word with that address:</p><ul>${near.map((r) => `<li><a href="#/guides/${r.slug}">${escHtml(r.title)}</a></li>`).join("")}</ul>` : ""}
+          <div class="btns">
+            <a class="button" href="#/">Go to the contents &#8594;</a>
+            <a class="button button--ghost" href="#/guides/introduction">Start at the introduction</a>
+          </div>
+        </div>
+        ${mascot('alt="The iyi mascot, a red heart, waving" width="628" height="591"')}
       </div>`;
   }
 
@@ -269,12 +246,14 @@
   function route(fromHashChange) {
     const hash = location.hash;
     setDrawer(false, false);
+    setMenu(false);
     closeResults();
+    if (dialog.open) dialog.close();
     let m;
     if (!hash || hash === "#" || hash === "#/") {
       currentSlug = null;
       renderLanding();
-      renderSidebar(null);
+      renderTree(null);
       if (fromHashChange) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
       return;
     }
@@ -287,11 +266,7 @@
       }
       if (anchor) {
         const target = document.getElementById(anchor);
-        if (target) {
-          target.setAttribute("tabindex", "-1");
-          target.scrollIntoView({ block: "start" });
-          target.focus({ preventScroll: true });
-        }
+        if (target) { target.setAttribute("tabindex", "-1"); target.scrollIntoView({ block: "start" }); target.focus({ preventScroll: true }); }
       }
       return;
     }
@@ -302,7 +277,7 @@
   }
   window.addEventListener("hashchange", () => route(true));
 
-  // skip link: a button, since a fragment link would be read as a route here.
+  // The skip control is a button: a fragment link would be read as a route here.
   $(".skip").addEventListener("click", () => {
     const t = $("#chapter-title") || $(".missing h1") || main;
     t.setAttribute("tabindex", "-1");
@@ -320,18 +295,9 @@
     const text = fig.dataset.lang === "console"
       ? raw.split("\n").filter((l) => l.startsWith("$ ")).map((l) => l.slice(2)).join("\n")
       : raw;
-    const done = () => {
-      b.classList.add("done");
-      b.querySelector("span").textContent = "Copied";
-      setTimeout(() => { b.classList.remove("done"); b.querySelector("span").textContent = "Copy"; }, 1600);
-    };
-    const fallback = () => {
-      const ta = dialog.querySelector("textarea");
-      ta.value = text;
-      dialog.showModal();
-      ta.focus();
-      ta.select();
-    };
+    const label = b.querySelector("span");
+    const done = () => { b.classList.add("done"); label.textContent = "Copied"; setTimeout(() => { b.classList.remove("done"); label.textContent = "Copy"; }, 1600); };
+    const fallback = () => { const ta = dialog.querySelector("textarea"); ta.value = text; dialog.showModal(); ta.focus(); ta.select(); };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
       else fallback();
@@ -344,12 +310,12 @@
   const index = [];
   for (const c of chapters) {
     const p = partById.get(c.part);
-    index.push({ kind: "chapter", slug: c.slug, title: c.title, where: `Chapter ${c.n}, Part ${p.n}: ${p.title}`, hay: fold(c.title + " " + c.summary), weight: 3, summary: c.summary });
+    index.push({ kind: "chapter", slug: c.slug, title: c.title, where: `chapter ${c.n} · part ${p.n}, ${p.title}`, hay: fold(c.title + " " + c.summary), weight: 3, summary: c.summary });
     for (const h of c.headings) index.push({ kind: "heading", slug: c.slug, id: h.id, title: h.text, where: `in ${c.title}`, hay: fold(h.text), weight: 2 });
     index.push({ kind: "text", slug: c.slug, title: c.title, where: "", text: c.text, hay: fold(c.text), weight: 1 });
   }
   function search(q) {
-    const terms = fold(q).split(/\s+/).filter((t) => t.length > 0);
+    const terms = fold(q).split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     const out = [];
     for (const it of index) {
@@ -401,7 +367,7 @@
     if (!found.length) {
       results.innerHTML = `<p>Nothing in the guides matches \u201c${escHtml(q)}\u201d.</p>`;
     } else {
-      const groups = [["chapter", "Chapters"], ["heading", "Sections"], ["text", "In the text"]];
+      const groups = [["chapter", "chapters"], ["heading", "sections"], ["text", "in the text"]];
       let html = "", n = 0;
       for (const [kind, label] of groups) {
         const g = found.filter((r) => r.kind === kind);
@@ -409,9 +375,9 @@
         html += `<p class="group" role="presentation">${label}</p>`;
         for (const r of g) {
           const href = r.kind === "heading" ? `#/guides/${r.slug}/${r.id}` : `#/guides/${r.slug}`;
-          const where = r.kind === "text" ? markup(snippet(r.text, q), q)
+          const sub = r.kind === "text" ? markup(snippet(r.text, q), q)
             : r.kind === "chapter" ? `${markup(r.summary, q)} <i>${escHtml(r.where)}</i>` : escHtml(r.where);
-          html += `<a class="result" role="option" id="r-${n}" href="${href}" aria-selected="false"><span class="r-title">${markup(r.title, q)}</span><span class="r-where">${where}</span></a>`;
+          html += `<a class="result" role="option" id="r-${n}" href="${href}" aria-selected="false"><span class="r-title">${markup(r.title, q)}</span><span class="r-where">${sub}</span></a>`;
           n++;
         }
       }
@@ -455,8 +421,12 @@
   document.addEventListener("keydown", (e) => {
     const t = e.target;
     const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); input.focus(); input.select(); }
-    else if (e.key === "Escape" && body.classList.contains("drawer")) setDrawer(false);
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (narrow.matches) setDrawer(true, false);
+      input.focus();
+      input.select();
+    } else if (e.key === "Escape" && body.classList.contains("drawer")) setDrawer(false);
   });
 
   route(false);

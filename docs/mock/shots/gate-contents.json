@@ -1,0 +1,55 @@
+{
+ "url": "http://127.0.0.1:60135/#/",
+ "measuredAt": "2026-12-02T03:21:25.922Z",
+ "viewport": {
+  "w": 1440,
+  "h": 900
+ },
+ "tells": [
+  {
+   "id": "imagery-starves-after-hero",
+   "label": "Imagery starves after the hero section",
+   "evidence": "Hero has 73780px photo area, but only 0 photo(s) totaling 0% of page area below the 900px viewport fold (scrollHeight: 2834px)"
+  }
+ ],
+ "fingerprint": {
+  "typography": {
+   "h1Family": "Mona Sans Variable",
+   "h1Class": "unknown",
+   "h2Family": "Mona Sans Variable",
+   "h2Class": "unknown",
+   "bodyFamily": "Mona Sans Variable",
+   "bodyClass": "unknown"
+  },
+  "palette": {
+   "groundLightness": 0.04,
+   "groundWarmth": 0.01,
+   "ink": "rgb(244, 241, 238)",
+   "inkLightness": 0.95,
+   "accentHues": [
+    0
+   ],
+   "darkBandCount": 1
+  },
+  "shape": {
+   "medianRadius": 9,
+   "pillCount": 1,
+   "shadowUsage": 0
+  },
+  "skeleton": {
+   "sections": [
+    "hero",
+    "list-grid",
+    "list-grid",
+    "footer"
+   ],
+   "eyebrowRatio": 0,
+   "twoToneHeadline": false,
+   "heroAlignment": "center"
+  },
+  "imagery": {
+   "photoAreaShare": 0.018,
+   "photoCount": 1
+  }
+ }
+}
