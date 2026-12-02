@@ -1,0 +1,1804 @@
+[
+ {
+  "route": "#/",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples/merhaba",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/02-a-typo",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/04-keep-the-promise",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/05-every-case",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/06-nil-is-a-value",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/07-errors-are-values",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/08-two-at-once",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/09-say-why",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/10-written-down",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no/race",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": [],
+  "note": "race steps re-checked after their entrance animation"
+ },
+ {
+  "route": "#/guides",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/introduction",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/installing",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/first-program",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tooling",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/modules-and-imports",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/traits-and-impls",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/errors-are-values",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tasks-and-groups",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/channels",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/using-a-database",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/writing-tests",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/testing-concurrent-code",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/coming-from-crystal",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/targets-and-linking",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types/literals",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/agents",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/about",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems/rate-limited",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/track.json",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/index.md",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something.md",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies.md",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play.md",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/no-such-page",
+  "width": 1440,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples/merhaba",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/02-a-typo",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/04-keep-the-promise",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/05-every-case",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/06-nil-is-a-value",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/07-errors-are-values",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/08-two-at-once",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/09-say-why",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/10-written-down",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no/race",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/introduction",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/installing",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/first-program",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tooling",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/modules-and-imports",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/traits-and-impls",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/errors-are-values",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tasks-and-groups",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/channels",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/using-a-database",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/writing-tests",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/testing-concurrent-code",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/coming-from-crystal",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/targets-and-linking",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types/literals",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/agents",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/about",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems/rate-limited",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/track.json",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/index.md",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something.md",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies.md",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play.md",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/no-such-page",
+  "width": 1440,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples/merhaba",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/02-a-typo",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/04-keep-the-promise",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/05-every-case",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/06-nil-is-a-value",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/07-errors-are-values",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/08-two-at-once",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/09-say-why",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/10-written-down",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no/race",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": [],
+  "note": "race steps re-checked after their entrance animation"
+ },
+ {
+  "route": "#/guides",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/introduction",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/installing",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/first-program",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tooling",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/modules-and-imports",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/traits-and-impls",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/errors-are-values",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tasks-and-groups",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/channels",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/using-a-database",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/writing-tests",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/testing-concurrent-code",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/coming-from-crystal",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/targets-and-linking",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types/literals",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/agents",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/about",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems/rate-limited",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/track.json",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/index.md",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something.md",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies.md",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play.md",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/no-such-page",
+  "width": 390,
+  "theme": "dark",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/examples/merhaba",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/02-a-typo",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/04-keep-the-promise",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/05-every-case",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/06-nil-is-a-value",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/07-errors-are-values",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/08-two-at-once",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/09-say-why",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/10-written-down",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/finale",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/03-types-say-no/race",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/introduction",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/installing",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/first-program",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tooling",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/modules-and-imports",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/traits-and-impls",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/errors-are-values",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/tasks-and-groups",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/channels",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/using-a-database",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/writing-tests",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/testing-concurrent-code",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/coming-from-crystal",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/targets-and-linking",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/values-and-types/literals",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/agents",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/about",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/problems/rate-limited",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/track.json",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/index.md",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/tour/01-say-something.md",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/guides/dependencies.md",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/play.md",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ },
+ {
+  "route": "#/no-such-page",
+  "width": 390,
+  "theme": "light",
+  "overflow_px": 0,
+  "overflowing": [],
+  "axe": [],
+  "broken_images": 0,
+  "console": []
+ }
+]

@@ -839,7 +839,7 @@ details.formats[open] > label { display: block; margin-top: 8px; }
 .missing p { margin: 0; font-size: 16.5px; line-height: 1.7; }
 .missing code { font-size: 0.88em; padding: 1px 6px; border-radius: 6px; background: var(--raise); border: var(--hair) solid var(--hairline); overflow-wrap: anywhere; }
 .missing ul { margin: 0; padding-inline-start: 1.3em; }
-.missing img { width: 100%; height: auto; }
+.missing > img { width: 100%; height: auto; }
 
 /* chips, from the guides mock's base.css */
 .chip {
@@ -858,6 +858,7 @@ figure.code svg, .copy svg { fill: none; stroke: currentColor; stroke-width: 1.5
 .pg--solo { grid-template-columns: minmax(0, 1fr); }
 .playmode .pg-title h1 { font-family: var(--font-sans); font-weight: 700; font-stretch: 106%; letter-spacing: -0.04em; }
 .ed-ta::placeholder { color: var(--mute); opacity: 1; }
+.page-hero code, .twin-link code { white-space: normal; overflow-wrap: anywhere; }
 
 /* ===================================================================
  * The guide: the story track, the chapters and the playground on one
@@ -900,14 +901,14 @@ body.wide-main .guidebar, .guidebar.always {
 .guidebar-play:hover { background: var(--raise); }
 .guidebar-play[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--brand); }
 body.wide-main .sidebar, .sidebar.as-drawer {
-  position: fixed; z-index: 40; left: 0; top: calc(var(--bar-h) + 53px); bottom: 0; max-height: none;
+  position: fixed; z-index: 40; left: 0; top: var(--drawer-top, calc(var(--bar-h) + 53px)); bottom: 0; max-height: none;
   width: min(21rem, 88vw); padding: 20px var(--edge) 40px; margin: 0; background: var(--paper);
   border-right: var(--hair) solid var(--hairline); box-shadow: var(--shadow);
   transform: translateX(-100%); visibility: hidden;
   transition: transform 0.22s ease, visibility 0s linear 0.22s;
 }
 body.drawer .sidebar { transform: none; visibility: visible; transition: transform 0.22s ease; }
-.scrim { position: fixed; inset: calc(var(--bar-h) + 53px) 0 0 0; z-index: 35; background: var(--scrim); }
+.scrim { position: fixed; inset: var(--drawer-top, calc(var(--bar-h) + 53px)) 0 0 0; z-index: 35; background: var(--scrim); }
 .search svg, .tree svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --------------------------------------------------------- sidebar tree */
@@ -1026,7 +1027,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
   html { scroll-padding-top: 128px; }
   .frame { grid-template-columns: minmax(0, 1fr); }
   .sidebar {
-    position: fixed; z-index: 40; left: 0; top: calc(var(--bar-h) + 53px); bottom: 0; max-height: none;
+    position: fixed; z-index: 40; left: 0; top: var(--drawer-top, calc(var(--bar-h) + 53px)); bottom: 0; max-height: none;
     width: min(21rem, 88vw); padding: 20px var(--edge) 40px; margin: 0; background: var(--paper);
     border-right: var(--hair) solid var(--hairline); box-shadow: var(--shadow);
     transform: translateX(-100%); visibility: hidden;
@@ -1039,7 +1040,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
 @media (max-width: 599px) {
   .path-acts { grid-template-columns: minmax(0, 1fr); }
   .missing { grid-template-columns: minmax(0, 1fr); }
-  .missing img { order: -1; max-width: 120px; }
+  .missing > img { order: -1; max-width: 120px; }
   .prose td:first-child, .prose th:first-child { white-space: normal; }
   .pager .button { width: 100%; }
   .steps-guided li { grid-template-columns: 28px minmax(0, 1fr); }
@@ -3936,6 +3937,8 @@ document.addEventListener("click", function (e) {
   const scrim = $(".scrim");
   const drawerMode = () => getComputedStyle($("#sidebar")).position === "fixed";
   function setDrawer(open, focus = true) {
+    // The drawer starts under the bar that opened it, wherever the page is scrolled.
+    if (open) document.documentElement.style.setProperty("--drawer-top", Math.max(0, $(".guidebar").getBoundingClientRect().bottom) + "px");
     document.body.classList.toggle("drawer", open);
     drawerBtn.setAttribute("aria-expanded", String(open));
     scrim.hidden = !open;

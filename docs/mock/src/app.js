@@ -1870,6 +1870,8 @@
   const scrim = $(".scrim");
   const drawerMode = () => getComputedStyle($("#sidebar")).position === "fixed";
   function setDrawer(open, focus = true) {
+    // The drawer starts under the bar that opened it, wherever the page is scrolled.
+    if (open) document.documentElement.style.setProperty("--drawer-top", Math.max(0, $(".guidebar").getBoundingClientRect().bottom) + "px");
     document.body.classList.toggle("drawer", open);
     drawerBtn.setAttribute("aria-expanded", String(open));
     scrim.hidden = !open;

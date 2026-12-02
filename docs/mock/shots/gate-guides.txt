@@ -1,0 +1,1 @@
+=== DESIGN GATE EVALUATION === | URL: guides-mock.html#/guides/channels | Measured at: 2026-12-02T04:56:39.689Z |  | FAILED: Template tells detected (1): |   - [closing-cta-band] Closing CTA band before footer: |       Closing section has heading "Try it" with button(s): "Run Ctrl + Enter", "Check" | 
