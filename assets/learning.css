@@ -30,7 +30,7 @@
 .diags li > div { grid-column: 2; grid-row: 1; min-width: 0; }
 .expect { margin-top: 16px; }
 .expect-title { color: var(--graphite); font: 12px var(--font-mono); }
-.cell[data-kind="level"] > .expect { display: none; }
+.cell[data-kind="level"]:has(.learn-editor) > .expect { display: none; }
 .cell[data-kind="finale"] > .expect { margin-block: 16px; }
 .cell[data-kind="level"] .out-body, .cell[data-kind="finale"] .out-body { min-height: 80px; }
 .landing .recorded { margin-top: 6px; }
