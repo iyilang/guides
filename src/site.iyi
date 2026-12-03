@@ -343,6 +343,8 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   about_api = "The front keeps results in memory for up to 24 hours, or until it restarts. Anyone holding a result id can retrieve that result. The front logs a source hash prefix, mode, outcome and timing, but not source or stdin. The hosting platform keeps its own request logs. Source and input are each limited to 65,536 bytes; a run has a 10 second compile-and-run limit."
   about_body = about_body + "<section class=\"page prose\"><h2>Run results and logs</h2><p>#{esc(about_api)}</p></section>"
   about_md = about_md + "\n## Run results and logs\n\n#{about_api}\n"
+  about_body = about_body + "<section class=\"page prose\" data-live-limits><h2>Run bucket right now</h2><p>The front reports the current bucket and whether it is shared.</p><button type=\"button\" class=\"button button--ghost\" data-get-limits>Check run bucket</button><p data-limits-result role=\"status\" aria-live=\"polite\"></p></section>"
+  about_md = about_md + "\n## Run bucket right now\n\nThe front reports the current bucket at `GET /api/v1/limits`. Its client field says whether the bucket is shared.\n"
   about_body = about_body + "<p>Typeface licenses: <a href=\"#{assets.path("OFL-Mona-Sans.txt")}\">Mona Sans</a> and <a href=\"#{assets.path("OFL-JetBrains-Mono.txt")}\">JetBrains Mono</a>, both SIL Open Font License 1.1.</p>"
   about_md = about_md + "\n## Typeface licenses\n\n- [Mona Sans](#{BASE}#{assets.path("OFL-Mona-Sans.txt")})\n- [JetBrains Mono](#{BASE}#{assets.path("OFL-JetBrains-Mono.txt")})\n"
   write_page(guides, track, target, assets, commit, "/about", "Limits and privacy", "What is stored and sent when you use the guide.", about_body, about_md, true)

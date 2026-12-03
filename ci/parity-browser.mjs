@@ -19,6 +19,9 @@ export async function verifyParity(browser, base) {
     assert.equal(await page.locator('.lesson-head h1').count(), 1);
     await page.goto(new URL('/first-program', base).href, { waitUntil: 'load' });
     assert((await page.locator('[data-related-levels]').textContent()).includes('Level 1'));
+    await page.goto(new URL('/play#example=fizzbuzz', base).href, { waitUntil: 'load' });
+    await page.locator('.scratch .out-body').getByText('Recorded with iyi 0.22.0.', { exact: true }).waitFor({ state: 'visible' });
+    assert.match(await page.locator('.scratch .out-body').textContent(), /FizzBuzz/);
     await page.goto(new URL('/tour', base).href, { waitUntil: 'load' });
     assert.equal(await page.locator('[data-tour-status]').count(), 10);
     assert.equal(await page.locator('[data-limit-interlude] a').count(), 2);
@@ -60,6 +63,19 @@ export async function verifyParity(browser, base) {
     await page.locator('[data-race-share]').click();
     const shared = await page.locator('#race-share-url').inputValue();
     assert(shared.endsWith('/tour/03-types-say-no/race') && !shared.includes('r_'));
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
+    let limitCalls = 0;
+    await page.route('**/api/v1/limits', (route) => {
+      limitCalls++;
+      return limitCalls === 1
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ client: { runs_remaining: 3, source: 'shared' }, per_client: { runs_capacity: 10 } }) })
+        : route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    });
+    await page.goto(new URL('/about', base).href, { waitUntil: 'load' });
+    await page.locator('[data-get-limits]').click();
+    await page.getByText('Runs available: 3 of 10. The front reports this bucket as shared.').waitFor();
+    await page.locator('[data-get-limits]').click();
+    await page.getByText('The run bucket could not be read. Try again.').waitFor();
     assert.equal(posts, 0, 'navigation, checklist, validation or sharing sent a run request');
     assert.deepEqual(errors, []);
     console.log('mock parity browser ok: chapter cards, track, navigation, agent panel, persisted finale and race controls');

@@ -13,6 +13,7 @@ export async function mockParityProblems(base) {
     ['/first-program', 'data-related-levels', 'chapter links to related levels'],
     ['/tour/finale', 'data-finale-ritual', 'finale publishing checklist'],
     ['/tour/finale', 'data-module-check', 'finale module path checker'],
+    ['/about', 'data-live-limits', 'live shared-bucket display'],
     ['/tour/03-types-say-no/race', 'data-race-replay', 'race replay'],
     ['/tour/03-types-say-no/race', 'data-race-share', 'race share'],
   ];

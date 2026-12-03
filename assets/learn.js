@@ -979,7 +979,13 @@
       view.stdinWrap.hidden = !input;
       view.actions.input.setAttribute("aria-expanded", String(!!input));
       selectTab(owner, "scratch", false);
-      setStatus(view, "Loaded " + slug + ". Nothing has run.");
+      view.body.replaceChildren();
+      const recorded = example.recorded;
+      message(view.body, example.group === "limits" ? "Previously recorded limit example." : "Recorded with iyi 0.22.0.", "prov");
+      if (recorded.timed_out) message(view.body, "The previous recording timed out.", "limit-note");
+      if (recorded.stdout) stream(view.body, "Stdout", recorded.stdout.slice(0, 2048), recorded.stdout_truncated === true || recorded.stdout.length > 2048);
+      if (recorded.stderr) stream(view.body, "Stderr", recorded.stderr, false);
+      setStatus(view, "Showing recorded output. Press Run to run this program.");
     } catch { notice("The recorded programs could not be loaded."); }
   }
   function installExamplePicker(view) {
@@ -1113,6 +1119,23 @@
       if (epoch !== fragmentEpoch) return;
     }
   }
+  function installLimits() {
+    const section = document.querySelector("[data-live-limits]");
+    if (!section) return;
+    const button = section.querySelector("[data-get-limits]"), result = section.querySelector("[data-limits-result]");
+    button.addEventListener("click", async () => {
+      button.disabled = true; result.textContent = "Reading the run bucket...";
+      try {
+        const response = await fetch(apiURL("limits"), { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("limits unavailable");
+        const data = await response.json(), remaining = data?.client?.runs_remaining, capacity = data?.per_client?.runs_capacity;
+        if (!Number.isInteger(remaining) || !Number.isInteger(capacity) || remaining < 0 || capacity < remaining) throw new Error("invalid limits");
+        result.textContent = "Runs available: " + remaining + " of " + capacity + "." + (data.client.source === "shared" ? " The front reports this bucket as shared." : "");
+      } catch { result.textContent = "The run bucket could not be read. Try again."; }
+      finally { button.disabled = false; }
+    });
+  }
+
   function installRaceControls() {
     const race = document.querySelector("section[data-race]");
     if (!race) return;
@@ -1137,6 +1160,7 @@
   installProgress();
   installRitual();
   installRaceControls();
+  installLimits();
   consumeFragment(owners);
   root.addEventListener("hashchange", () => { consumeFragment(owners); });
 })(typeof window !== "undefined" ? window : globalThis);
