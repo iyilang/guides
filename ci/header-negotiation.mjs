@@ -46,12 +46,17 @@ const searchMarkdown = await get(searchPath, "Accept", "text/markdown");
 type(searchMarkdown, "text/markdown", "canonical Markdown search");
 const searchJson = await get(searchPath, "Accept", "application/json");
 type(searchJson, "application/json", "canonical JSON search");
+const mixedMediaJson = await get(searchPath, "Accept", "Application/JSON");
+compare(mixedMediaJson, searchJson, "mixed-case media type JSON search");
 const missingMarkdown = await get("/no-such-guide", "Accept", "text/markdown");
 assert.equal(missingMarkdown.status, 404, "missing Markdown status");
 assert(missingMarkdown.headers["content-type"]?.startsWith("text/markdown"), "missing page is not Markdown");
 const mixedPreference = "text/markdown;q=0.4, text/html;q=0.9";
 const expectedPreference = await get("/installing", "Accept", mixedPreference);
 type(expectedPreference, "text/html", "HTML q-value preference");
+const mixedMediaPage = await get("/installing", "Accept", "Text/Markdown");
+type(mixedMediaPage, "text/markdown", "mixed-case media type page");
+assert.equal(mixedMediaPage.body, twin.body, "mixed-case media type page differs from Markdown twin");
 const defaultWildcard = await get("/installing", "Accept", "*/*");
 compare(defaultWildcard, html, "wildcard page");
 

@@ -168,7 +168,7 @@ def search_response(site : Site, request : Request) : Response
   end
   hits = rank(site.entries, query, limit)
   accept = request.header("Accept") || ""
-  if accept.includes?("application/json")
+  if accept.downcase.includes?("application/json")
     items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }
     return served(site, Stored.new("{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", "application/json; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
   end
