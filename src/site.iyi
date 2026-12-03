@@ -197,11 +197,20 @@ end
 def write_chapter(guides : Guides, track : Any, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
   description = chapter.summary
   tryit = chapter_tryit(track, chapter.slug, chapter.body)
-  body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{prev_next(guides, chapter)}</article>\n"
+  status = chapter.verified == COMPILER ? "Checked with iyi #{COMPILER}." : "Claims not yet checked are marked in the chapter."
+  related = levels(track).select { |level| (level["chapter"].as_s? || "").split("#")[0] == chapter.slug }
+  practice = ""
+  unless related.empty?
+    links = related.map { |level| "<a href=\"/tour/#{esc(level["id"].as_s)}\">Level #{level["n"].as_i}: #{esc(level["title"].as_s)}</a>" }
+    practice = "<p data-related-levels>Practice on the story track: #{links.join(", ")}.</p>"
+  end
+  body = "<article class=\"chapter\">\n<header class=\"lesson-head\"><p class=\"small\"><a href=\"/guides\">Chapters</a> · #{esc(chapter.part.title)}</p><h1>#{esc(chapter.title)}</h1><p class=\"lede\">#{esc(chapter.summary)}</p><p class=\"lesson-status\">#{esc(status)}</p></header>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{practice}#{prev_next(guides, chapter)}</article>\n"
   html = head_html(chapter.title, description, "/#{chapter.slug}", ROBOTS, assets, commit, "/#{chapter.slug}.md") +
          chrome_html(guides, track, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
   File.write("#{target}/#{chapter.slug}.html", html)
-  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{tryit_md(track, chapter.slug)}#{rendered.md}"
+  practice_md = related.map { |level| "- [Level #{level["n"].as_i}: #{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md)\n" }.join("")
+  practice_md = "\n## Practice on the story track\n\n#{practice_md}" unless practice_md.empty?
+  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{chapter.summary}\n\n#{status}\n\n#{tryit_md(track, chapter.slug)}#{rendered.md}#{practice_md}"
   File.write("#{target}/#{chapter.slug}.md", twin)
 end
 
@@ -220,6 +229,14 @@ end
 def write_learning_pages(guides : Guides, track : Any, target : String, assets : Assets, commit : String) : Nil
   front = track["front"]
   front_md = "# Learn iyi\n\nSource: #{BASE}/\n\nRun a program, then change it. The same code can be sent to the run API:\n\n```iyi\n#{front["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{front["expected"].as_s}```\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\"\n```\n\n- [Keep the dots](#{BASE}/tour.md)\n- [Chapters](#{BASE}/guides.md)\n- [Bring your agent](#{BASE}/agents.md)\n"
+  chapters_md = "\n## The chapters\n\n"
+  guides.groups.each do |group|
+    chapters_md = chapters_md + "### #{group.title}\n\n"
+    guides.chapters.select { |chapter| chapter.part.dir == group.dir }.each do |chapter|
+      chapters_md = chapters_md + "- [#{chapter.title}](#{BASE}/#{chapter.slug}.md): #{chapter.summary}\n"
+    end
+    chapters_md = chapters_md + "\n"
+  end
   catalog_md = "\n## Programs to try in Scratch\n\n"
   track["examples"]["groups"].as_a.each do |group|
     catalog_md = catalog_md + "### #{group["title"].as_s}\n\n#{group["line"].as_s}\n\n"
@@ -240,10 +257,10 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
       catalog_md = catalog_md + "#{label}:\n\n```output\n#{text}```\n\n"
     end
   end
-  front_md = front_md + catalog_md
-  write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, false), front_md, false)
-  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n" + catalog_md
-  write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, true), play_md, false)
+  front_md = front_md + chapters_md + catalog_md
+  write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, guides, false), front_md, false)
+  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n" + chapters_md + catalog_md
+  write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, guides, true), play_md, false)
 
   index_body = "<section class=\"page\"><h1>The chapters</h1><p>Read the guides and run their examples.</p>"
   index_md = "# The chapters\n\nSource: #{BASE}/guides\n\n"
@@ -281,6 +298,22 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   end
   finale = track["finale"]
   finale_md = "# Finale: Keep the dots\n\nSource: #{BASE}/tour/finale\n\n#{finale["prompt"].as_s}\n\n## Starter\n\n```iyi\n#{finale["starter"].as_s}```\n\n## Goal\n\n```output\n#{finale["goal"]["stdout"].as_s}```\n\n## Publish\n\nRun `iyi init`, write and test a module, then use `iyi mod release` and a git tag to publish it.\n"
+  ritual = track["ritual"]
+  finale_md = finale_md + "\n## On your machine\n\nRecorded with #{ritual["compiler"].as_s} on #{ritual["host"].as_s}. The name someone stands for your GitHub account.\n\n"
+  ritual["steps"].as_a.each do |step|
+    finale_md = finale_md + "### #{step["n"].as_i}. #{step["title"].as_s}\n\n"
+    step["items"].as_a.each do |item|
+      command = item["command"]?
+      if command
+        output = item["stdout"].as_s + item["stderr"].as_s
+        output = "(no output)\n" if output.empty?
+        finale_md = finale_md + "```sh\n#{command.as_s}\n```\n\nExit #{item["exit"].as_i}:\n\n```output\n#{output}```\n\n"
+      else
+        finale_md = finale_md + "#{item["file"].as_s}:\n\n```iyi\n#{item["text"].as_s}```\n\n"
+      end
+    end
+  end
+  finale_md = finale_md + "### 8. Push the repository and tags\n\nAdd the iyi topic. This GitHub step was not recorded.\n\n### 9. Get the module in a fresh project\n\nThis step was not recorded.\n\n### 10. Show it on the forum\n\n"
   write_page(guides, track, target, assets, commit, "/tour/finale", "Finale: Keep the dots", finale["prompt"].as_s, finale_body(track), finale_md, true)
 
   agent_body = "<div class=\"page prose\"><h1>Bring your agent</h1><p>Use the same run API as the editor, or connect the MCP server. Each level has a Markdown twin and the track has machine-readable data.</p><h2>Run a program</h2><pre tabindex=\"0\"><code>curl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><h2>Connect</h2><pre tabindex=\"0\"><code>claude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp</code></pre><p>Remote tools include list_guides, read_guide, search_guides, run_snippet and explain_error. <a href=\"/track.json\">Track data</a> · <a href=\"#{TRY}/openapi.json\">OpenAPI</a></p><h2>Share a race</h2><p>Write a JSON log with v, level, by and steps. Each step has source, result and at_ms; result is an id returned by a run. Encode it with the command in the Markdown twin, then append it after <code>#log=</code> to the level's race URL.</p></div>"

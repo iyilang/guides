@@ -226,7 +226,11 @@
     ];
   }
 
-  const helpers = { MAX_TEXT, MAX_FRAGMENT, MAX_IMPORT, RESULT_ID, base64url, unbase64url, inflateCapped, encodePayload, decodePayload, encodeProgress, decodeProgress, cleanProgress, validateImport, classifyOutcome, successfulRun, firstDifference, byteColumnOffset, validateRaceLog, raceOutcome, stepStates };
+  function validModulePath(value) {
+    return typeof value === "string" && /^github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(value);
+  }
+
+  const helpers = { MAX_TEXT, MAX_FRAGMENT, MAX_IMPORT, RESULT_ID, base64url, unbase64url, inflateCapped, encodePayload, decodePayload, encodeProgress, decodeProgress, cleanProgress, validateImport, classifyOutcome, successfulRun, firstDifference, byteColumnOffset, validateRaceLog, raceOutcome, stepStates, validModulePath };
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
   if (!root.document) return;
 
@@ -299,6 +303,12 @@
     document.querySelectorAll("[data-actcard]").forEach((node) => {
       node.hidden = !(progress.levels[node.dataset.actcard] && progress.levels[node.dataset.actcard].passed);
     });
+    document.querySelectorAll("[data-tour-status]").forEach((node) => {
+      if (progress.levels[node.dataset.tourStatus] && progress.levels[node.dataset.tourStatus].passed) {
+        node.textContent = "dot kept"; node.classList.remove("todo");
+      }
+    });
+    paintRitual();
     for (const view of editors) if (view.mode === "lesson") paintLevelSteps(view.owner);
   }
   function paintLevelSteps(owner) {
@@ -321,6 +331,39 @@
       item.classList.toggle("pass", done);
       item.querySelector(".st-state").textContent = done ? "Passed" : index === 0 ? "Not run" : "Not yet";
     });
+  }
+  function paintRitual() {
+    const ritual = document.querySelector("[data-finale-ritual]");
+    if (!ritual) return;
+    const state = progress.levels.finale || {};
+    ritual.querySelectorAll("[data-ritual-step]").forEach((box) => { box.checked = (state.steps || []).includes(Number(box.dataset.ritualStep)); });
+    const input = ritual.querySelector("#mod-path");
+    if (input && document.activeElement !== input) input.value = state.module || "";
+  }
+  function installRitual() {
+    const ritual = document.querySelector("[data-finale-ritual]");
+    if (!ritual) return;
+    ritual.addEventListener("change", (event) => {
+      const box = event.target.closest("[data-ritual-step]");
+      if (!box) return;
+      const state = levelState("finale"), steps = new Set(state.steps || []), n = Number(box.dataset.ritualStep);
+      if (box.checked) steps.add(n); else steps.delete(n);
+      state.steps = [...steps].sort((a, b) => a - b); saveProgress();
+    });
+    ritual.querySelector('[data-act="check-module"]').addEventListener("click", () => {
+      const value = ritual.querySelector("#mod-path").value.trim(), result = ritual.querySelector("[data-module-result]");
+      result.replaceChildren();
+      if (!validModulePath(value)) { message(result, "Use a module path like github.com/someone/noktali, without https:// or a trailing slash. Nothing was checked online.", "refuse"); return; }
+      levelState("finale").module = value; saveProgress();
+      message(result, "The path has the right shape. Nothing was checked online.");
+      const pre = element("pre", "", "iyi get " + value); pre.tabIndex = 0; result.appendChild(pre);
+      const url = new URL("https://forum.iyi.dev/new-topic");
+      url.searchParams.set("title", "Show and tell: " + value);
+      url.searchParams.set("category", "community");
+      url.searchParams.set("body", "I published " + value + ", the module I wrote at the end of the iyi tour.\n\n    iyi get " + value + "\n");
+      const link = element("a", "button button--ghost", "Post it on the forum"); link.href = url.href; link.target = "_blank"; link.rel = "noopener"; result.appendChild(link);
+    });
+    paintRitual();
   }
   function setBusy(value) {
     busy = value;
@@ -1046,7 +1089,7 @@
       if (!steps.length) message(lane, "No attempts to show.");
       lane.appendChild(list); lanes.appendChild(lane);
       for (const step of steps) {
-        const item = element("li", "race-step"), status = element("p", "rs-h", "Loading result..."); item.appendChild(status);
+        const item = element("li", "race-step shown"), status = element("p", "rs-h", "Loading result..."); item.appendChild(status);
         if (step.at_ms !== undefined) item.appendChild(element("p", "small", "At " + (step.at_ms / 1000).toFixed(1) + " seconds, reported by the link."));
         if (typeof step.source === "string") {
           const details = element("details"), summary = element("summary", "", "Program reported by the link"), pre = element("pre", ""); pre.tabIndex = 0; pre.appendChild(element("code", "", step.source)); details.append(summary, pre); item.appendChild(details);
@@ -1070,10 +1113,30 @@
       if (epoch !== fragmentEpoch) return;
     }
   }
+  function installRaceControls() {
+    const race = document.querySelector("section[data-race]");
+    if (!race) return;
+    race.querySelector("[data-race-controls]").hidden = false;
+    race.querySelector("[data-race-replay]").addEventListener("click", () => {
+      const steps = [...race.querySelectorAll(".race-step")];
+      if (root.matchMedia("(prefers-reduced-motion: reduce)").matches) { steps.forEach((step) => step.classList.add("shown")); return; }
+      steps.forEach((step) => step.classList.remove("shown"));
+      steps.forEach((step, index) => setTimeout(() => step.classList.add("shown"), index * 120));
+    });
+    race.querySelector("[data-race-share]").addEventListener("click", () => {
+      const { dialog: d, body } = dialog("Share this race", "dlg-race-share");
+      message(body, "The link opens this page. Result IDs in a race log can expire.");
+      const label = element("label", "", "Link"); label.htmlFor = "race-share-url";
+      const field = element("textarea", "copy-src"); field.id = "race-share-url"; field.readOnly = true; field.rows = 3; field.value = root.location.href;
+      body.append(label, field, copyButton(field)); d.showModal();
+    });
+  }
 
   loadStorage();
   const owners = Array.from(document.querySelectorAll("section.cell[data-kind]"), enhanceCell).filter(Boolean);
   installProgress();
+  installRitual();
+  installRaceControls();
   consumeFragment(owners);
   root.addEventListener("hashchange", () => { consumeFragment(owners); });
 })(typeof window !== "undefined" ? window : globalThis);

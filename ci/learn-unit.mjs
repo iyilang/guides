@@ -171,3 +171,10 @@ await test('missing-page suggestions use meaningful path words', () => {
   assert.deepEqual(suggestionWords('/tour/a_b-no'), []);
   assert.deepEqual(suggestionWords('/%ZZ-typo'), ['%zz', 'typo']);
 });
+
+await test('published module paths accept repository names without URLs or extra segments', () => {
+  assert.equal(learn.validModulePath('github.com/someone/noktali'), true);
+  assert.equal(learn.validModulePath('https://github.com/someone/noktali'), false);
+  assert.equal(learn.validModulePath('github.com/someone/noktali/extra'), false);
+  assert.equal(learn.validModulePath('github.com/-invalid/noktali'), false);
+});
