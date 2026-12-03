@@ -63,7 +63,7 @@ export const GROUPS = [
 ];
 
 export const EXAMPLES = [
-  { slug: "merhaba", group: "programs", program: "ex/hello", title: "Merhaba", line: "Interpolation, and the size of a string." },
+  { slug: "hello", group: "programs", program: "ex/hello", title: "Hello", line: "Interpolation, and the size of a string." },
   { slug: "fizzbuzz", group: "programs", program: "ex/fizzbuzz", title: "FizzBuzz", line: "A range, a loop and three conditions." },
   { slug: "word-count", group: "programs", program: "ex/words", title: "Word count", line: "A dictionary, a sort by key, the top three." },
   { slug: "shapes", group: "programs", program: "ex/shapes", title: "Shapes", line: "Two structs behind one trait.", from: "share/iyi/samples/shapes.iyi" },
@@ -85,7 +85,7 @@ export const EXAMPLES = [
 // Heart lines are the spec's proposals (B.3); slots in braces are filled
 // from the run response, never typed by hand.
 export const ACTS = [
-  { id: "I", title: "Merhaba", card: "A program prints, and when it cannot compile, the compiler says what it wanted.", chapter: "first-program", learn: null },
+  { id: "I", title: "Hello", card: "A program prints, and when it cannot compile, the compiler says what it wanted.", chapter: "first-program", learn: null },
   { id: "II", title: "Types say no", card: "Types and traits are promises, and the compiler checks every one before anything runs.", chapter: "values-and-types", learn: "R-3" },
   { id: "III", title: "Every case", card: "Every answer a value can hold is in its type, nil and errors included, and case has to handle each one.", chapter: "errors-are-values", learn: "III.1" },
   { id: "IV", title: "Two at once", card: "Tasks run inside a group, and the group answers only when every task it started has.", chapter: "tasks-and-groups", learn: "III.4" },
@@ -96,7 +96,7 @@ export const LEVELS = [
   { slug: "say-something", act: "I", title: "Say something", start: "tour/01.start", solve: "tour/01.solve", chapter: "first-program", learn: null,
     prompt: "Every program here starts by saying something. Make this one print the goal.",
     hint: "The text between the quotes is what puts prints.",
-    heart: { open: "Make it print the goal.", wrong: "It ran. Line {n} printed {got_line}, and the goal wants {expected_line}.", pass: "Merhaba is hello in Turkish, and iyi means good." } },
+    heart: { open: "Make it print the goal.", wrong: "It ran. Line {n} printed {got_line}, and the goal wants {expected_line}.", pass: "In Turkish, iyi means good." } },
   { slug: "a-typo", act: "I", title: "A typo", start: "err/typo", solve: "err/typo.fixed", chapter: "tooling", learn: null,
     prompt: "This one has a typo the compiler can name. Run it, read the error, then make it greet all three.",
     hint: "Press Explain: the compiler's suggested edit is one click away.",
@@ -108,7 +108,7 @@ export const LEVELS = [
   { slug: "keep-the-promise", act: "II", title: "Keep the promise", start: "tour/06.start", solve: "tour/06.solve", chapter: "traits-and-impls", learn: "R-3",
     prompt: "impl Greet for Cat promises a greet method and does not have one. Write it so the cat answers the goal.",
     hint: "Inside impl Greet for Cat, write def greet : String and return the goal.",
-    heart: { open: "Cat signed up for Greet. Make it keep the promise.", compile: "A trait lists what you owe, and the compiler counts.", pass: "miyav is what a Turkish cat says." } },
+    heart: { open: "Cat signed up for Greet. Make it keep the promise.", compile: "A trait lists what you owe, and the compiler counts.", pass: "Cat keeps the promise in its trait." } },
   { slug: "every-case", act: "III", title: "Every case", start: "tour/07.start", solve: "tour/07.solve", chapter: "errors-are-values", learn: "III.1",
     prompt: "next_light forgets one colour. Handle Light::Amber so the program prints the goal.",
     hint: "Add a branch: in Light::Amber then Light::Red.",
@@ -159,7 +159,7 @@ export const CHAPTER_HEART = {
 // The front door (section A), as the heart says it.
 export const FRONT = {
   open: "Press Run. This compiles for real.",
-  first: "That was iyi {version}, in a sandbox. Change dünya to your name and run it again.",
+  first: "That was iyi {version}, in a sandbox. Change world to your name and run it again.",
   second: "Ten levels from here, one dot each.",
 };
 

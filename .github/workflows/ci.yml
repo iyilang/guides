@@ -58,7 +58,9 @@ jobs:
           if [ "${#tests[@]}" -eq 0 ]; then echo "No generator or server tests found"; exit 1; fi
           for test in "${tests[@]}"; do echo "Running $test"; iyi run "$test"; done
       - name: Learning client unit tests
-        run: node ci/learn-unit.mjs
+        run: |
+          node ci/learn-unit.mjs
+          node ci/english-greetings.mjs
       - name: Examples, every block against the pinned compiler
         run: |
           export GUIDES_HIGHLIGHTER="$RUNNER_TEMP/guides-highlight"

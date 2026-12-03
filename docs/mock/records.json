@@ -44,24 +44,25 @@
    "check_exit": 0
   },
   "ex/hello": {
-   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"world\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, dünya!\n5 letters in that name\n",
+   "stdout": "Hello, world!\n5 letters in that name\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"world\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 282,
-    "run": 3,
-    "total": 285
+    "compile": 373,
+    "run": 87,
+    "total": 460
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "ex/shapes": {
    "source": "# Two structs behind one trait, a list typed by the trait.\n# From share/iyi/samples/shapes.iyi (Apache-2.0).\ntrait Shape\n  abstract def area : Float64\n  abstract def name : String\nend\n\nstruct Circle\n  def initialize(@radius : Float64)\n  end\nend\n\nimpl Shape for Circle\n  def area : Float64\n    3.14159 * @radius * @radius\n  end\n\n  def name : String\n    \"circle\"\n  end\nend\n\nstruct Rect\n  def initialize(@width : Float64, @height : Float64)\n  end\nend\n\nimpl Shape for Rect\n  def area : Float64\n    @width * @height\n  end\n\n  def name : String\n    \"rect\"\n  end\nend\n\nshapes = [Circle.new(1.0), Rect.new(2.0, 3.0)] of Shape\nshapes.each { |shape| puts \"#{shape.name}: #{shape.area.round(2)}\" }\nputs shapes.sum { |shape| shape.area }.round(1)\nputs shapes.max_by { |shape| shape.area }.name\n",
@@ -104,44 +105,46 @@
    "check_exit": 0
   },
   "ex/untidy": {
-   "source": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef  greet( name : String ) : String\n\"Merhaba, #{ name }\"\n  end\nputs greet( \"Ada\" )\n",
+   "source": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef  greet( name : String ) : String\n\"Hello, #{ name }\"\n  end\nputs greet( \"Ada\" )\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Ada\n",
+   "stdout": "Hello, Ada\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Merhaba, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
+   "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Hello, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
    "duration_ms": {
-    "compile": 584,
-    "run": 3,
-    "total": 587
+    "compile": 363,
+    "run": 87,
+    "total": 450
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "ex/untidy.formatted": {
-   "source": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Merhaba, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
+   "source": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Hello, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Ada\n",
+   "stdout": "Hello, Ada\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Merhaba, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
+   "formatted": "# Press Format. The formatter is the compiler's own: iyi tool format.\ndef greet(name : String) : String\n  \"Hello, #{name}\"\nend\n\nputs greet(\"Ada\")\n",
    "duration_ms": {
-    "compile": 606,
-    "run": 3,
-    "total": 609
+    "compile": 341,
+    "run": 87,
+    "total": 428
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "ex/words": {
    "source": "# Count the words in a sentence and print the three most frequent.\ntext = \"the cat sat on the mat; the mat sat under the cat. THE END\"\nword = \"\"\nwords = [] of String\ntext.each_char do |c|\n  if c.alphanumeric?\n    word = word + c.to_s\n  elsif !word.empty?\n    words << word.downcase\n    word = \"\"\n  end\nend\nwords << word.downcase unless word.empty?\n\nfrequency = {} of String => Int32\nwords.each { |w| frequency[w] = (frequency[w]? || 0) + 1 }\npairs = [] of Tuple(String, Int32)\nfrequency.each { |w, n| pairs << {w, n} }\npairs.sort_in_place_by { |pair| -pair[1] }\npairs.first(3).each { |pair| puts \"#{pair[0].ljust(5)} #{pair[1]}\" }\n",
@@ -287,14 +290,14 @@
    "check_exit": 1
   },
   "err/typo": {
-   "source": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  put \"Merhaba, #{name}\"\nend\n",
+   "source": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  put \"Hello, #{name}\"\nend\n",
    "stdin": "",
    "phase": "compile",
    "exit_code": 1,
    "signal": null,
    "timed_out": false,
    "stdout": "",
-   "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:3:3\n\n 3 | put \"Merhaba, #{name}\"\n     ^--\nError: undefined method 'put' for top-level\n\nDid you mean 'puts'?\n",
+   "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:3:3\n\n 3 | put \"Hello, #{name}\"\n     ^--\nError: undefined method 'put' for top-level\n\nDid you mean 'puts'?\n",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": [
@@ -313,33 +316,35 @@
      }
     }
    ],
-   "formatted": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  put \"Merhaba, #{name}\"\nend\n",
+   "formatted": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  put \"Hello, #{name}\"\nend\n",
    "duration_ms": {
-    "compile": 82,
+    "compile": 100,
     "run": 0,
-    "total": 82
+    "total": 100
    },
-   "check_exit": 1
+   "check_exit": 1,
+   "recorded_at": "2026-12-03T22:22:07.317Z"
   },
   "err/typo.fixed": {
-   "source": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  puts \"Merhaba, #{name}\"\nend\n",
+   "source": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  puts \"Hello, #{name}\"\nend\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Ada\nMerhaba, Grace\nMerhaba, Linus\n",
+   "stdout": "Hello, Ada\nHello, Margaret\nHello, Linus\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  puts \"Merhaba, #{name}\"\nend\n",
+   "formatted": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  puts \"Hello, #{name}\"\nend\n",
    "duration_ms": {
-    "compile": 466,
-    "run": 3,
-    "total": 469
+    "compile": 356,
+    "run": 87,
+    "total": 443
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:22:07.317Z"
   },
   "err/unsafe": {
    "source": "lib LibC\n  fun getpid : Int32\nend\n\nputs LibC.getpid > 0\n",
@@ -400,24 +405,25 @@
    "check_exit": 0
   },
   "tour/01.solve": {
-   "source": "puts \"Merhaba, iyi\"\n",
+   "source": "puts \"Hello, iyi\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, iyi\n",
+   "stdout": "Hello, iyi\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "puts \"Merhaba, iyi\"\n",
+   "formatted": "puts \"Hello, iyi\"\n",
    "duration_ms": {
-    "compile": 251,
-    "run": 3,
-    "total": 254
+    "compile": 398,
+    "run": 87,
+    "total": 485
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "tour/01.start": {
    "source": "puts \"Hello\"\n",
@@ -608,24 +614,25 @@
    "check_exit": 1
   },
   "tour/06.solve": {
-   "source": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"miyav\"\n  end\nend\n\nputs Cat.new.greet\n",
+   "source": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"meow\"\n  end\nend\n\nputs Cat.new.greet\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "miyav\n",
+   "stdout": "meow\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"miyav\"\n  end\nend\n\nputs Cat.new.greet\n",
+   "formatted": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"meow\"\n  end\nend\n\nputs Cat.new.greet\n",
    "duration_ms": {
-    "compile": 341,
-    "run": 3,
-    "total": 344
+    "compile": 407,
+    "run": 85,
+    "total": 492
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:27:21.670Z"
   },
   "tour/06.start": {
    "source": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\nend\n\nputs Cat.new.greet\n",
@@ -1066,84 +1073,88 @@
    "check_exit": 0
   },
   "front/hello-ada": {
-   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ada\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ada\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Ada!\n3 letters in that name\n",
+   "stdout": "Hello, Ada!\n3 letters in that name\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ada\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ada\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 266,
-    "run": 4,
-    "total": 270
+    "compile": 299,
+    "run": 84,
+    "total": 383
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "front/hello-ayse": {
-   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ayşe\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ayşe\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Ayşe!\n4 letters in that name\n",
+   "stdout": "Hello, Ayşe!\n4 letters in that name\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ayşe\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Ayşe\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 291,
-    "run": 4,
-    "total": 295
+    "compile": 914,
+    "run": 90,
+    "total": 1004
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "front/hello-jason": {
-   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Jason\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Jason\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Jason!\n5 letters in that name\n",
+   "stdout": "Hello, Jason!\n5 letters in that name\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Jason\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Jason\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 310,
-    "run": 3,
-    "total": 313
+    "compile": 372,
+    "run": 97,
+    "total": 469
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "front/hello-serdar": {
-   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Serdar\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Serdar\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "Merhaba, Serdar!\n6 letters in that name\n",
+   "stdout": "Hello, Serdar!\n6 letters in that name\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Serdar\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+   "formatted": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"Serdar\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
    "duration_ms": {
-    "compile": 268,
-    "run": 3,
-    "total": 271
+    "compile": 348,
+    "run": 84,
+    "total": 432
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "guides/channels-01": {
    "source": "jobs = Channel(Int32).new(8)\nresults = Channel(Int32).new(8)\n\ngroup do |g|\n  # Two workers. Each takes jobs until the channel closes.\n  2.times do\n    g.spawn do\n      loop do\n        case jobs.receive\n        in Int32         then results.send(it * 10)\n        in ChannelClosed then break\n        in Cancelled     then break\n        end\n      end\n      0\n    end\n  end\n\n  # One producer. Closing says there will be no more.\n  g.spawn do\n    (1..5).each { |n| jobs.send(n) }\n    jobs.close\n    0\n  end\n\n  # Collect five answers.\n  total = 0\n  5.times do\n    case results.receive\n    in Int32         then total += it\n    in ChannelClosed then break\n    in Cancelled     then break\n    end\n  end\n  puts total\nend\n",
@@ -1863,24 +1874,25 @@
    "check_exit": 0
   },
   "extra/dependencies": {
-   "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
+   "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"hello\".gsub('l', 'L')\n",
    "stdin": "",
    "phase": "run",
    "exit_code": 0,
    "signal": null,
    "timed_out": false,
-   "stdout": "merhebe\n",
+   "stdout": "heLLo\n",
    "stderr": "",
    "stdout_truncated": false,
    "stderr_truncated": false,
    "diagnostics": null,
-   "formatted": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
+   "formatted": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"hello\".gsub('l', 'L')\n",
    "duration_ms": {
-    "compile": 350,
-    "run": 3,
-    "total": 353
+    "compile": 444,
+    "run": 95,
+    "total": 539
    },
-   "check_exit": 0
+   "check_exit": 0,
+   "recorded_at": "2026-12-03T22:19:11.581Z"
   },
   "extra/modules-and-imports": {
    "source": "# A standard module comes in by name, and the import says which names you use.\nimport std/math::{Math}\n\nputs Math.sqrt(16.0)\nputs Math::PI.round(2)\n",

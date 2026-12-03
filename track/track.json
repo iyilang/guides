@@ -4,7 +4,7 @@
   "acts": [
     {
       "id": "I",
-      "title": "Merhaba",
+      "title": "Hello",
       "card": "A program prints, and when it cannot compile, the compiler says what it wanted.",
       "chapter": "first-program",
       "learn": null,
@@ -19,15 +19,15 @@
           "heart": {
             "open": "Make it print the goal.",
             "wrong": "It ran. Line {n} printed {got_line}, and the goal wants {expected_line}.",
-            "pass": "Merhaba is hello in Turkish, and iyi means good."
+            "pass": "In Turkish, iyi means good."
           },
           "chapter": "first-program",
           "learn": null,
           "starter": "puts \"Hello\"\n",
           "starter_phase": "run",
-          "solution": "puts \"Merhaba, iyi\"\n",
+          "solution": "puts \"Hello, iyi\"\n",
           "goal": {
-            "stdout": "Merhaba, iyi\n",
+            "stdout": "Hello, iyi\n",
             "exit_code": 0
           },
           "recorded": {
@@ -49,11 +49,11 @@
           },
           "chapter": "tooling",
           "learn": null,
-          "starter": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  put \"Merhaba, #{name}\"\nend\n",
+          "starter": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  put \"Hello, #{name}\"\nend\n",
           "starter_phase": "compile",
-          "solution": "names = [\"Ada\", \"Grace\", \"Linus\"]\nnames.each do |name|\n  puts \"Merhaba, #{name}\"\nend\n",
+          "solution": "names = [\"Ada\", \"Margaret\", \"Linus\"]\nnames.each do |name|\n  puts \"Hello, #{name}\"\nend\n",
           "goal": {
-            "stdout": "Merhaba, Ada\nMerhaba, Grace\nMerhaba, Linus\n",
+            "stdout": "Hello, Ada\nHello, Margaret\nHello, Linus\n",
             "exit_code": 0
           },
           "recorded": {
@@ -106,15 +106,15 @@
           "heart": {
             "open": "Cat signed up for Greet. Make it keep the promise.",
             "compile": "A trait lists what you owe, and the compiler counts.",
-            "pass": "miyav is what a Turkish cat says."
+            "pass": "Cat keeps the promise in its trait."
           },
           "chapter": "traits-and-impls",
           "learn": "R-3",
           "starter": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\nend\n\nputs Cat.new.greet\n",
           "starter_phase": "compile",
-          "solution": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"miyav\"\n  end\nend\n\nputs Cat.new.greet\n",
+          "solution": "trait Greet\n  abstract def greet : String\nend\n\nstruct Cat\nend\n\nimpl Greet for Cat\n  def greet : String\n    \"meow\"\n  end\nend\n\nputs Cat.new.greet\n",
           "goal": {
-            "stdout": "miyav\n",
+            "stdout": "meow\n",
             "exit_code": 0
           },
           "recorded": {
@@ -315,11 +315,11 @@
     "III.4": {"title": "Parallelism in iyi: every core, and what may cross", "url": "https://iyi.dev/learn/every-core/"}
   },
   "front": {
-    "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
-    "expected": "Merhaba, dünya!\n5 letters in that name\n",
+    "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"world\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+    "expected": "Hello, world!\n5 letters in that name\n",
     "heart": {
       "open": "Press Run. This compiles for real.",
-      "first": "That was iyi {version}, in a sandbox. Change dünya to your name and run it again.",
+      "first": "That was iyi {version}, in a sandbox. Change world to your name and run it again.",
       "second": "Ten levels from here, one dot each."
     }
   },
@@ -346,12 +346,12 @@
   },
   "tryit": {
     "introduction": {
-      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
-      "expected": "Merhaba, dünya!\n5 letters in that name\n"
+      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"world\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+      "expected": "Hello, world!\n5 letters in that name\n"
     },
     "installing": {
-      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
-      "expected": "Merhaba, dünya!\n5 letters in that name\n"
+      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"world\"\nputs \"Hello, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+      "expected": "Hello, world!\n5 letters in that name\n"
     },
     "first-program": {
       "source": "module main\n\nputs \"Hello, world.\"\n",
@@ -387,8 +387,8 @@
       "expected": "150\n"
     },
     "dependencies": {
-      "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
-      "expected": "merhebe\n"
+      "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"hello\".gsub('l', 'L')\n",
+      "expected": "heLLo\n"
     },
     "using-a-database": {
       "source": "# An error is a value in the return type, and `case` has to handle it.\nstruct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\n[\"12\", \"x\", \"7\"].each do |input|\n  case parse(input)\n  in Int32      then puts \"#{input} doubled is #{it * 2}\"\n  in NotANumber then puts it.message\n  end\nend\n",

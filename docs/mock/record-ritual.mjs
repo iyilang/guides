@@ -44,7 +44,7 @@ test "keeps the dots" do
 end
 
 test "leaves other letters to upcase" do
-  assert_eq "MERHABA", upcase_tr("merhaba")
+  assert_eq "HELLO", upcase_tr("hello")
 end
 `;
 const MODULE_V011 = MODULE + `
