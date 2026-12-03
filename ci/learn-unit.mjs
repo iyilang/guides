@@ -152,3 +152,22 @@ await test('search recognizes a recorded program without presenting it as a chap
   assert.equal(hits[0].slug, '');
   assert.equal(hits[0].url, '/play#example=fizzbuzz');
 });
+
+await test('legacy links open Scratch on the landing page and preserve share state', () => {
+  const { legacyRoute } = require('../assets/site.js');
+  assert.equal(legacyRoute('#/play'), '/#scratch=1');
+  assert.equal(legacyRoute('#/play?src=v1.source&in=v1.input'), '/#scratch=1&src=v1.source&in=v1.input');
+  assert.equal(legacyRoute('#/examples'), '/#scratch=1');
+  assert.equal(legacyRoute('#/examples/fizzbuzz'), '/#scratch=1&example=fizzbuzz');
+  assert.equal(legacyRoute('#/guides/first-program/one-file'), '/first-program#one-file');
+  assert.equal(legacyRoute('#/tour/01-say-something?log=v1.log'), '/tour/01-say-something#log=v1.log');
+  assert.equal(legacyRoute('#src=v1.source'), null);
+  assert.equal(legacyRoute('#/unknown-page'), '/unknown-page');
+});
+
+await test('missing-page suggestions use meaningful path words', () => {
+  const { suggestionWords } = require('../assets/site.js');
+  assert.deepEqual(suggestionWords('/guides/program-first'), ['program', 'first']);
+  assert.deepEqual(suggestionWords('/tour/a_b-no'), []);
+  assert.deepEqual(suggestionWords('/%ZZ-typo'), ['%zz', 'typo']);
+});

@@ -352,6 +352,46 @@ async function recordedExperience(browser) {
   console.log("browser recordings ok: act card, real race results and Scratch input without a POST");
 }
 
+async function legacyAndMissing(browser) {
+  const before = await posts();
+  for (const hash of ["#/play", "#/examples"]) {
+    const { context, page } = await contextFor(browser);
+    await goto(page, "/" + hash);
+    await page.waitForURL("**/#scratch=1");
+    assert.equal(await page.getByRole("tab", { name: "Scratch", exact: true }).first().getAttribute("aria-selected"), "true");
+    await context.close();
+  }
+  {
+    const { context, page } = await contextFor(browser);
+    const source = 'puts "shared"\n', input = "input\n";
+    await goto(page, `/#/play?src=${encoded(source)}&in=${encoded(input)}`);
+    await page.waitForURL("**/#scratch=1&src=*");
+    await page.waitForFunction((value) => document.querySelector(".scratch textarea.ed-ta")?.value === value, source);
+    assert.equal(await page.locator(".scratch textarea.stdin").inputValue(), input);
+    await context.close();
+  }
+  {
+    const { context, page } = await contextFor(browser);
+    await goto(page, "/#/examples/fizzbuzz");
+    await page.waitForURL("**/#scratch=1&example=fizzbuzz");
+    await page.waitForFunction(() => document.querySelector(".scratch textarea.ed-ta")?.value.includes("FizzBuzz"));
+    await context.close();
+  }
+  {
+    const { context, page } = await contextFor(browser);
+    expectedHttp.push({ path: "/program-first", status: 404 });
+    const response = await page.goto(`${origin}/program-first`, { waitUntil: "domcontentloaded" });
+    assert.equal(response.status(), 404);
+    const suggestions = page.locator('[data-page="not-found"] section a');
+    await suggestions.first().waitFor({ state: "attached" });
+    assert((await suggestions.allTextContents()).some((title) => /first program/i.test(title)));
+    assert((await suggestions.count()) <= 3);
+    await context.close();
+  }
+  await quietSince(before, "legacy links and 404 suggestions");
+  console.log("browser legacy links ok: Scratch, source and input preserved without a POST; 404 suggestions");
+}
+
 async function levelErrors(browser) {
   const { context, page } = await contextFor(browser);
   await goto(page, levelPath);
@@ -699,6 +739,7 @@ try {
   });
   journey = await coreJourney(browser);
   await recordedExperience(browser);
+  await legacyAndMissing(browser);
   await levelErrors(browser);
   await unavailable(browser, "busy", 503);
   await unavailable(browser, "rate-limited", 429);

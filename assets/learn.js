@@ -977,7 +977,8 @@
   async function consumeFragment(owners) {
     const epoch = ++fragmentEpoch;
     const params = fragmentParams(root.location.hash);
-    if (params.has("p") && (root.location.pathname === "/" || root.location.pathname === "/play")) {
+    if (params.get("scratch") === "1" && owners[0] && root.location.pathname === "/") selectTab(owners[0], "scratch", false);
+    if (params.has("p") && !params.has("scratch") && (root.location.pathname === "/" || root.location.pathname === "/play")) {
       root.location.replace("/tour#p=" + params.get("p")); return;
     }
     if (params.has("example") && !params.has("src")) {
