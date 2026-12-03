@@ -237,6 +237,21 @@ pub def tryit_md(track : Any, slug : String) : String
   md
 end
 
+pub def chapter_cards(guides : Guides) : String
+  html = "<ol class=\"parts\">"
+  guides.groups.each_with_index do |group, index|
+    chapters = guides.chapters.select { |chapter| chapter.part.dir == group.dir }
+    next if chapters.empty?
+    html = html + "<li class=\"card\"><div class=\"card__bar\"><strong id=\"part-#{esc(group.dir)}\">#{esc(group.title)}</strong><span>part #{index + 1} · #{chapters.size} chapters</span></div><ol aria-labelledby=\"part-#{esc(group.dir)}\">"
+    chapters.each do |chapter|
+      number = chapter.order < 10 ? "0#{chapter.order}" : chapter.order.to_s
+      html = html + "<li><a href=\"/#{esc(chapter.slug)}\"><span class=\"num\">#{number}</span><b>#{esc(chapter.title)}</b><span class=\"sum\">#{esc(chapter.summary)}</span></a></li>"
+    end
+    html = html + "</ol></li>"
+  end
+  html + "</ol>"
+end
+
 pub def front_body(track : Any, guides : Guides, scratch : Bool) : String
   front = track["front"]
   html = "<div class=\"landing\"><h1 class=\"visually-hidden\">Learn iyi</h1><div class=\"front\">\n"
@@ -249,18 +264,7 @@ pub def front_body(track : Any, guides : Guides, scratch : Bool) : String
     html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p><div class=\"tittles\" aria-hidden=\"true\">#{dots}</div></li>\n"
   end
   html = html + "</ol><p class=\"kept-line\"><span data-slot=\"kept\">0</span> of 10 dots kept. <a href=\"/tour\">The whole track</a> · <button type=\"button\" class=\"linkish\" data-act=\"progress\">Your progress</button></p></section>"
-  html = html + "<section class=\"landing-sec\" data-chapter-cards><h2>The chapters</h2><p>Sixteen chapters in six parts go deeper than the track.</p><ol class=\"parts\">"
-  guides.groups.each_with_index do |group, index|
-    chapters = guides.chapters.select { |chapter| chapter.part.dir == group.dir }
-    next if chapters.empty?
-    html = html + "<li class=\"card\"><div class=\"card__bar\"><strong id=\"part-#{esc(group.dir)}\">#{esc(group.title)}</strong><span>part #{index + 1} · #{chapters.size} chapters</span></div><ol aria-labelledby=\"part-#{esc(group.dir)}\">"
-    chapters.each do |chapter|
-      number = chapter.order < 10 ? "0#{chapter.order}" : chapter.order.to_s
-      html = html + "<li><a href=\"/#{esc(chapter.slug)}\"><span class=\"num\">#{number}</span><b>#{esc(chapter.title)}</b><span class=\"sum\">#{esc(chapter.summary)}</span></a></li>"
-    end
-    html = html + "</ol></li>"
-  end
-  html = html + "</ol></section>"
+  html = html + "<section class=\"landing-sec\" data-chapter-cards><h2>The chapters</h2><p>Sixteen chapters in six parts go deeper than the track.</p>#{chapter_cards(guides)}</section>"
   html = html + "<section class=\"landing-sec\" aria-labelledby=\"examples-h\"><h2 id=\"examples-h\">Just run something</h2><p>Pick a recorded program to open it in Scratch. It will not run until you press Run.</p>"
   catalog = track["examples"]
   catalog["groups"].as_a.each do |group|
@@ -295,7 +299,7 @@ pub def tour_body(track : Any) : String
       html = html + "<aside class=\"interlude\" data-limit-interlude><h2>Between acts: the sandbox's limits</h2><p>Two prior recordings, not levels.</p><ul><li><a href=\"/play#example=never-stops\">never-stops</a>: the run timed out.</li><li><a href=\"/play#example=too-much-output\">too-much-output</a>: the output was truncated.</li></ul></aside>"
     end
   end
-  html + "<section class=\"sec\"><h2>Finale</h2><p>Keep the dots, then publish a module of your own.</p><p><a href=\"/tour/finale\">Go to the finale</a></p></section><p><a href=\"/agents\">Bring your agent</a></p></div>\n"
+  html + "<section class=\"sec\"><h2>Finale</h2><p>Keep the dots, then publish a module of your own.</p><p><a href=\"/tour/finale\">Go to the finale</a></p></section>" + agent_panel(levels(track)[2]) + "</div>\n"
 end
 
 def agent_panel(level : Any) : String
@@ -373,7 +377,7 @@ pub def finale_body(track : Any) : String
     body = body + "</li>"
   end
   body = body + "<li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"8\"> Push the repository and tags, and add the iyi topic.</label><p>GitHub's part was not recorded.</p></li><li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"9\"> In a fresh project, get the module with iyi get.</label><p>This step was not recorded.</p></li><li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"10\"> Show it on the forum.</label></li></ol>"
-  body + "<div class=\"published\" data-module-check><label for=\"mod-path\">I published it. Its module path:</label><input id=\"mod-path\" type=\"text\" spellcheck=\"false\" autocomplete=\"off\" placeholder=\"github.com/someone/noktali\"><button type=\"button\" class=\"button\" data-act=\"check-module\">Check its shape</button><div data-module-result aria-live=\"polite\"></div></div></section></div>\n"
+  body + "<div class=\"published\" data-module-check><label for=\"mod-path\">I published it. Its module path:</label><div class=\"published-row\"><input id=\"mod-path\" type=\"text\" spellcheck=\"false\" autocomplete=\"off\" placeholder=\"github.com/someone/noktali\"><button type=\"button\" class=\"button\" data-act=\"check-module\">Check its shape</button></div><div data-module-result aria-live=\"polite\"></div></div></section></div>\n"
 end
 
 pub def race_body(track : Any, level : Any) : String

@@ -44,6 +44,16 @@ export async function verifyParity(browser, base) {
     assert.match(await page.locator('[data-module-result] a').getAttribute('href'), /^https:\/\/forum\.iyi\.dev\/new-topic/);
     await page.reload({ waitUntil: 'load' });
     assert.equal(await module.inputValue(), 'github.com/someone/noktali');
+    await page.goto(new URL('/tour/01-say-something', base).href, { waitUntil: 'load' });
+    await page.locator('[data-act="progress"]').click();
+    const progress = page.locator('dialog[open]');
+    await progress.locator('#imp-text').fill(JSON.stringify({ format: 'iyi-try-progress', version: 1, levels: { finale: { passed: false, steps: [2], module: 'github.com/someone/noktali' } }, exercises: {} }));
+    page.once('dialog', (dialog) => dialog.accept());
+    await progress.getByRole('button', { name: 'Import', exact: true }).click();
+    await progress.getByText(/Progress merged/).waitFor({ state: 'visible' });
+    await page.goto(new URL('/tour/finale', base).href, { waitUntil: 'load' });
+    assert.equal(await page.locator('[data-ritual-step="1"]').isChecked(), true);
+    assert.equal(await page.locator('[data-ritual-step="2"]').isChecked(), true);
     await page.goto(new URL('/tour/03-types-say-no/race', base).href, { waitUntil: 'load' });
     await page.locator('[data-race-replay]').click();
     await page.waitForFunction(() => [...document.querySelectorAll('[data-recorded-race] .race-step')].every((step) => step.classList.contains('shown')));
