@@ -308,6 +308,12 @@
       ]
     }
   ],
+  "learn_lessons": {
+    "R-2": {"title": "What a module writes down", "url": "https://iyi.dev/learn/written-types/"},
+    "R-3": {"title": "Traits, and the end of open classes", "url": "https://iyi.dev/learn/traits-and-impl/"},
+    "III.1": {"title": "Errors you cannot ignore", "url": "https://iyi.dev/learn/errors-are-values/"},
+    "III.4": {"title": "Parallelism in iyi: every core, and what may cross", "url": "https://iyi.dev/learn/every-core/"}
+  },
   "front": {
     "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
     "expected": "Merhaba, dünya!\n5 letters in that name\n",

@@ -136,3 +136,19 @@ await test('race passes only from the server phase, stdout and required exit', (
   assert.equal(raceOutcome({ ...run, stderr_truncated: true }, 'yes\n', 0), 'truncated');
   assert.equal(raceOutcome(run, 'no\n', 0), 'wrong');
 });
+
+await test('guided steps track running, reading and the level goal independently', () => {
+  assert.deepEqual(learn.stepStates(false, false, false, ''), ['Not run', 'Not yet', 'Not yet']);
+  assert.deepEqual(learn.stepStates(true, false, false, 'compile'), ['Passed', 'Not yet', 'Failed']);
+  assert.deepEqual(learn.stepStates(true, true, false, 'wrong'), ['Passed', 'Passed', 'Failed']);
+  assert.deepEqual(learn.stepStates(false, false, true, ''), ['Passed', 'Passed', 'Passed']);
+});
+
+await test('search recognizes a recorded program without presenting it as a chapter', () => {
+  const { rank } = require('../assets/search.js');
+  const entries = [{ k: 'program', t: 'FizzBuzz', g: 'Programs', u: '/play#example=fizzbuzz', s: 'A loop', h: [], x: 'fizzbuzz loop' }];
+  const hits = rank(entries, 'fizz', 8);
+  assert.equal(hits[0].kind, 'program');
+  assert.equal(hits[0].slug, '');
+  assert.equal(hits[0].url, '/play#example=fizzbuzz');
+});

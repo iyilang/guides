@@ -270,11 +270,13 @@ async function coreJourney(browser) {
   const cell = page.locator(`section.cell[data-kind="level"][data-level-id="${level}"]`).first();
   await ready(page, cell);
   await layout(page, "level 1, light desktop");
+  assert.deepEqual(await page.locator("[data-level-steps] .st-state").allTextContents(), ["Not run", "Not yet", "Not yet"]);
   const goal = await page.locator('pre.output[data-expected] code').first().textContent();
   const pass = await runAction(page, cell, "Run", "run", "pass");
   assert.equal(pass.status, 200);
   assert.equal(pass.body.check?.passed, true, "fake did not return a passing run");
   await waitPassed(page);
+  assert.deepEqual(await page.locator("[data-level-steps] .st-state").allTextContents(), ["Passed", "Passed", "Passed"]);
   const saved = await progress(page);
   assert(saved.levels[level].attempts.some((attempt) => attempt.result === pass.body.id), "the real response id was not saved");
   await page.waitForFunction((id) => document.querySelector(`nav[data-track] [data-tittle="${id}"]`)?.classList.contains("on"), level);
@@ -321,6 +323,33 @@ async function coreJourney(browser) {
   await shared.context.close();
   console.log("browser journey ok: front Run, level pass and saved response id, chapter Run, Scratch and Share");
   return { context, page, passId: pass.body.id };
+}
+
+async function recordedExperience(browser) {
+  const { context, page } = await contextFor(browser);
+  await goto(page, "/tour/02-a-typo");
+  const cell = page.locator('section.cell[data-kind="level"]').first();
+  await ready(page, cell);
+  assert.equal(await page.locator("[data-actcard]").isVisible(), false);
+  await runAction(page, cell, "Run", "run", "pass");
+  const card = page.locator("[data-actcard]");
+  await card.waitFor({ state: "visible" });
+  assert.equal(await card.locator("a.button").getAttribute("href"), "/tour/03-types-say-no");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await card.waitFor({ state: "visible" });
+  const before = await posts();
+  await goto(page, "/tour/03-types-say-no/race");
+  const recording = page.locator("[data-recorded-race]");
+  assert.deepEqual(await recording.locator("h3").allTextContents(), ["Did not compile", "Did not compile", "Passed"]);
+  const text = await recording.textContent();
+  assert(text.includes("Int32, not String") && text.includes("Int32 | Nil") && text.includes("42"), "the recorded race is missing its real compiler results");
+  await quietSince(before, "opening the recorded race");
+  await goto(page, "/play#example=reading-input");
+  await page.waitForFunction(() => document.querySelector(".scratch textarea.ed-ta")?.value.includes("STDIN.gets"));
+  assert((await page.locator(".scratch textarea.stdin").inputValue()).includes("soft-i"), "the recorded input was not loaded");
+  await quietSince(before, "opening a recorded example");
+  await context.close();
+  console.log("browser recordings ok: act card, real race results and Scratch input without a POST");
 }
 
 async function levelErrors(browser) {
@@ -669,6 +698,7 @@ try {
     ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}),
   });
   journey = await coreJourney(browser);
+  await recordedExperience(browser);
   await levelErrors(browser);
   await unavailable(browser, "busy", 503);
   await unavailable(browser, "rate-limited", 429);

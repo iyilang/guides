@@ -34,6 +34,10 @@
   function items(entries) {
     var all = [];
     entries.forEach(function (entry) {
+      if (entry.k && entry.k !== "chapter") {
+        all.push({ kind: entry.k, slug: "", title: entry.t, heading: "", url: entry.u, hay: fold(entry.t + " " + entry.s + " " + entry.x), weight: 2, summary: entry.s });
+        return;
+      }
       all.push({ kind: "chapter", slug: entry.u.slice(1), title: entry.t, heading: "", url: entry.u, hay: fold(entry.t + " " + entry.s), weight: 3, summary: entry.s });
       entry.h.forEach(function (h) {
         all.push({ kind: "heading", slug: entry.u.slice(1), title: entry.t, heading: h.t, url: h.u, hay: fold(h.t), weight: 2, summary: entry.s });
@@ -71,7 +75,7 @@
         if (named[item.slug] || texted[item.slug]) continue;
         texted[item.slug] = true;
       }
-      hits.push({ slug: item.slug, title: item.title, heading: item.heading, url: item.url, snippet: item.summary, score: sorted[i].score });
+      hits.push({ kind: item.kind, slug: item.slug, title: item.title, heading: item.heading, url: item.url, snippet: item.summary, score: sorted[i].score });
     }
     return hits;
   }

@@ -1,0 +1,33 @@
+{
+  "level": "03-types-say-no",
+  "by": "Guide example",
+  "steps": [
+    {
+      "source": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\")\n",
+      "recorded": {
+        "phase": "compile",
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:5:13\n\n 5 | puts double(\"21\")\n                 ^\nError: expected argument #1 to 'double' to be Int32, not String\n\nOverloads are:\n - double(n : Int32)\n"
+      }
+    },
+    {
+      "source": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\".to_i?)\n",
+      "recorded": {
+        "phase": "compile",
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:5:18\n\n 5 | puts double(\"21\".to_i?)\n                      ^----\nError: expected argument #1 to 'double' to be Int32, not (Int32 | Nil)\n\nOverloads are:\n - double(n : Int32)\n"
+      }
+    },
+    {
+      "source": "def double(n : Int32) : Int32\n  n * 2\nend\n\nputs double(\"21\".to_i)\n",
+      "recorded": {
+        "phase": "run",
+        "exit_code": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

@@ -82,7 +82,10 @@ pub def parse_entries(json : String) : Array(SearchEntry)
       hash = url.index("#")
       ids << (hash ? url[hash + 1, url.size - hash - 1] : "")
     end
-    entries << SearchEntry.new(item["u"].as_s[1, item["u"].as_s.size - 1], item["t"].as_s, item["g"].as_s, item["s"].as_s, heads, ids, item["x"].as_s, order)
+    kind = item["k"]? ? item["k"].as_s : "chapter"
+    url = item["u"].as_s
+    slug = kind == "chapter" ? url[1, url.size - 1] : ""
+    entries << SearchEntry.new(slug, item["t"].as_s, item["g"].as_s, item["s"].as_s, heads, ids, item["x"].as_s, order, kind, url)
   end
   entries
 end
@@ -175,7 +178,7 @@ def search_response(site : Site, request : Request) : Response
   end
   hits = rank(site.entries, query, limit)
   if representation == "json"
-    items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }
+    items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score},\"kind\":#{json_string(h.kind)}}" }
     return served(site, Stored.new("{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", "application/json; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
   end
   if representation == "markdown"

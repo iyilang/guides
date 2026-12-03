@@ -10,7 +10,7 @@ import src/model::{Chapter, Group, Guides, load}
 import src/render::{COMPILER, Rendered, render_chapter}
 import src/search::{SearchEntry}
 import src/text::{esc, json_string, plain}
-import src/learning::{load_track, levels, editor, chapter_tryit, tryit_md, tryit_problems, front_body, tour_body, level_body, finale_body, race_body, level_md, public_track}
+import src/learning::{load_track, levels, editor, chapter_tryit, tryit_md, tryit_problems, front_body, tour_body, level_body, finale_body, race_body, race_recording_md, level_md, public_track}
 
 # Placeholders the build writes where an absolute URL belongs. The pages
 # server replaces them at request time from its environment, so a custom
@@ -220,8 +220,29 @@ end
 def write_learning_pages(guides : Guides, track : Any, target : String, assets : Assets, commit : String) : Nil
   front = track["front"]
   front_md = "# Learn iyi\n\nSource: #{BASE}/\n\nRun a program, then change it. The same code can be sent to the run API:\n\n```iyi\n#{front["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{front["expected"].as_s}```\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\"\n```\n\n- [Keep the dots](#{BASE}/tour.md)\n- [Chapters](#{BASE}/guides.md)\n- [Bring your agent](#{BASE}/agents.md)\n"
+  catalog_md = "\n## Programs to try in Scratch\n\n"
+  track["examples"]["groups"].as_a.each do |group|
+    catalog_md = catalog_md + "### #{group["title"].as_s}\n\n#{group["line"].as_s}\n\n"
+    track["examples"]["examples"].as_a.each do |example|
+      next unless example["group"].as_s == group["id"].as_s
+      recorded = example["recorded"]
+      label = group["id"].as_s == "limits" ? "Previously recorded limit example" : "Recorded with iyi 0.22.0"
+      output = recorded["stderr"]? || recorded["stdout"]?
+      text = output ? output.as_s : "Timed out in the previous recording.\n"
+      catalog_md = catalog_md + "#### #{example["title"].as_s}\n\n#{example["line"].as_s}\n\n"
+      adapted = example["adapted_from"]?
+      catalog_md = catalog_md + "Adapted from #{adapted.as_s} (Apache-2.0).\n\n" if adapted
+      catalog_md = catalog_md + "```iyi\n#{example["source"].as_s}```\n\n"
+      input = example["stdin"]?
+      catalog_md = catalog_md + "Input:\n\n```text\n#{input.as_s}```\n\n" if input
+      truncated = recorded["stdout_truncated"]?
+      label = label + " (output truncated)" if truncated && truncated.as_bool
+      catalog_md = catalog_md + "#{label}:\n\n```output\n#{text}```\n\n"
+    end
+  end
+  front_md = front_md + catalog_md
   write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, false), front_md, false)
-  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n"
+  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n" + catalog_md
   write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, true), play_md, false)
 
   index_body = "<section class=\"page\"><h1>The chapters</h1><p>Read the guides and run their examples.</p>"
@@ -255,7 +276,8 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
     title = "Level #{level["n"].as_i}: #{level["title"].as_s}"
     write_page(guides, track, target, assets, commit, "/tour/#{id}", title, level["prompt"].as_s, level_body(track, level, guides), level_md(level, guides), true)
     race_md = "# Race your agent: #{level["title"].as_s}\n\nSource: #{BASE}/tour/#{id}/race\n\nAttempts and labels in the link are reported by its author. Outcomes are read from the server. Results last up to 24 hours and can expire sooner if the service restarts. [Build a race link](#{BASE}/agents.md).\n"
-    write_page(guides, track, target, assets, commit, "/tour/#{id}/race", "Race: #{level["title"].as_s}", "Compare attempts on this level.", race_body(level), race_md, true)
+    race_md = race_md + race_recording_md(track, level)
+    write_page(guides, track, target, assets, commit, "/tour/#{id}/race", "Race: #{level["title"].as_s}", "Compare attempts on this level.", race_body(track, level), race_md, true)
   end
   finale = track["finale"]
   finale_md = "# Finale: Keep the dots\n\nSource: #{BASE}/tour/finale\n\n#{finale["prompt"].as_s}\n\n## Starter\n\n```iyi\n#{finale["starter"].as_s}```\n\n## Goal\n\n```output\n#{finale["goal"]["stdout"].as_s}```\n\n## Publish\n\nRun `iyi init`, write and test a module, then use `iyi mod release` and a git tag to publish it.\n"
@@ -325,7 +347,8 @@ def search_json(entries : Array(SearchEntry)) : String
     e.headings.each_with_index do |h, i|
       heads << "{\"t\":#{json_string(h)},\"u\":#{json_string("/#{e.slug}##{e.heading_ids[i]}")}}"
     end
-    parts << "{\"t\":#{json_string(e.title)},\"g\":#{json_string(e.part)},\"u\":#{json_string("/#{e.slug}")},\"s\":#{json_string(e.summary)},\"h\":[#{heads.join(",")}],\"x\":#{json_string(e.text)}}"
+    url = e.kind == "chapter" ? "/#{e.slug}" : e.url
+    parts << "{\"k\":#{json_string(e.kind)},\"t\":#{json_string(e.title)},\"g\":#{json_string(e.part)},\"u\":#{json_string(url)},\"s\":#{json_string(e.summary)},\"h\":[#{heads.join(",")}],\"x\":#{json_string(e.text)}}"
   end
   "[" + parts.join(",\n") + "]\n"
 end
@@ -397,6 +420,31 @@ pub def build(source : String, target : String, commit : String, compiler : Stri
     write_chapter(guides, track, chapter, r, target, assets, commit, source)
     entries << SearchEntry.new(chapter.slug, chapter.title, chapter.part.title, chapter.summary, r.headings.map { |h| h.text }, r.headings.map { |h| h.id }, search_text(r.md), order)
   end
+  levels(track).each do |level|
+    id = level["id"].as_s
+    entries << SearchEntry.new("", level["title"].as_s, "Track", level["prompt"].as_s, [] of String, [] of String, id, entries.size, "level", "/tour/#{id}")
+    entries << SearchEntry.new("", "Race: #{level["title"].as_s}", "Track", level["prompt"].as_s, [] of String, [] of String, id, entries.size, "race", "/tour/#{id}/race")
+  end
+  track["examples"]["examples"].as_a.each do |example|
+    slug = example["slug"].as_s
+    entries << SearchEntry.new("", example["title"].as_s, "Programs", example["line"].as_s, [] of String, [] of String, slug, entries.size, "program", "/play#example=#{slug}")
+  end
+  [
+    {"Learn iyi", "/", "Run a program and explore the guide."},
+    {"Scratch", "/play", "Write and run a program."},
+    {"Keep the dots", "/tour", "Ten levels and five acts."},
+    {"Finale", "/tour/finale", "Keep the dots and publish a module."},
+    {"The chapters", "/guides", "Guides to the iyi language."},
+    {"Bring your agent", "/agents", "Use the HTTP API and MCP server."},
+    {"Limits and privacy", "/about", "What the site stores and sends."},
+    {"Problems", "/problems", "Run API problem details."},
+  ].each do |page|
+    entries << SearchEntry.new("", page[0], "Pages", page[2], [] of String, [] of String, page[1], entries.size, "page", page[1])
+  end
+  PROBLEMS.each do |problem|
+    entries << SearchEntry.new("", problem[2], "Problems", problem[0], [] of String, [] of String, problem[0], entries.size, "page", "/problems/#{problem[0]}")
+  end
+  File.write("#{target}/examples.json", File.read("#{source}/track/examples.json"))
   index = search_json(entries)
   raise "search.json is #{index.size} bytes, over the #{SEARCH_LIMIT} limit" if index.size > SEARCH_LIMIT
   File.write("#{target}/search.json", index)

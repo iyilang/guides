@@ -4,12 +4,13 @@ import std/file::{File}
 import std/http::{Request}
 import std/json::{JSON}
 
-import src/examples::{check_tryit, fails_failure}
+import src/examples::{check_tryit, fails_failure, recording_matches?}
 import src/learning::{load_track, levels, level_md, public_track, chapter_tryit, tryit_md, tryit_problems, tryit_slugs, first_iyi_block}
 import src/model::{load, Chapter, Group, Guides}
 import src/render::{render_chapter, fails_excerpt_problem}
 import src/search::{SearchEntry}
 import src/serve::{Stored, Site, handle}
+import src/run::{Ran}
 import src/text::{esc, json_string}
 
 track = load_track(".")
@@ -143,4 +144,8 @@ raise "a fails block that compiles was accepted" unless fails_failure("puts 1\n"
 raise "a fails block with another error was accepted" unless fails_failure(tooling_source, "Error: something else\n", "#{scratch}/fails-other")
 accepted = fails_failure(tooling_source, "Error: `double` is exported and does not say what `n` is\n", "#{scratch}/fails-ok")
 raise "the recorded fails block was refused: #{accepted}" if accepted
+recorded = JSON.parse("{\"phase\":\"run\",\"exit_code\":0,\"stdout\":\"42\\n\"}")
+raise "the matching recording was refused" unless recording_matches?(recorded, Ran.new(0, "42\n", ""))
+raise "a recording with different output was accepted" if recording_matches?(recorded, Ran.new(0, "41\n", ""))
+raise "a recording with a different exit was accepted" if recording_matches?(recorded, Ran.new(1, "42\n", ""))
 puts "learning: #{lessons.size} levels, public track, Markdown twins, 4 server routes, #{book.size} try-its and their refusals passed"

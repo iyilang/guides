@@ -12,8 +12,10 @@ pub class SearchEntry
   getter heading_ids : Array(String)
   getter text : String
   getter order : Int32
+  getter kind : String
+  getter url : String
 
-  def initialize(@slug : String, @title : String, @part : String, @summary : String, @headings : Array(String), @heading_ids : Array(String), @text : String, @order : Int32)
+  def initialize(@slug : String, @title : String, @part : String, @summary : String, @headings : Array(String), @heading_ids : Array(String), @text : String, @order : Int32, @kind : String = "chapter", @url : String = "")
   end
 end
 
@@ -24,8 +26,9 @@ pub class Hit
   getter url : String
   getter snippet : String
   getter score : Int32
+  getter kind : String
 
-  def initialize(@slug : String, @title : String, @heading : String, @url : String, @snippet : String, @score : Int32)
+  def initialize(@slug : String, @title : String, @heading : String, @url : String, @snippet : String, @score : Int32, @kind : String)
   end
 end
 
@@ -54,6 +57,10 @@ end
 def items_for(entries : Array(SearchEntry)) : Array(Item)
   items = [] of Item
   entries.each do |entry|
+    if entry.kind != "chapter"
+      items << Item.new(entry.kind, "", entry.title, "", entry.url, fold(entry.title + " " + entry.summary + " " + entry.text), 2, entry.summary)
+      next
+    end
     items << Item.new("chapter", entry.slug, entry.title, "", "/#{entry.slug}", fold(entry.title + " " + entry.summary), 3, entry.summary)
     entry.headings.each_with_index do |heading, i|
       items << Item.new("heading", entry.slug, entry.title, heading, "/#{entry.slug}##{entry.heading_ids[i]}", fold(heading), 2, entry.summary)
@@ -108,7 +115,7 @@ pub def rank(entries : Array(SearchEntry), query : String, limit : Int32) : Arra
       next if named[item.slug]? || texted[item.slug]?
       texted[item.slug] = true
     end
-    hits << Hit.new(item.slug, item.title, item.heading, item.url, item.summary, pair[1])
+    hits << Hit.new(item.slug, item.title, item.heading, item.url, item.summary, pair[1], item.kind)
     break if hits.size >= limit
   end
   hits

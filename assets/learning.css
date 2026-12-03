@@ -40,6 +40,14 @@
 .cell[data-kind="level"] .out-body, .cell[data-kind="finale"] .out-body { min-height: 80px; }
 .landing .recorded { margin-top: 6px; }
 .landing-sec p, .page p { max-width: 72ch; }
+.example-gallery { display: grid; gap: 12px; padding: 0; list-style: none; }
+.example-gallery li { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+.example-gallery p { margin: 4px 0; }
+.example-gallery pre, [data-recorded-race] pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.example-gallery summary { cursor: pointer; }
+.front-steps { margin-top: 18px; }
+.scratch-menu { margin-bottom: 12px; }
+.scratch-menu select { width: 100%; }
 #main .page.prose pre { max-width: 100%; overflow: auto; }
 button.scrim { border: 0; width: 100%; cursor: pointer; }
 body.drawer button.scrim { display: block; }

@@ -34,19 +34,22 @@ const queries = [
   "   ",
   "hello world",
   "iyi run",
+  "fizzbuzz",
+  "say something",
+  "privacy",
 ];
 
 const failures = [];
 let compared = 0;
 for (const query of queries) {
-  const local = rank(entries, query, 8).map((h) => ({ slug: h.slug, title: h.title, heading: h.heading, url: h.url, snippet: h.snippet, score: h.score }));
+  const local = rank(entries, query, 8).map((h) => ({ kind: h.kind, slug: h.slug, title: h.title, heading: h.heading, url: h.url, snippet: h.snippet, score: h.score }));
   const response = await fetch(`${base}/search?q=${encodeURIComponent(query)}`, { headers: { Accept: "application/json" } });
   if (query.trim() === "") {
     if (response.status !== 400) failures.push(`query ${JSON.stringify(query)}: server answered ${response.status}, expected 400`);
     continue;
   }
   const server = await response.json();
-  const remote = server.results.map((r) => ({ slug: r.slug, title: r.title, heading: r.heading, url: r.url, snippet: r.snippet, score: r.score }));
+  const remote = server.results.map((r) => ({ kind: r.kind, slug: r.slug, title: r.title, heading: r.heading, url: r.url, snippet: r.snippet, score: r.score }));
   if (JSON.stringify(local) !== JSON.stringify(remote)) {
     failures.push(`query ${JSON.stringify(query)}:\n    browser ${JSON.stringify(local)}\n    server  ${JSON.stringify(remote)}`);
   }
