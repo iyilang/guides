@@ -263,8 +263,8 @@ pub def front_body(track : Any, guides : Guides, scratch : Bool) : String
     dots = act["levels"].as_a.map { |level| "<span class=\"tittle\" data-tittle=\"#{esc(level["id"].as_s)}\"></span>" }.join("")
     html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p><div class=\"tittles\" aria-hidden=\"true\">#{dots}</div></li>\n"
   end
-  html = html + "</ol><p class=\"kept-line\"><span data-slot=\"kept\">0</span> of 10 dots kept. <a href=\"/tour\">The whole track</a> · <button type=\"button\" class=\"linkish\" data-act=\"progress\">Your progress</button></p></section>"
-  html = html + "<section class=\"landing-sec\" data-chapter-cards><h2>The chapters</h2><p>Sixteen chapters in six parts go deeper than the track.</p>#{chapter_cards(guides)}</section>"
+  html = html + "</ol><p class=\"kept-line\"><span data-slot=\"kept\">0</span> of #{levels(track).size} dots kept. <a href=\"/tour\">The whole track</a> · <button type=\"button\" class=\"linkish\" data-act=\"progress\">Your progress</button></p></section>"
+  html = html + "<section class=\"landing-sec\" data-chapter-cards><h2>The chapters</h2><p>#{guides.chapters.size} chapters in #{guides.groups.size} parts go deeper than the track.</p>#{chapter_cards(guides)}</section>"
   html = html + "<section class=\"landing-sec\" aria-labelledby=\"examples-h\"><h2 id=\"examples-h\">Just run something</h2><p>Pick a recorded program to open it in Scratch. It will not run until you press Run.</p>"
   catalog = track["examples"]
   catalog["groups"].as_a.each do |group|
@@ -283,7 +283,8 @@ pub def front_body(track : Any, guides : Guides, scratch : Bool) : String
     end
     html = html + "</ul>"
   end
-  html + "</section></div>\n"
+  command = "curl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\""
+  html + "<h3>Run without a browser</h3><div class=\"console\"><pre tabindex=\"0\"><code>#{esc(command)}</code></pre></div><p><a href=\"/agents\">Bring your agent</a></p></section></div>\n"
 end
 
 pub def tour_body(track : Any) : String
