@@ -218,7 +218,15 @@
     return result.stdout === expected && (exitCode === null || result.exit_code === exitCode) ? "pass" : "wrong";
   }
 
-  const helpers = { MAX_TEXT, MAX_FRAGMENT, MAX_IMPORT, RESULT_ID, base64url, unbase64url, inflateCapped, encodePayload, decodePayload, encodeProgress, decodeProgress, cleanProgress, validateImport, classifyOutcome, successfulRun, firstDifference, byteColumnOffset, validateRaceLog, raceOutcome };
+  function stepStates(ran, read, passed, outcome) {
+    return [
+      ran || passed ? "Passed" : "Not run",
+      read || passed ? "Passed" : "Not yet",
+      passed ? "Passed" : outcome === "compile" || outcome === "wrong" ? "Failed" : "Not yet"
+    ];
+  }
+
+  const helpers = { MAX_TEXT, MAX_FRAGMENT, MAX_IMPORT, RESULT_ID, base64url, unbase64url, inflateCapped, encodePayload, decodePayload, encodeProgress, decodeProgress, cleanProgress, validateImport, classifyOutcome, successfulRun, firstDifference, byteColumnOffset, validateRaceLog, raceOutcome, stepStates };
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
   if (!root.document) return;
 
@@ -288,6 +296,31 @@
     const count = ids.filter((id) => progress.levels[id] && progress.levels[id].passed).length;
     document.querySelectorAll('[data-slot="kept"]').forEach((node) => { node.textContent = String(count); });
     document.querySelectorAll("[data-progress-summary]").forEach((node) => { node.textContent = count + " of " + ids.length + " levels marked passed in this browser."; });
+    document.querySelectorAll("[data-actcard]").forEach((node) => {
+      node.hidden = !(progress.levels[node.dataset.actcard] && progress.levels[node.dataset.actcard].passed);
+    });
+    for (const view of editors) if (view.mode === "lesson") paintLevelSteps(view.owner);
+  }
+  function paintLevelSteps(owner) {
+    const list = document.querySelector("[data-level-steps]");
+    if (!list || list.dataset.levelSteps !== owner.id) return;
+    const passed = !!(progress.levels[owner.id] && progress.levels[owner.id].passed);
+    const states = stepStates(owner.ranOnce, owner.readOnce, passed, owner.lastOutcome);
+    list.querySelectorAll("li").forEach((item, index) => {
+      const state = states[index];
+      item.classList.toggle("pass", state === "Passed");
+      item.classList.toggle("fail", state === "Failed");
+      item.querySelector(".st-state").textContent = state;
+    });
+  }
+  function paintFrontSteps(owner) {
+    const list = document.querySelector("[data-front-steps]");
+    if (!list) return;
+    list.querySelectorAll("li").forEach((item, index) => {
+      const done = owner.frontStage > index;
+      item.classList.toggle("pass", done);
+      item.querySelector(".st-state").textContent = done ? "Passed" : index === 0 ? "Not run" : "Not yet";
+    });
   }
   function setBusy(value) {
     busy = value;
@@ -512,6 +545,7 @@
           view.owner.frontStage = 2;
           if (view.owner.coachAction) view.owner.coachAction.hidden = false;
         }
+        paintFrontSteps(view.owner);
       }
       if (action === "format" && unchanged && typeof body.formatted === "string" && size(body.formatted) <= MAX_TEXT) {
         view.textarea.value = body.formatted;
@@ -526,9 +560,21 @@
         }
         if (unchanged && classifyOutcome(body) === "pass" && isRecord(body.check) && body.check.passed === true) {
           state.passed = true;
-          document.querySelectorAll("[data-actcard]").forEach((node) => { node.hidden = false; });
+          // paintProgress reveals only the card for the level that passed.
         }
         saveProgress(); paintProgress();
+      }
+      if (view.mode === "lesson" && view.owner.kind === "level") {
+        const owner = view.owner;
+        const outcome = classifyOutcome(body);
+        if (action === "run") {
+          owner.ranOnce = true;
+          if (owner.failSource !== undefined && snapshot.source !== owner.failSource) owner.readOnce = true;
+          if (outcome === "compile" || outcome === "wrong") owner.failSource = snapshot.source;
+          owner.lastOutcome = unchanged ? outcome : "";
+        }
+        if (action === "explain") owner.readOnce = true;
+        paintLevelSteps(owner);
       }
       renderResult(view, body, snapshot);
     } catch (error) {
@@ -621,6 +667,7 @@
     const container = element("div"); container.append(sheet, keys);
     const view = { owner, mode, container, sheet, textarea: ta, stdin, stdinWrap, status, state, body, highlight, gutter, editor: ed, actions, timer: null };
     editors.push(view); if (mode === "scratch") scratchViews.push(view);
+    if (mode === "scratch") installExamplePicker(view);
     for (const action of ["run", "check", "explain", "format"]) actions[action].addEventListener("click", () => perform(view, action));
     actions.share.addEventListener("click", () => share(view));
     actions.input.addEventListener("click", () => { stdinWrap.hidden = !stdinWrap.hidden; actions.input.setAttribute("aria-expanded", String(!stdinWrap.hidden)); if (!stdinWrap.hidden) stdin.focus(); });
@@ -735,6 +782,7 @@
     figure.after(owner.wrapper);
     const start = cell.dataset.startTab === "scratch" || (kind === "front" && root.location.pathname === "/play") ? "scratch" : "mine";
     selectTab(owner, start, false); coach(owner, "open");
+    if (kind === "level") paintLevelSteps(owner);
     return owner;
   }
 
@@ -864,12 +912,77 @@
     }
     return parts;
   }
+  let catalogPromise;
+  let exampleIndex = -1;
+  function loadCatalog() {
+    if (!catalogPromise) catalogPromise = fetch("/examples.json").then((response) => {
+      if (!response.ok) throw new Error("The recorded programs could not be loaded.");
+      return response.json();
+    }).catch((error) => { catalogPromise = null; throw error; });
+    return catalogPromise;
+  }
+  async function loadExample(owner, slug) {
+    try {
+      const catalog = await loadCatalog();
+      const example = catalog.examples.find((item) => item.slug === slug);
+      if (!example) { notice("That recorded program was not found."); return; }
+      const view = owner.scratch, input = example.stdin || "";
+      const hasWork = !!(view.textarea.value || view.stdin.value);
+      const different = view.textarea.value !== example.source || view.stdin.value !== input;
+      if (hasWork && different && !root.confirm("Replace the code and input in Scratch with this recorded program?")) return;
+      view.textarea.value = example.source;
+      view.stdin.value = input;
+      view.textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      view.stdinWrap.hidden = !input;
+      view.actions.input.setAttribute("aria-expanded", String(!!input));
+      selectTab(owner, "scratch", false);
+      setStatus(view, "Loaded " + slug + ". Nothing has run.");
+    } catch { notice("The recorded programs could not be loaded."); }
+  }
+  function installExamplePicker(view) {
+    const menu = element("div", "scratch-menu");
+    const label = element("label", "", "Try a different program");
+    const select = element("select"); select.id = view.textarea.id + "-examples"; label.htmlFor = select.id;
+    const initial = element("option", "", "Pick a recorded program"); initial.value = ""; select.appendChild(initial);
+    menu.append(label, select); view.container.prepend(menu);
+    let populated = false;
+    async function populate() {
+      if (populated) return;
+      try {
+        const catalog = await loadCatalog();
+        for (const group of catalog.groups) {
+          const options = element("optgroup"); options.label = group.title;
+          for (const example of catalog.examples.filter((item) => item.group === group.id)) {
+            const option = element("option", "", example.title + ": " + example.line);
+            option.value = example.slug; options.appendChild(option);
+          }
+          select.appendChild(options);
+        }
+        populated = true;
+      } catch { setStatus(view, "The recorded programs could not be loaded."); }
+    }
+    select.addEventListener("focus", populate);
+    select.addEventListener("change", () => { if (select.value) loadExample(view.owner, select.value); select.value = ""; });
+    const next = button("Show me", "example");
+    view.actions.input.before(next);
+    next.addEventListener("click", async () => {
+      try {
+        const catalog = await loadCatalog();
+        exampleIndex = (exampleIndex + 1) % catalog.examples.length;
+        await loadExample(view.owner, catalog.examples[exampleIndex].slug);
+      } catch { setStatus(view, "The recorded programs could not be loaded."); }
+    });
+  }
   let fragmentEpoch = 0;
   async function consumeFragment(owners) {
     const epoch = ++fragmentEpoch;
     const params = fragmentParams(root.location.hash);
     if (params.has("p") && (root.location.pathname === "/" || root.location.pathname === "/play")) {
       root.location.replace("/tour#p=" + params.get("p")); return;
+    }
+    if (params.has("example") && !params.has("src")) {
+      const owner = owners[0];
+      if (owner && (root.location.pathname === "/" || root.location.pathname === "/play")) await loadExample(owner, params.get("example"));
     }
     if (params.has("src")) {
       const source = await decodePayload(params.get("src"), "program");

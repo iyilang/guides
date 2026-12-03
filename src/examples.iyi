@@ -107,6 +107,28 @@ pub def check_tryit(slug : String, item : Any, dir : String) : Tuple(Bool, Strin
   {true, "try-it #{slug} ok (plain run: #{recorded_order ? "the recorded order" : "the other order"}; #{orders[1]})"}
 end
 
+pub def recording_matches?(recorded : Any, ran : Ran) : Bool
+  return false unless ran.exit_code == recorded["exit_code"].as_i
+  stdout = recorded["stdout"]?
+  stderr = recorded["stderr"]?
+  return false if stdout && ran.stdout != stdout.as_s
+  return false if stderr && ran.stderr != stderr.as_s
+  true
+end
+
+def verify_recording(item : Any, label : String, dir : String) : String
+  Dir.mkdir_p(dir)
+  write_program(dir, "main.iyi", item["source"].as_s)
+  recorded = item["recorded"]
+  phase = recorded["phase"].as_s
+  raise "#{label}: unknown recorded phase #{phase}" unless phase == "run" || phase == "compile"
+  args = phase == "run" ? ["run", "main.iyi"] : ["build", "--no-color", "-o", "prog", "main.iyi"]
+  input = item["stdin"]?
+  ran = run_command("iyi", args, input ? input.as_s : nil, dir)
+  raise "#{label}: compiler output differs from the recording:\n#{ran.stdout}#{ran.stderr}" unless recording_matches?(recorded, ran)
+  "#{label} recording reproduced"
+end
+
 # Runs every checkable example of every chapter against the compiler on PATH.
 # Check and fmt for iyi blocks, run and output for run and predict blocks,
 # a failing build for fails blocks, and the solution of each challenge
@@ -203,6 +225,24 @@ pub def examples(root : String) : Array(String)
     verdict = check_tryit(slug, item, "#{scratch}/tryit-#{slug}")
     raise verdict[1] unless verdict[0]
     log << verdict[1]
+  end
+  track["examples"]["examples"].as_a.each do |item|
+    slug = item["slug"].as_s
+    if item["group"].as_s == "limits"
+      log << "example #{slug}: prior recording, not rerun"
+      next
+    end
+    log << verify_recording(item, "example #{slug}", "#{scratch}/example-#{slug}")
+  end
+  race = track["race_example"]
+  steps = race["steps"].as_a
+  raise "recorded race needs three attempts" unless steps.size == 3
+  goal = levels(track).find { |level| level["id"].as_s == race["level"].as_s } || raise "recorded race level is missing"
+  steps.each_with_index do |step, index|
+    recorded = step["recorded"]
+    passes = recorded["phase"].as_s == "run" && recorded["exit_code"].as_i == 0 && recorded["stdout"].as_s == goal["goal"]["stdout"].as_s
+    raise "recorded race: only the last attempt should pass" unless passes == (index == steps.size - 1)
+    log << verify_recording(step, "race attempt #{index + 1}", "#{scratch}/race-#{index + 1}")
   end
   log
 end

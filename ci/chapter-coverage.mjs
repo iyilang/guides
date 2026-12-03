@@ -21,7 +21,14 @@ for (const chapter of chapters) {
 }
 assert.deepEqual(chapters.map((chapter) => chapter.slug), mock.map((chapter) => chapter.slug), 'published chapters differ from the approved book');
 const searchIndex = JSON.parse((await get('/search.json')).body);
-assert.deepEqual(searchIndex.map((entry) => entry.u), mock.map((chapter) => `/${chapter.slug}`), 'search index omits or reorders chapters');
+assert.deepEqual(searchIndex.filter((entry) => entry.k === 'chapter').map((entry) => entry.u), mock.map((chapter) => `/${chapter.slug}`), 'search index omits or reorders chapters');
+const catalog = JSON.parse((await get('/examples.json')).body);
+assert.deepEqual(searchIndex.filter((entry) => entry.k === 'program').map((entry) => entry.u), catalog.examples.map((example) => `/play#example=${example.slug}`), 'search index omits or reorders recorded programs');
+const track = JSON.parse((await get('/track.json')).body);
+assert.deepEqual(searchIndex.filter((entry) => entry.k === 'level').map((entry) => entry.u), track.acts.flatMap((act) => act.levels.map((level) => `/tour/${level.id}`)), 'search index omits or reorders levels');
+for (const path of ['/', '/play', '/tour', '/tour/finale', '/guides', '/agents', '/about', '/problems']) {
+  assert(searchIndex.some((entry) => entry.k === 'page' && entry.u === path), `${path}: missing from search`);
+}
 const listing = (await get('/guides')).body;
 const sidebar = listing.match(/<aside id="sidebar"[\s\S]*?<\/aside>/)?.[0];
 assert(sidebar, 'chapter sidebar missing');

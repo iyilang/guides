@@ -17,6 +17,9 @@ pub def load_track(root : String) : Any
   raise "the track needs ten levels" unless levels(track).size == 10
   problems = tryit_problems(track, tryit_slugs(track))
   raise problems.join("\n") unless problems.empty?
+  track.as_h["examples"] = JSON.parse(File.read("#{root}/track/examples.json"))
+  track.as_h["race_example"] = JSON.parse(File.read("#{root}/track/race-example.json"))
+  raise "the examples need iyi 0.22.0" unless track["examples"]["compiler"].as_s == "0.22.0"
   track
 end
 
@@ -237,12 +240,32 @@ pub def front_body(track : Any, scratch : Bool) : String
   front = track["front"]
   html = "<div class=\"landing\"><h1 class=\"visually-hidden\">Learn iyi</h1><div class=\"front\">\n"
   html = html + editor("front", "/", front["source"].as_s, nil, nil, nil, front["heart"], nil, scratch, front["expected"].as_s)
+  html = html + "<ol class=\"steps-guided front-steps\" data-front-steps><li><p class=\"st-text\">Run the starter as it is.</p><span class=\"st-state\">Not run</span></li><li><p class=\"st-text\">Change the name and run it again.</p><span class=\"st-state\">Not yet</span></li></ol>"
   html = html + "</div><section class=\"landing-sec\"><h2>Keep the dots</h2><p>The heart has an i on each cheek. In Turkish, its dot makes i different from ı. Ten levels, each with a program to change.</p><ol class=\"path-acts\">\n"
   track["acts"].as_a.each do |act|
     first = act["levels"].as_a[0]
     html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p></li>\n"
   end
-  html + "</ol><p><a href=\"/tour\">The whole track</a> · <a href=\"/guides\">The chapters</a> · <a href=\"/agents\">Bring your agent</a></p></section></div>\n"
+  html = html + "</ol><p><a href=\"/tour\">The whole track</a> · <a href=\"/guides\">The chapters</a> · <a href=\"/agents\">Bring your agent</a></p></section>"
+  html = html + "<section class=\"landing-sec\" aria-labelledby=\"examples-h\"><h2 id=\"examples-h\">Just run something</h2><p>Pick a recorded program to open it in Scratch. It will not run until you press Run.</p>"
+  catalog = track["examples"]
+  catalog["groups"].as_a.each do |group|
+    html = html + "<h3>#{esc(group["title"].as_s)}</h3><p>#{esc(group["line"].as_s)}</p><ul class=\"example-gallery\">"
+    catalog["examples"].as_a.each do |example|
+      next unless example["group"].as_s == group["id"].as_s
+      slug = example["slug"].as_s
+      recorded = example["recorded"]
+      label = group["id"].as_s == "limits" ? "Previously recorded limit example" : "Recorded with iyi 0.22.0"
+      output = recorded["stderr"]? || recorded["stdout"]?
+      text = output ? output.as_s : "Timed out in the previous recording."
+      text = text[0, 512] + "\n…" if text.size > 512
+      adapted = example["adapted_from"]?
+      attribution = adapted ? "<p class=\"small\">Adapted from #{esc(adapted.as_s)} (Apache-2.0).</p>" : ""
+      html = html + "<li><a href=\"/play#example=#{esc(slug)}\">#{esc(example["title"].as_s)}</a><p>#{esc(example["line"].as_s)}</p>#{attribution}<details><summary>#{label}</summary><pre tabindex=\"0\">#{esc(text)}</pre></details></li>"
+    end
+    html = html + "</ul>"
+  end
+  html + "</section></div>\n"
 end
 
 pub def tour_body(track : Any) : String
@@ -269,6 +292,27 @@ pub def level_body(track : Any, level : Any, guides : Guides) : String
   body = body + "</div><div class=\"play\">\n"
   body = body + cell_html("level", "/tour/#{id}", level["starter"].as_s, goal, level["solution"].as_s, level["hint"].as_s, level["heart"], id, false, level["recorded"]["text"].as_s, recording_label(level["recorded"]), "")
   body = body + "</div><div class=\"teach teach-more\">\n"
+  read_step = level["starter_phase"].as_s == "compile" ? "Read what the compiler says." : "Compare what it printed with the goal."
+  body = body + "<h2>Steps</h2><ol class=\"steps-guided\" data-level-steps=\"#{esc(id)}\"><li><p class=\"st-text\">Run the starter as it is.</p><span class=\"st-state\">Not run</span></li><li><p class=\"st-text\">#{esc(read_step)}</p><span class=\"st-state\">Not yet</span></li><li><p class=\"st-text\">Make it print the goal.</p><span class=\"st-state\">Not yet</span></li></ol>\n"
+  acts = track["acts"].as_a
+  acts.each_with_index do |act, index|
+    next unless act["levels"].as_a.last["id"].as_s == id
+    next_act = index + 1 < acts.size ? acts[index + 1] : nil
+    next_url = next_act ? "/tour/#{next_act["levels"].as_a[0]["id"].as_s}" : "/tour/finale"
+    next_title = next_act ? "Next act: #{next_act["title"].as_s}" : "Next: the finale"
+    body = body + "<section class=\"act-card\" data-actcard=\"#{esc(id)}\" hidden><div><p class=\"small\">End of act #{esc(act["id"].as_s)}</p><h2>#{esc(act["title"].as_s)}</h2><p>#{esc(act["card"].as_s)}</p>"
+    act_chapter = guides.chapter(act["chapter"].as_s)
+    body = body + "<p><a href=\"/#{esc(act_chapter.slug)}\">Read #{esc(act_chapter.title)}</a></p>" if act_chapter
+    lesson_id = act["learn"].as_s?
+    if lesson_id
+      lesson = track["learn_lessons"][lesson_id]
+      body = body + "<p>iyi.dev/learn, #{esc(lesson_id)}: <a href=\"#{esc(lesson["url"].as_s)}\">#{esc(lesson["title"].as_s)}</a></p>"
+    end
+    if act["id"].as_s == "IV"
+      body = body + "<p>Before act V, try the previously recorded limits: <a href=\"/play#example=never-stops\">never-stops</a> and <a href=\"/play#example=too-much-output\">too-much-output</a>.</p>"
+    end
+    body = body + "<p><a class=\"button\" href=\"#{esc(next_url)}\">#{esc(next_title)}</a></p></div></section>"
+  end
   body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
   body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p>\n"
   body + "</div></div></div>\n"
@@ -280,9 +324,34 @@ pub def finale_body(track : Any) : String
     cell_html("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s, recording_label(finale["recorded"]), "") + "</div></div></div>\n"
 end
 
-pub def race_body(level : Any) : String
+pub def race_body(track : Any, level : Any) : String
   id = level["id"].as_s
-  "<div class=\"page\"><h1>Race your agent: #{esc(level["title"].as_s)}</h1><section data-race data-level-id=\"#{esc(id)}\" data-expect-exit=\"0\"><p>Attempts and labels in the link are reported by its author. Outcomes are read from the server. Results are available for up to 24 hours and may expire sooner if the service restarts.</p><div class=\"expect\"><p>Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(level["goal"]["stdout"].as_s)}</code></pre></div></section><p><a href=\"/tour/#{esc(id)}\">Back to the level</a></p></div>\n"
+  body = "<div class=\"page\"><h1>Race your agent: #{esc(level["title"].as_s)}</h1><section data-race data-level-id=\"#{esc(id)}\" data-expect-exit=\"0\"><p>Attempts and labels in a race link are reported by its author. Outcomes are read from the server. Results are available for up to 24 hours and may expire sooner if the service restarts.</p><div class=\"expect\"><p>Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(level["goal"]["stdout"].as_s)}</code></pre></div>"
+  race = track["race_example"]
+  if race["level"].as_s == id
+    body = body + "<section data-recorded-race><h2>Recorded example</h2><p>Written for this guide and recorded with iyi 0.22.0. These are saved compiler results, not a live agent or server run.</p><ol class=\"race-steps\">"
+    race["steps"].as_a.each do |step|
+      recorded = step["recorded"]
+      passed = recorded["phase"].as_s == "run" && recorded["exit_code"].as_i == 0 && recorded["stdout"].as_s == level["goal"]["stdout"].as_s
+      result = passed ? recorded["stdout"].as_s : recorded["stderr"].as_s
+      body = body + "<li class=\"race-step shown\"><h3>#{passed ? "Passed" : "Did not compile"}</h3><details><summary>Program</summary><pre tabindex=\"0\"><code>#{esc(step["source"].as_s)}</code></pre></details><pre tabindex=\"0\"><code>#{esc(result)}</code></pre></li>"
+    end
+    body = body + "</ol></section>"
+  end
+  body + "</section><p><a href=\"/tour/#{esc(id)}\">Back to the level</a></p></div>\n"
+end
+
+pub def race_recording_md(track : Any, level : Any) : String
+  race = track["race_example"]
+  return "" unless race["level"].as_s == level["id"].as_s
+  md = "\n## Recorded example\n\nWritten for this guide and recorded with iyi 0.22.0. These are saved compiler results, not a live agent or server run.\n"
+  race["steps"].as_a.each do |step|
+    recorded = step["recorded"]
+    passed = recorded["phase"].as_s == "run" && recorded["exit_code"].as_i == 0 && recorded["stdout"].as_s == level["goal"]["stdout"].as_s
+    result = passed ? recorded["stdout"].as_s : recorded["stderr"].as_s
+    md = md + "\n### #{passed ? "Passed" : "Did not compile"}\n\n```iyi\n#{step["source"].as_s}```\n\n```output\n#{result}```\n"
+  end
+  md
 end
 
 pub def level_md(level : Any, guides : Guides) : String

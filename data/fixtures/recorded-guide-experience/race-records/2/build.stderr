@@ -1,0 +1,10 @@
+Showing last frame. Use --error-trace for full trace.
+
+In main.iyi:5:18
+
+ 5 | puts double("21".to_i?)
+                      ^----
+Error: expected argument #1 to 'double' to be Int32, not (Int32 | Nil)
+
+Overloads are:
+ - double(n : Int32)

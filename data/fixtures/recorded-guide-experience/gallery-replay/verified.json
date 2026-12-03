@@ -1,0 +1,77 @@
+{
+  "compiler": "0.22.0",
+  "examples": [
+    {
+      "slug": "merhaba",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "Merhaba, dünya!\n5 letters in that name\n"
+    },
+    {
+      "slug": "fizzbuzz",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n"
+    },
+    {
+      "slug": "word-count",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "the   5\ncat   2\nsat   2\n"
+    },
+    {
+      "slug": "shapes",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "circle: 3.14\nrect: 6.0\n9.1\nrect\n"
+    },
+    {
+      "slug": "errors-are-values",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "12 doubled is 24\n\"x\" is not a number\n7 doubled is 14\n"
+    },
+    {
+      "slug": "workers",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "sum of squares, 1 to 6: 91\n"
+    },
+    {
+      "slug": "reading-input",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "1: IYI\n2: SOFT-I\n3: GOOD\n3 lines\n"
+    },
+    {
+      "slug": "untidy",
+      "phase": "run",
+      "exit_code": 0,
+      "stdout": "Merhaba, Ada\n"
+    },
+    {
+      "slug": "a-typo",
+      "phase": "compile",
+      "exit_code": 1,
+      "headline": "Error: undefined method 'put' for top-level"
+    },
+    {
+      "slug": "wrong-type",
+      "phase": "compile",
+      "exit_code": 1,
+      "headline": "Error: expected argument #2 to 'area' to be Int32, not String"
+    },
+    {
+      "slug": "a-missing-case",
+      "phase": "compile",
+      "exit_code": 1,
+      "headline": "Error: case is not exhaustive for enum Light."
+    },
+    {
+      "slug": "unsafe-without-a-reason",
+      "phase": "compile",
+      "exit_code": 1,
+      "headline": "Error: `lib LibC` declares C functions the compiler does not check, and `main.iyi` is not marked unsafe (1 more place in this module does the same). If this module handles raw memory, say why above its first statement: `@[Unsafe(\"...\")]` (SPEC.md III.13)"
+    }
+  ]
+}

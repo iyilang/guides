@@ -86,6 +86,7 @@ pub def check_tree(target : String) : Array(String)
         next
       end
       if fragment && !fragment.empty? && found.ends_with?(".html")
+        next if href_path == "/play" && fragment.starts_with?("example=")
         target_html = File.read("#{target}#{found}")
         unless attribute_values(target_html, "id").includes?(fragment)
           problems << "#{name}: link #{href} names no id on #{found}"
