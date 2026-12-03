@@ -24,15 +24,13 @@ The release documentation describes CI running programs on x86-64 glibc and musl
 
 ## What a program links
 
-A plain build with iyi's own prelude links the platform's C library and nothing else from Crystal's published dependency list: no libgc, no libevent, no OpenSSL, no zlib. The garbage collector is iyi's own. For an example, save this as `targets.iyi`:
+A plain build with iyi's own prelude links the platform's C library and nothing else from Crystal's published dependency list: no libgc, no libevent, no OpenSSL, no zlib. The garbage collector is iyi's own. Save this as `targets.iyi`. The output below was recorded on macOS arm64:
 
 ```iyi run
 # Sizes the compiler fixes for the target it builds for.
 puts "Int32: #{sizeof(Int32)} bytes"
 puts "a pointer: #{sizeof(Pointer(UInt8))} bytes"
 ```
-
-On macOS arm64, it prints:
 
 ```output
 Int32: 4 bytes
