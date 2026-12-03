@@ -24,9 +24,8 @@ def quality_value(text : String) : Float64
   whole == "1" ? 1.0 : value
 end
 
-# A markdown representation is selected only when explicitly named. Wildcards
-# can express a preference for HTML, but never opt a client into Markdown.
-pub def markdown_accepted?(header : String) : Bool
+def accept_qualities(header : String) : Tuple(Float64, Float64, Float64, Float64, Float64)
+  json = -1.0
   markdown = -1.0
   html = -1.0
   text_wildcard = -1.0
@@ -43,6 +42,8 @@ pub def markdown_accepted?(header : String) : Bool
       end
     end
     case media
+    when "application/json"
+      json = quality if quality > json
     when "text/markdown", "text/x-markdown"
       markdown = quality if quality > markdown
     when "text/html"
@@ -53,9 +54,30 @@ pub def markdown_accepted?(header : String) : Bool
       wildcard = quality if quality > wildcard
     end
   end
+  {json, markdown, html, text_wildcard, wildcard}
+end
+
+# A markdown representation is selected only when explicitly named. Wildcards
+# can express a preference for HTML, but never opt a client into Markdown.
+pub def markdown_accepted?(header : String) : Bool
+  _, markdown, html, text_wildcard, wildcard = accept_qualities(header)
 
   html = text_wildcard if html < 0.0
   html = wildcard if html < 0.0
   html = 0.0 if html < 0.0
   markdown > 0.0 && markdown >= html
+end
+
+# Search prefers JSON, then Markdown, then HTML when qualities tie. JSON and
+# Markdown must be named explicitly; HTML remains the default if not refused.
+pub def search_representation(header : String) : String?
+  json, markdown, html, text_wildcard, wildcard = accept_qualities(header)
+  html = text_wildcard if html < 0.0
+  html = wildcard if html < 0.0
+  html_refused = html == 0.0
+  html = 0.0 if html < 0.0
+  return "json" if json > 0.0 && json >= markdown && json >= html
+  return "markdown" if markdown > 0.0 && markdown >= html
+  return "html" unless html_refused
+  nil
 end

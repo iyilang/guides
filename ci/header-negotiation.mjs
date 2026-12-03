@@ -48,6 +48,37 @@ const searchJson = await get(searchPath, "Accept", "application/json");
 type(searchJson, "application/json", "canonical JSON search");
 const mixedMediaJson = await get(searchPath, "Accept", "Application/JSON");
 compare(mixedMediaJson, searchJson, "mixed-case media type JSON search");
+const searchPreferences = [
+  ["application/json;q=0", searchHtml],
+  ["application/json;q=0.000", searchHtml],
+  ["application/json;q=0.001", searchJson],
+  ["Application/JSON; Q=0, text/markdown;q=0.8", searchMarkdown],
+  ["application/json;q=0, text/markdown;q=0, text/html;q=1", searchHtml],
+  ["application/json;q=0, text/html;q=0, text/markdown;q=0.8", searchMarkdown],
+  ["application/json;q=0.2, text/html;q=0.9", searchHtml],
+  ["application/json;q=0.2, text/markdown;q=0.9", searchMarkdown],
+  ["application/json;q=0.9, text/markdown;q=0.2", searchJson],
+  ["application/json;q=0.7, text/html;q=0.7", searchJson],
+  ["text/markdown;q=0.7, text/html;q=0.7", searchMarkdown],
+  ["application/json;q=0, application/json;q=0.8", searchJson],
+  ["application/json;q=invalid", searchHtml],
+  ["application/json;q=0.0001", searchHtml],
+  ["application/jsonp", searchHtml],
+  ["text/markdown;q=0, text/html;q=0.7", searchHtml],
+  ["text/html;q=0, */*;q=1, text/markdown;q=1", searchMarkdown],
+  ["application/json;q=0, */*;q=0.7", searchHtml],
+];
+for (const name of ["Accept", "accept", "AcCePt"]) {
+  for (const [accept, expected] of searchPreferences) {
+    compare(await get(searchPath, name, accept), expected, `${name}: ${accept}`);
+  }
+  for (const accept of ["*/*;q=0", "text/html;q=0", "application/json;q=0, text/markdown;q=0, text/html;q=0"]) {
+    const refused = await get(searchPath, name, accept);
+    assert.equal(refused.status, 406, `${name}: ${accept} should refuse every representation`);
+    assert.match(refused.headers.vary || "", /\bAccept\b/i, `${name}: ${accept} missing Vary`);
+    assert.equal(refused.headers["cache-control"], "no-store", `${name}: ${accept} must not be cached`);
+  }
+}
 const missingMarkdown = await get("/no-such-guide", "Accept", "text/markdown");
 assert.equal(missingMarkdown.status, 404, "missing Markdown status");
 assert(missingMarkdown.headers["content-type"]?.startsWith("text/markdown"), "missing page is not Markdown");
