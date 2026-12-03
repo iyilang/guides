@@ -15,6 +15,9 @@
 .recorded pre, .expect pre, .goal pre { padding: 12px; background: var(--raise); border: 1px solid var(--hairline); border-radius: var(--radius); font: 13px/1.6 var(--font-mono); }
 .recorded .recorded-other { margin: 16px 0 8px; max-width: 72ch; }
 .prose .out-head h2 { margin: 0; font: 12px var(--font-mono); letter-spacing: 0; }
+/* The generator wraps a table in .table-wrap; the mock's .table frame, so a
+   wide table scrolls inside its border instead of widening the page. */
+.table-wrap { overflow-x: auto; border: var(--hair) solid var(--hairline); border-radius: 14px; }
 .solution { margin: 12px 0; }
 .solution summary { cursor: pointer; }
 .learn-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

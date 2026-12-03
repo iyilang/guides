@@ -10,6 +10,7 @@ if (!['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname) || base.protoco
 const pages = [
   ['/first-program', 'run'],
   ['/tooling', 'fails'],
+  ['/tasks-and-groups', 'run'],
   ['/testing-concurrent-code', 'run'],
   ['/coming-from-crystal', 'fails'],
 ];
