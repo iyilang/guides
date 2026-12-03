@@ -96,6 +96,8 @@ jobs:
         env:
           CONFIG_SITE_URL: http://127.0.0.1:8095
         run: node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096
+      - name: Chapter editors, themes and accessibility
+        run: node ci/chapter-browser.mjs http://127.0.0.1:8097
       - name: Browser smoke negative controls
         run: |
           if node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096 --negative=csp > "$RUNNER_TEMP/browser-negative-csp.log" 2>&1; then
