@@ -4,9 +4,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import { verifyRoutes, routeFailures } from "./route-browser.mjs";
 
 const [siteArg, fakeArg, negativeArg] = process.argv.slice(2);
 const site = new URL(siteArg || "http://127.0.0.1:8097");
@@ -340,6 +342,7 @@ async function recordedExperience(browser) {
   const before = await posts();
   await goto(page, "/tour/03-types-say-no/race");
   const recording = page.locator("[data-recorded-race]");
+  await page.locator('[data-race-lanes] .lane:nth-child(2) [data-recorded-race]').waitFor({ state: "visible" });
   assert.deepEqual(await recording.locator("h3").allTextContents(), ["Did not compile", "Did not compile", "Passed"]);
   const text = await recording.textContent();
   assert(text.includes("Int32, not String") && text.includes("Int32 | Nil") && text.includes("42"), "the recorded race is missing its real compiler results");
@@ -750,6 +753,12 @@ try {
   await chapterTryits(browser);
   await layoutMatrix(browser);
   await noScript(browser);
+  if (!negative && process.env.RUNNER_TEMP) {
+    const audit = await verifyRoutes({ base: origin, built: join(process.env.RUNNER_TEMP, "site") });
+    assert.deepEqual(audit.metadataProblems, [], "route Markdown or discovery coverage failed");
+    assert.deepEqual(routeFailures(audit), [], "route theme, overflow, contrast, axe or console check failed");
+    console.log(`route matrix ok: ${audit.routes} routes, ${audit.rows.length} theme/viewport combinations`);
+  }
   const requests = await log();
   assert(requests.some((entry) => entry.path === "/api/v1/run"), "no actual run reached the fake API");
   for (const entry of requests) {

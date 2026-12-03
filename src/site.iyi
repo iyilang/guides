@@ -283,7 +283,7 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   finale_md = "# Finale: Keep the dots\n\nSource: #{BASE}/tour/finale\n\n#{finale["prompt"].as_s}\n\n## Starter\n\n```iyi\n#{finale["starter"].as_s}```\n\n## Goal\n\n```output\n#{finale["goal"]["stdout"].as_s}```\n\n## Publish\n\nRun `iyi init`, write and test a module, then use `iyi mod release` and a git tag to publish it.\n"
   write_page(guides, track, target, assets, commit, "/tour/finale", "Finale: Keep the dots", finale["prompt"].as_s, finale_body(track), finale_md, true)
 
-  agent_body = "<div class=\"page prose\"><h1>Bring your agent</h1><p>Use the same run API as the editor, or connect the MCP server. Each level has a Markdown twin and the track has machine-readable data.</p><h2>Run a program</h2><pre><code>curl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><h2>Connect</h2><pre><code>claude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp</code></pre><p>Remote tools include list_guides, read_guide, search_guides, run_snippet and explain_error. <a href=\"/track.json\">Track data</a> · <a href=\"#{TRY}/openapi.json\">OpenAPI</a></p><h2>Share a race</h2><p>Write a JSON log with v, level, by and steps. Each step has source, result and at_ms; result is an id returned by a run. Encode it with the command in the Markdown twin, then append it after <code>#log=</code> to the level's race URL.</p></div>"
+  agent_body = "<div class=\"page prose\"><h1>Bring your agent</h1><p>Use the same run API as the editor, or connect the MCP server. Each level has a Markdown twin and the track has machine-readable data.</p><h2>Run a program</h2><pre tabindex=\"0\"><code>curl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><h2>Connect</h2><pre tabindex=\"0\"><code>claude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp</code></pre><p>Remote tools include list_guides, read_guide, search_guides, run_snippet and explain_error. <a href=\"/track.json\">Track data</a> · <a href=\"#{TRY}/openapi.json\">OpenAPI</a></p><h2>Share a race</h2><p>Write a JSON log with v, level, by and steps. Each step has source, result and at_ms; result is an id returned by a run. Encode it with the command in the Markdown twin, then append it after <code>#log=</code> to the level's race URL.</p></div>"
   race_command = "node -e 'const z=require(\"node:zlib\");const log=JSON.parse(process.argv[1]);console.log(\"v1.\"+z.deflateRawSync(Buffer.from(JSON.stringify(log))).toString(\"base64url\"))' \"$RACE_LOG\""
   agent_md = "# Bring your agent\n\nSource: #{BASE}/agents\n\nUse the same run API as the editor or connect the MCP server. Read the [track](#{BASE}/track.json) and each level's Markdown twin.\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'\nclaude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp\n```\n\nRemote tools include `list_guides`, `read_guide`, `search_guides`, `run_snippet` and `explain_error`. The [OpenAPI document](#{TRY}/openapi.json) describes the HTTP API.\n\n## Share a race\n\nSet `RACE_LOG` to JSON with `v: 1`, `level`, `by` and `steps`. Each step contains `source`, `result` (an id from the run API), and `at_ms`. Encode it:\n\n```sh\n#{race_command}\n```\n\nUse the output as `log` in `/tour/<level>/race#log=<output>`. The label and times are reported by the link; results come from the server and can expire before 24 hours if it restarts.\n"
   write_page(guides, track, target, assets, commit, "/agents", "Bring your agent", "Use the guide with an agent.", agent_body, agent_md, true)
@@ -365,6 +365,7 @@ def write_discovery(guides : Guides, track : Any, target : String, commit : Stri
   File.write("#{target}/guides.json", "{\"compiler\":#{json_string(COMPILER)},\"commit\":#{json_string(commit)},\"parts\":[#{parts.join(",")}]}\n")
 
   llms = "# iyi guides\n\n> Guides to the iyi programming language, with runnable examples. Every page has a Markdown twin at the same address with .md, and the same page is served as Markdown to a client that asks for text/markdown.\n\n"
+  llms = llms + "## Start here\n\n- [Learn iyi](#{BASE}/index.md): the first program and recorded examples\n- [Scratch](#{BASE}/play.md): write or load a program\n- [The chapters](#{BASE}/guides.md): all sixteen chapters\n\n"
   guides.groups.each do |part|
     items = guides.chapters.select { |c| c.part.dir == part.dir }
     next if items.empty?
@@ -377,11 +378,15 @@ def write_discovery(guides : Guides, track : Any, target : String, commit : Stri
   llms = llms + "## Tour\n\n- [Keep the dots](#{BASE}/tour.md): ten levels and a finale\n- [Track data](#{BASE}/track.json): goals and starters\n"
   levels(track).each do |level|
     llms = llms + "- [#{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md): #{level["prompt"].as_s}\n"
+    llms = llms + "- [Race: #{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}/race.md): compare attempts\n"
   end
   llms = llms + "- [Finale](#{BASE}/tour/finale.md): keep the dots\n\n## Agents\n\n- [Bring your agent](#{BASE}/agents.md): HTTP and MCP access\n- [Run API](#{BASE}/api/v1): API index and limits\n- [OpenAPI](#{TRY}/openapi.json): HTTP API schema\n- [MCP server](#{BASE}/mcp): streamable HTTP tools\n- [Limits and privacy](#{BASE}/about.md)\n- [Problems](#{BASE}/problems.md): RFC 9457 problem types\n"
+  PROBLEMS.each do |problem|
+    llms = llms + "- [#{problem[1]}: #{problem[2]}](#{BASE}/problems/#{problem[0]}.md)\n"
+  end
   File.write("#{target}/llms.txt", llms)
 
-  paths = ["/guides", "/tour"] + levels(track).map { |level| "/tour/#{level["id"].as_s}" } + ["/tour/finale", "/agents", "/about", "/problems"] + PROBLEMS.map { |problem| "/problems/#{problem[0]}" } + guides.chapters.map { |c| "/#{c.slug}" }
+  paths = ["/play", "/guides", "/tour"] + levels(track).map { |level| "/tour/#{level["id"].as_s}" } + levels(track).map { |level| "/tour/#{level["id"].as_s}/race" } + ["/tour/finale", "/agents", "/about", "/problems"] + PROBLEMS.map { |problem| "/problems/#{problem[0]}" } + guides.chapters.map { |c| "/#{c.slug}" }
   full = "# iyi guides (full text)\n\n> Learning track and chapters. Source: #{BASE}\n\n"
   paths.each do |path|
     full = full + "\n---\n\n" + File.read("#{target}#{path}.md") + "\n"
