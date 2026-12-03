@@ -62,28 +62,35 @@ export async function verifyRoutes({ base, built, metadataOnly = false, offset =
             const axe = await new AxeBuilder({ page }).withTags(tags).analyze();
             const contrastTargets = axe.incomplete.filter((v) => v.id === 'color-contrast').flatMap((v) => v.nodes.map((n) => n.target));
             const contrast = await page.evaluate((targets) => {
-              const unresolved = targets.filter((target) => {
-                const node = target.length === 1 ? document.querySelector(target[0]) : null;
-                return !node || !node.matches('.ed-hl, textarea.ed-ta');
-              });
               function channels(color) { return (color.match(/[\d.]+/g) || []).map(Number); }
               function luminance(rgb) {
                 const [r, g, b] = rgb.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
                 return 0.2126 * r + 0.7152 * g + 0.0722 * b;
               }
-              const editors = [...document.querySelectorAll('.ed-hl')].filter((node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden').map((node) => {
-                const foreground = getComputedStyle(node).color;
+              function measure(node) {
+                if (node.matches('textarea.ed-ta')) node = node.parentElement.querySelector('.ed-hl');
+                if (!node) return { ratio: null };
+                const style = getComputedStyle(node), foreground = style.color;
                 let parent = node, background = '';
                 while (parent) {
-                  const value = getComputedStyle(parent).backgroundColor, parts = channels(value);
+                  const current = getComputedStyle(parent), value = current.backgroundColor, parts = channels(value);
+                  if (current.backgroundImage !== 'none' || Number(current.opacity) !== 1 || (parts.length >= 4 && parts[3] > 0 && parts[3] < 1)) break;
                   if (parts.length >= 3 && (parts.length < 4 || parts[3] === 1)) { background = value; break; }
                   parent = parent.parentElement;
                 }
                 const fg = channels(foreground), bg = channels(background);
-                if (fg.length < 3 || bg.length < 3) return { foreground, background, ratio: null };
+                const size = parseFloat(style.fontSize), weight = parseInt(style.fontWeight, 10);
+                const minimum = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+                if (fg.length < 3 || bg.length < 3 || (fg.length >= 4 && fg[3] !== 1)) return { foreground, background, ratio: null, minimum };
                 const a = luminance(fg), b = luminance(bg);
-                return { foreground, background, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
-              });
+                return { foreground, background, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), minimum };
+              }
+              const unresolved = targets.map((target) => {
+                let node = null;
+                try { node = target.length === 1 ? document.querySelector(target[0]) : null; } catch {}
+                return { target, ...(node ? measure(node) : { ratio: null }) };
+              }).filter((item) => item.ratio === null || item.ratio < item.minimum);
+              const editors = [...document.querySelectorAll('.ed-hl')].filter((node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden').map(measure);
               return { unresolved, editors };
             }, contrastTargets);
             rows.push({ path, requestedTheme: theme, width, expectedStatus: path === '/program-first' ? 404 : 200, status: response.status(), ...geometry, errors: path === '/program-first' ? errors.filter((error) => !error.includes('status of 404')) : errors, contrast, violations: axe.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })) })) });
