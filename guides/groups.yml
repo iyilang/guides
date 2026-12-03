@@ -2,3 +2,13 @@
 # is refused by the build. A group with no chapters is left out of the site.
 - dir: getting-started
   title: Getting started
+- dir: language-basics
+  title: Language basics
+- dir: concurrency
+  title: Concurrency
+- dir: packages
+  title: Packages
+- dir: testing
+  title: Testing
+- dir: crystal-and-targets
+  title: Crystal and other targets

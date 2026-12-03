@@ -78,6 +78,7 @@ jobs:
           EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8099
           node ci/search-security.mjs http://127.0.0.1:8099
           node ci/header-negotiation.mjs http://127.0.0.1:8099
+          node ci/chapter-coverage.mjs http://127.0.0.1:8099
           node ci/proxy-header.mjs http://127.0.0.1:8099
           node ci/search-parity.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
           node ci/search-limit.mjs "$RUNNER_TEMP/guides"
@@ -133,6 +134,7 @@ jobs:
           for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
           EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8080
           node ci/header-negotiation.mjs http://127.0.0.1:8080
+          node ci/chapter-coverage.mjs http://127.0.0.1:8080
       - name: Container logs on failure
         if: failure()
         run: docker logs guides || true
