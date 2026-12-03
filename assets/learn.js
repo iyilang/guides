@@ -1034,11 +1034,14 @@
     }
     let lanes = section.querySelector("[data-race-lanes]");
     if (!lanes) { lanes = element("div", "lanes"); lanes.dataset.raceLanes = ""; section.appendChild(lanes); }
+    const recorded = section.querySelector("[data-recorded-race]");
+    if (recorded) { section.insertBefore(recorded, lanes); recorded.hidden = !!log; }
     lanes.replaceChildren();
     const mine = progress.levels[level] ? progress.levels[level].attempts.map((attempt) => ({ result: attempt.result })) : [];
-    const laneSpecs = [["You", "From this browser's saved attempts.", mine], ["Agent" + (log && log.by ? ": " + log.by : ""), "The label, times, and source are reported by the link; the result comes from the server.", log ? log.steps : []]];
+    const laneSpecs = [["You", "From this browser's saved attempts.", mine], ["Agent" + (log && log.by ? ": " + log.by : ""), log ? "The label, times, and source are reported by the link; the result comes from the server." : recorded ? "Recorded for this guide with iyi 0.22.0." : "No agent log was provided.", log ? log.steps : []]];
     for (const [title, note, steps] of laneSpecs) {
       const lane = element("section", "lane"); lane.append(element("h2", "", title), element("p", "small", note));
+      if (title === "Agent" && !log && recorded) { lane.appendChild(recorded); lanes.appendChild(lane); continue; }
       const list = element("ol", "race-steps");
       if (!steps.length) message(lane, "No attempts to show.");
       lane.appendChild(list); lanes.appendChild(lane);

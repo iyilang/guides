@@ -187,7 +187,11 @@ def search_response(site : Site, request : Request) : Response
     return served(site, Stored.new(body, "text/markdown; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
   end
   items = hits.map { |h| "<li><a href=\"#{esc(h.url)}\">#{esc(h.title)}</a>#{h.heading.empty? ? "" : " in " + esc(h.heading)}<p>#{esc(h.snippet)}</p></li>\n" }
-  page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n<main id=\"main\"><h1>Search</h1>\n<form role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label><input id=\"q\" name=\"q\" type=\"search\" value=\"#{esc(query)}\"><button type=\"submit\">Search</button></form>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n</body>\n</html>\n"
+  theme = site.files.keys.find { |k| k.starts_with?("/assets/theme.") && k.ends_with?(".js") }
+  fonts = site.files.keys.find { |k| k.starts_with?("/assets/fonts.") && k.ends_with?(".css") }
+  theme_html = theme ? "<script src=\"#{esc(theme)}\"></script>\n" : ""
+  fonts_html = fonts ? "<link rel=\"stylesheet\" href=\"#{esc(fonts)}\">\n" : ""
+  page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n#{theme_html}#{fonts_html}<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n<main id=\"main\"><h1>Search</h1>\n<form role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label><input id=\"q\" name=\"q\" type=\"search\" value=\"#{esc(query)}\"><button type=\"submit\">Search</button></form>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n</body>\n</html>\n"
   served(site, Stored.new(page, "text/html; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
 end
 
