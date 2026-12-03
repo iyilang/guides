@@ -58,7 +58,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/02-a-typo/main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"message\":\"undefined method 'put' for top-level\\nDid you mean 'puts'?\",\"suggested_edit\":{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/02-a-typo/main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"replacement\":\"puts\"}}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"message\":\"undefined method 'put' for top-level\\nDid you mean 'puts'?\",\"suggested_edit\":{\"file\":\"main.iyi\",\"line\":3,\"column\":3,\"size\":3,\"replacement\":\"puts\"}}]\n"
           }
         }
       ]
@@ -93,7 +93,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/03-types-say-no/main.iyi\",\"line\":5,\"column\":13,\"size\":0,\"message\":\"expected argument #1 to 'double' to be Int32, not String\\n\\nOverloads are:\\n - double(n : Int32)\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":5,\"column\":13,\"size\":0,\"message\":\"expected argument #1 to 'double' to be Int32, not String\\n\\nOverloads are:\\n - double(n : Int32)\"}]\n"
           }
         },
         {
@@ -119,7 +119,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/04-keep-the-promise/main.iyi\",\"line\":8,\"column\":6,\"size\":0,\"message\":\"impl Greet for Cat is missing a method required by the trait: greet\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":8,\"column\":6,\"size\":0,\"message\":\"impl Greet for Cat is missing a method required by the trait: greet\"}]\n"
           }
         }
       ]
@@ -154,7 +154,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/05-every-case/main.iyi\",\"line\":14,\"column\":6,\"size\":10,\"message\":\"instantiating 'next_light(Light)'\"},{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/05-every-case/main.iyi\",\"line\":8,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive for enum Light.\\n\\nMissing members:\\n - Amber\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":14,\"column\":6,\"size\":10,\"message\":\"instantiating 'next_light(Light)'\"},{\"file\":\"main.iyi\",\"line\":8,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive for enum Light.\\n\\nMissing members:\\n - Amber\"}]\n"
           }
         },
         {
@@ -180,7 +180,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/06-nil-is-a-value/main.iyi\",\"line\":5,\"column\":18,\"size\":1,\"message\":\"undefined method '*' for Nil (compile-time type is (Int32 | Nil))\\n`parse(\\\"12\\\")` can be nil here, and a call is made again each time it is written, so `if parse(\\\"12\\\")` narrows nothing: bind it and narrow the variable (`if value = parse(\\\"12\\\")`, then use `value`) or give the nil an answer (`parse(\\\"12\\\") || default`)\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":5,\"column\":18,\"size\":1,\"message\":\"undefined method '*' for Nil (compile-time type is (Int32 | Nil))\\n`parse(\\\"12\\\")` can be nil here, and a call is made again each time it is written, so `if parse(\\\"12\\\")` narrows nothing: bind it and narrow the variable (`if value = parse(\\\"12\\\")`, then use `value`) or give the nil an answer (`parse(\\\"12\\\") || default`)\"}]\n"
           }
         },
         {
@@ -206,7 +206,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/07-errors-are-values/main.iyi\",\"line\":9,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive.\\n\\nMissing types:\\n - NotANumber\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":9,\"column\":3,\"size\":0,\"message\":\"case is not exhaustive.\\n\\nMissing types:\\n - NotANumber\"}]\n"
           }
         }
       ]
@@ -241,7 +241,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/08-two-at-once/main.iyi\",\"line\":1,\"column\":1,\"size\":4,\"message\":\"instantiating 'both()'\"},{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/08-two-at-once/main.iyi\",\"line\":1,\"column\":12,\"size\":0,\"message\":\"method ::both must return (Panicked | Tuple(Int32, Int32)) but it is returning (Panicked | Tuple(Int32))\\nTuple(Int32) is not in the declared type\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":1,\"column\":1,\"size\":4,\"message\":\"instantiating 'both()'\"},{\"file\":\"main.iyi\",\"line\":1,\"column\":12,\"size\":0,\"message\":\"method ::both must return (Panicked | Tuple(Int32, Int32)) but it is returning (Panicked | Tuple(Int32))\\nTuple(Int32) is not in the declared type\"}]\n"
           }
         }
       ]
@@ -276,7 +276,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/09-say-why/main.iyi\",\"line\":1,\"column\":1,\"size\":0,\"message\":\"`lib LibC` declares C functions the compiler does not check, and `main.iyi` is not marked unsafe (1 more place in this module does the same). If this module handles raw memory, say why above its first statement: `@[Unsafe(\\\"...\\\")]` (SPEC.md III.13)\",\"spec\":[\"III.13\"],\"suggested_edit\":{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/09-say-why/main.iyi\",\"line\":1,\"column\":1,\"size\":1,\"replacement\":\"@[Unsafe(\\\"declares the C library `LibC`, line 1\\\")]\\nl\"}}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":1,\"column\":1,\"size\":0,\"message\":\"`lib LibC` declares C functions the compiler does not check, and `main.iyi` is not marked unsafe (1 more place in this module does the same). If this module handles raw memory, say why above its first statement: `@[Unsafe(\\\"...\\\")]` (SPEC.md III.13)\",\"spec\":[\"III.13\"],\"suggested_edit\":{\"file\":\"main.iyi\",\"line\":1,\"column\":1,\"size\":1,\"replacement\":\"@[Unsafe(\\\"declares the C library `LibC`, line 1\\\")]\\nl\"}}]\n"
           }
         },
         {
@@ -302,7 +302,7 @@
           },
           "recorded": {
             "kind": "diagnostics",
-            "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/10-written-down/main.iyi\",\"line\":3,\"column\":9,\"size\":5,\"message\":\"`total` is exported and does not say what it returns\\n\\nR-2 asks an exported signature for full types. A consumer types a call to this from the return type alone, since the body stays in this module: without one it infers `Nil`, and the symbol it then asks the linker for is not the symbol this module emitted.\\n\\nAnnotate the return type, or leave the def unexported.\"}]\n"
+            "text": "[{\"file\":\"main.iyi\",\"line\":3,\"column\":9,\"size\":5,\"message\":\"`total` is exported and does not say what it returns\\n\\nR-2 asks an exported signature for full types. A consumer types a call to this from the return type alone, since the body stays in this module: without one it infers `Nil`, and the symbol it then asks the linker for is not the symbol this module emitted.\\n\\nAnnotate the return type, or leave the def unexported.\"}]\n"
           }
         }
       ]
@@ -335,10 +335,14 @@
     },
     "recorded": {
       "kind": "diagnostics",
-      "text": "[{\"file\":\"/private/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-record-l1.nkT7gv/finale/main.iyi\",\"line\":2,\"column\":12,\"size\":4,\"message\":\"undefined method 'gsub' for String\\n`std/regex` and `std/text` each add `gsub` to String, for different arguments: `import` the one whose `gsub` takes these.\"}]\n"
+      "text": "[{\"file\":\"main.iyi\",\"line\":2,\"column\":12,\"size\":4,\"message\":\"undefined method 'gsub' for String\\n`std/regex` and `std/text` each add `gsub` to String, for different arguments: `import` the one whose `gsub` takes these.\"}]\n"
     }
   },
   "tryit": {
+    "introduction": {
+      "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
+      "expected": "Merhaba, dünya!\n5 letters in that name\n"
+    },
     "installing": {
       "source": "# Your first line of iyi.\n# Press Run, then change the name.\nname = \"dünya\"\nputs \"Merhaba, #{name}!\"\nputs \"#{name.size} letters in that name\"\n",
       "expected": "Merhaba, dünya!\n5 letters in that name\n"
@@ -346,6 +350,81 @@
     "first-program": {
       "source": "module main\n\nputs \"Hello, world.\"\n",
       "expected": "Hello, world.\n"
+    },
+    "tooling": {
+      "source": "module untyped\n\npub def double(n)\n  n * 2\nend\n",
+      "phase": "compile",
+      "recorded": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:3:9\n\n 3 | pub def double(n)\n             ^-----\nError: `double` is exported and does not say what `n` is\n\nR-2 asks an exported signature for full types, so that a module reading it from a `.iyimod` infers nothing. Nothing here can be recovered from the body, because the body is what stays behind.\n\nAnnotate the parameter, or leave the def unexported.\n"
+    },
+    "values-and-types": {
+      "source": "i = 42                   # Int32\nbig = 4_000_000_000_i64  # Int64, with a suffix\nf = 3.14                 # Float64\nb = true                 # Bool\nc = 'a'                  # Char\ns = \"text\"               # String\n\nputs typeof(i)\nputs typeof(big)\nputs 7 // 2\nputs 7 / 2\n",
+      "expected": "Int32\nInt64\n3\n3.5\n"
+    },
+    "modules-and-imports": {
+      "source": "# A standard module comes in by name, and the import says which names you use.\nimport std/math::{Math}\n\nputs Math.sqrt(16.0)\nputs Math::PI.round(2)\n",
+      "expected": "4.0\n3.14\n"
+    },
+    "traits-and-impls": {
+      "source": "trait Shape\n  abstract def area : Float64\nend\n\nstruct Circle\n  def initialize(@radius : Float64)\n  end\nend\n\nstruct Square\n  def initialize(@side : Float64)\n  end\nend\n\nimpl Shape for Circle\n  def area : Float64\n    3.14159 * @radius * @radius\n  end\nend\n\nimpl Shape for Square\n  def area : Float64\n    @side * @side\n  end\nend\n\nputs Circle.new(1.0).area.round(2)\nputs Square.new(2.0).area\n",
+      "expected": "3.14\n4.0\n"
+    },
+    "errors-are-values": {
+      "source": "# An error is a value in the return type, and `case` has to handle it.\nstruct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\n[\"12\", \"x\", \"7\"].each do |input|\n  case parse(input)\n  in Int32      then puts \"#{input} doubled is #{it * 2}\"\n  in NotANumber then puts it.message\n  end\nend\n",
+      "expected": "12 doubled is 24\n\"x\" is not a number\n7 doubled is 14\n"
+    },
+    "tasks-and-groups": {
+      "source": "def slow_square(n : Int32) : Int32\n  sleep 10   # milliseconds\n  n * n\nend\n\nresults = [] of Int32\n\ngroup do |g|\n  (1..4).each do |n|\n    g.spawn do\n      results << slow_square(n)\n      0\n    end\n  end\nend\n\nputs results.sorted\n",
+      "expected": "[1, 4, 9, 16]\n"
+    },
+    "channels": {
+      "source": "jobs = Channel(Int32).new(8)\nresults = Channel(Int32).new(8)\n\ngroup do |g|\n  # Two workers. Each takes jobs until the channel closes.\n  2.times do\n    g.spawn do\n      loop do\n        case jobs.receive\n        in Int32         then results.send(it * 10)\n        in ChannelClosed then break\n        in Cancelled     then break\n        end\n      end\n      0\n    end\n  end\n\n  # One producer. Closing says there will be no more.\n  g.spawn do\n    (1..5).each { |n| jobs.send(n) }\n    jobs.close\n    0\n  end\n\n  # Collect five answers.\n  total = 0\n  5.times do\n    case results.receive\n    in Int32         then total += it\n    in ChannelClosed then break\n    in Cancelled     then break\n    end\n  end\n  puts total\nend\n",
+      "expected": "150\n"
+    },
+    "dependencies": {
+      "source": "# A standard module comes in with import: nothing to download.\nimport std/text::*\n\nputs \"merhaba\".gsub('a', 'e')\n",
+      "expected": "merhebe\n"
+    },
+    "using-a-database": {
+      "source": "# An error is a value in the return type, and `case` has to handle it.\nstruct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\n[\"12\", \"x\", \"7\"].each do |input|\n  case parse(input)\n  in Int32      then puts \"#{input} doubled is #{it * 2}\"\n  in NotANumber then puts it.message\n  end\nend\n",
+      "expected": "12 doubled is 24\n\"x\" is not a number\n7 doubled is 14\n"
+    },
+    "writing-tests": {
+      "source": "# A test block runs where it stands, and assert_eq says what it expected.\ndef double(n : Int32) : Int32\n  n * 2\nend\n\ntest \"double doubles\" do\n  assert_eq 4, double(2)\nend\n\ntest \"double keeps the sign\" do\n  assert_eq -6, double(-3)\nend\n",
+      "expected": "ok - double doubles\nok - double keeps the sign\n2 named tests: 2 passed, 0 failed\n"
+    },
+    "testing-concurrent-code": {
+      "source": "module order_test\n\ntest \"replies arrive in the order they were asked for\" do\n  replies = Channel(String).new(2)\n  group do |g|\n    g.spawn { replies.send(\"first\"); 0 }\n    g.spawn { replies.send(\"second\"); 0 }\n  end\n  assert replies.receive == \"first\"\nend\n",
+      "expected": "ok - replies arrive in the order they were asked for\n1 named tests: 1 passed, 0 failed\n",
+      "other_order": {
+        "why": "Nothing in the language says the first task sends first.",
+        "stdout": "FAIL - replies arrive in the order they were asked for\n1 named tests: 0 passed, 1 failed\n",
+        "exit_code": 1,
+        "stderr_starts": "iyi: panic: assertion failed\n"
+      }
+    },
+    "coming-from-crystal": {
+      "source": "module site\n\nrequire \"kemal\"\n\nget \"/\" do |env|\n  \"Hello from an iyi program\"\nend\n\nKemal.run\n",
+      "phase": "compile",
+      "recorded": "Showing last frame. Use --error-trace for full trace.\n\nIn main.iyi:3:1\n\n 3 | require \"kemal\"\n     ^\nError: iyi has no `require`. A module is reached with `import kemal`, and it is a path to a file rather than a library name (SPEC.md R-1). There is no standard library to require: the prelude is what a program gets, and README.md says what is in it. `--crystal` gives a program Crystal's library instead, and there `require` means what it means in Crystal\n"
+    },
+    "targets-and-linking": {
+      "source": "# Sizes the compiler fixes for the target it builds for.\nputs \"Int32: #{sizeof(Int32)} bytes\"\nputs \"a pointer: #{sizeof(Pointer(UInt8))} bytes\"\n",
+      "expected": "Int32: 4 bytes\na pointer: 8 bytes\n"
+    }
+  },
+  "chapter_heart": {
+    "runs": {
+      "open": "This is the chapter's first program, and it runs for real. Press Run, then change a line.",
+      "ran": "That is what iyi {version} printed for it. Change something and run it again."
+    },
+    "stands_in": {
+      "open": "This program goes with the chapter, and it runs for real. Press Run, then change a line.",
+      "ran": "That is what iyi {version} printed for it. Change something and run it again."
+    },
+    "fails": {
+      "open": "This one fails on purpose. Run it and read what the compiler says.",
+      "compile": "That failure is the lesson. The compiler names the rule in its message.",
+      "ran": "That is what iyi {version} printed for it. Change something and run it again."
     }
   }
 }

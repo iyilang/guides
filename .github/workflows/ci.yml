@@ -43,6 +43,7 @@ jobs:
           export PATH="$HOME/iyi/bin:$PATH"
           iyi fmt --check guides.iyi src ci negotiation_test.iyi highlight
           iyi run negotiation_test.iyi
+          node ci/model-fence.mjs
       - name: Build the compiler helpers
         run: |
           export PATH="$HOME/iyi/bin:$PATH"
@@ -78,6 +79,7 @@ jobs:
           EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8099
           node ci/search-security.mjs http://127.0.0.1:8099
           node ci/header-negotiation.mjs http://127.0.0.1:8099
+          node ci/chapter-coverage.mjs http://127.0.0.1:8099
           node ci/proxy-header.mjs http://127.0.0.1:8099
           node ci/search-parity.mjs "$RUNNER_TEMP/site" http://127.0.0.1:8099
           node ci/search-limit.mjs "$RUNNER_TEMP/guides"
@@ -95,6 +97,8 @@ jobs:
         env:
           CONFIG_SITE_URL: http://127.0.0.1:8095
         run: node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096
+      - name: Chapter editors, themes and accessibility
+        run: node ci/chapter-browser.mjs http://127.0.0.1:8097
       - name: Browser smoke negative controls
         run: |
           if node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096 --negative=csp > "$RUNNER_TEMP/browser-negative-csp.log" 2>&1; then
@@ -133,6 +137,7 @@ jobs:
           for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
           EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8080
           node ci/header-negotiation.mjs http://127.0.0.1:8080
+          node ci/chapter-coverage.mjs http://127.0.0.1:8080
       - name: Container logs on failure
         if: failure()
         run: docker logs guides || true

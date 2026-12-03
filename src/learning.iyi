@@ -15,6 +15,8 @@ pub def load_track(root : String) : Any
   raise "the track needs iyi 0.22.0" unless track["compiler"].as_s == "0.22.0"
   raise "unknown progress version" unless track["progress_version"].as_i == 1
   raise "the track needs ten levels" unless levels(track).size == 10
+  problems = tryit_problems(track, tryit_slugs(track))
+  raise problems.join("\n") unless problems.empty?
   track
 end
 
@@ -34,9 +36,108 @@ def heart_templates(heart : Any) : String
   html
 end
 
+# A chapter opens with a try-it: a program that runs and prints its recorded
+# output, or one that fails to compile on purpose, because the failure is the
+# lesson. These are the fields each kind carries. A running program whose
+# output depends on an order the language leaves open also records the other
+# order, and why the order is open.
+RUNS_FIELDS  = ["source", "expected", "other_order"]
+FAILS_FIELDS = ["source", "phase", "recorded"]
+ORDER_FIELDS = ["why", "stdout", "exit_code", "stderr_starts"]
+
+# The heart's lines for a try-it, by the outcome learn.js names: one set for a
+# chapter's own first program, one for a program that stands in for it, and
+# one for a program that fails on purpose.
+HEARTS = {"runs" => ["open", "ran"], "stands_in" => ["open", "ran"], "fails" => ["open", "compile", "ran"]}
+
+# The chapter slugs track.json has a try-it for, in its order.
+pub def tryit_slugs(track : Any) : Array(String)
+  table = track["tryit"]?
+  items = table ? table.as_h? : nil
+  items ? items.keys : [] of String
+end
+
+# "fails" for a try-it that stops at compile time on purpose, "run" otherwise.
+pub def tryit_kind(item : Any) : String
+  item["phase"]? ? "fails" : "run"
+end
+
+def text_of(item : Any, key : String) : String?
+  value = item[key]?
+  value ? value.as_s? : nil
+end
+
+# What is wrong with one try-it entry. An empty list means it can be shown.
+pub def tryit_entry_problems(slug : String, item : Any) : Array(String)
+  fields = item.as_h?
+  return ["try-it #{slug}: the entry is not a JSON object"] unless fields
+  problems = [] of String
+  kind = tryit_kind(item)
+  allowed = kind == "fails" ? FAILS_FIELDS : RUNS_FIELDS
+  fields.each do |key, value|
+    problems << "try-it #{slug}: a #{kind == "fails" ? "failing" : "running"} try-it has no #{key} field" unless allowed.includes?(key)
+  end
+  problems << "try-it #{slug}: source is missing or empty" if (text_of(item, "source") || "").empty?
+  if kind == "fails"
+    problems << "try-it #{slug}: phase must be \"compile\"" unless text_of(item, "phase") == "compile"
+    recorded = text_of(item, "recorded") || ""
+    problems << "try-it #{slug}: recorded must hold the compiler's Error: line" unless recorded.lines.any? { |line| line.starts_with?("Error: ") }
+    return problems
+  end
+  expected = text_of(item, "expected") || ""
+  problems << "try-it #{slug}: expected is missing or empty" if expected.empty?
+  order = item["other_order"]?
+  return problems unless order
+  order_fields = order.as_h?
+  return problems + ["try-it #{slug}: other_order is not a JSON object"] unless order_fields
+  order_fields.each do |key, value|
+    problems << "try-it #{slug}: other_order has no #{key} field" unless ORDER_FIELDS.includes?(key)
+  end
+  ["why", "stdout", "stderr_starts"].each do |key|
+    problems << "try-it #{slug}: other_order needs #{key}" if (text_of(order, key) || "").empty?
+  end
+  code = order["exit_code"]?
+  problems << "try-it #{slug}: other_order needs an integer exit_code" unless code && code.as_i?
+  problems << "try-it #{slug}: other_order prints what expected does" if text_of(order, "stdout") == expected
+  problems
+end
+
+# What keeps the named chapters' try-its from being published: a chapter with
+# no entry, an entry of neither kind, or a heart line that is missing. An
+# empty list means every one of them can be.
+pub def tryit_problems(track : Any, slugs : Array(String)) : Array(String)
+  table = track["tryit"]?
+  items = table ? table.as_h? : nil
+  return ["track/track.json has no tryit object"] unless items
+  problems = [] of String
+  hearts = track["chapter_heart"]?
+  HEARTS.each do |name, keys|
+    heart = hearts ? hearts[name]? : nil
+    keys.each do |key|
+      line = heart ? text_of(heart, key) : nil
+      problems << "chapter_heart #{name} needs a #{key} line" if line.nil? || line.empty?
+    end
+  end
+  slugs.each do |slug|
+    item = items[slug]?
+    if item
+      problems = problems + tryit_entry_problems(slug, item)
+    else
+      problems << "chapter #{slug} has no try-it in track/track.json"
+    end
+  end
+  problems
+end
+
 # Static code and goal remain readable without JavaScript. The browser upgrades
 # this section into the common editor; it never treats this markup as a run.
 pub def editor(kind : String, share_path : String, source : String, expected : String?, solution : String?, hint : String?, heart : Any?, level_id : String?, scratch : Bool, recorded : String?) : String
+  cell_html(kind, share_path, source, expected, solution, hint, heart, level_id, scratch, recorded, "Recorded with iyi 0.22.0", "")
+end
+
+# The cell editor writes, with the label its recording carries and markup
+# that belongs inside the recording, such as another order's output.
+def cell_html(kind : String, share_path : String, source : String, expected : String?, solution : String?, hint : String?, heart : Any?, level_id : String?, scratch : Bool, recorded : String?, label : String, more : String) : String
   attrs = " data-share-path=\"#{esc(share_path)}\""
   attrs = attrs + " data-level-id=\"#{esc(level_id)}\"" if level_id
   attrs = attrs + " data-start-tab=\"scratch\"" if scratch
@@ -47,7 +148,7 @@ pub def editor(kind : String, share_path : String, source : String, expected : S
     html = html + "<div class=\"expect\"><p class=\"expect-title\">Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(expected)}</code></pre></div>\n"
   end
   if recorded
-    html = html + "<div class=\"recorded\"><p>Recorded with iyi 0.22.0</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(recorded)}</code></pre></div>\n"
+    html = html + "<div class=\"recorded\"><p>#{esc(label)}</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(recorded)}</code></pre>#{more}</div>\n"
   end
   if solution
     html = html + "<details class=\"solution\"><summary>Show the solution</summary><figure class=\"code\"><pre tabindex=\"0\"><code>#{esc(solution)}</code></pre></figure></details>\n"
@@ -57,12 +158,79 @@ pub def editor(kind : String, share_path : String, source : String, expected : S
   html + "</section>\n"
 end
 
-pub def chapter_tryit(track : Any, slug : String) : String
-  items = track["tryit"].as_h
-  item = items[slug]?
-  return "" unless item
-  "<section class=\"tryit\"><h2 class=\"tryit-h\">Try it</h2>\n" +
-    editor("run", "/#{slug}", item["source"].as_s, nil, nil, nil, nil, nil, false, item["expected"].as_s) + "</section>\n"
+# How a level's recording is labelled. The compiler writes each diagnostic's
+# file as the absolute path of the directory it was recorded in; the track
+# shows it as main.iyi, the name the program has in the editor.
+def recording_label(recorded : Any) : String
+  recorded["kind"].as_s == "diagnostics" ? "Recorded with iyi 0.22.0, file paths shown as main.iyi" : "Recorded with iyi 0.22.0"
+end
+
+# The source of a chapter's first iyi block, of any kind, or nil when the
+# chapter has none.
+pub def first_iyi_block(body : String) : String?
+  lines = body.lines
+  index = 0
+  while index < lines.size
+    stripped = lines[index].strip
+    if stripped.starts_with?("```") || stripped.starts_with?("~~~")
+      marker = stripped[0, 3]
+      words = stripped[3, stripped.size - 3].split(' ').reject { |w| w.empty? }
+      index += 1
+      start = index
+      while index < lines.size && lines[index].strip != marker
+        index += 1
+      end
+      return lines[start, index - start].join("\n") + "\n" if !words.empty? && words[0] == "iyi"
+    end
+    index += 1
+  end
+  nil
+end
+
+# The try-it a chapter page opens with: an editor cell in section#try-it. The
+# heart calls it the chapter's first program only when body opens with it.
+pub def chapter_tryit(track : Any, slug : String, body : String) : String
+  problems = tryit_problems(track, [slug])
+  raise problems.join("\n") unless problems.empty?
+  item = track["tryit"][slug]
+  source = item["source"].as_s
+  hearts = track["chapter_heart"]
+  html = "<section class=\"tryit\" id=\"try-it\" aria-labelledby=\"try-it-h\"><h2 class=\"tryit-h\" id=\"try-it-h\">Try it</h2>\n"
+  if tryit_kind(item) == "fails"
+    html = html + cell_html("fails", "/#{slug}", source, nil, nil, nil, hearts["fails"], nil, false, item["recorded"].as_s, "Recorded with iyi 0.22.0: it does not compile", "")
+  else
+    heart = first_iyi_block(body) == source ? hearts["runs"] : hearts["stands_in"]
+    html = html + cell_html("run", "/#{slug}", source, nil, nil, nil, heart, nil, false, item["expected"].as_s, "Recorded with iyi 0.22.0", other_order_html(item))
+  end
+  html + "</section>\n"
+end
+
+# The sentence above another order's recording: why the order is open, and
+# what the program did when a seeded schedule changed it.
+def other_order_label(order : Any) : String
+  "#{order["why"].as_s} With iyi 0.22.0 and a seeded schedule that changes the order, it printed this and exited #{order["exit_code"].as_i}:"
+end
+
+# Another order's recording, inside the try-it's recording. Its pre carries
+# the exit code the program ended with.
+def other_order_html(item : Any) : String
+  order = item["other_order"]?
+  return "" unless order
+  "<p class=\"recorded-other\">#{esc(other_order_label(order))}</p><pre class=\"output\" data-exit=\"#{order["exit_code"].as_i}\" tabindex=\"0\"><code>#{esc(order["stdout"].as_s)}</code></pre>"
+end
+
+# The try-it as a chapter's Markdown twin opens with it: the program and what
+# iyi 0.22.0 did with it.
+pub def tryit_md(track : Any, slug : String) : String
+  item = track["tryit"][slug]
+  md = "## Try it\n\n```iyi\n#{item["source"].as_s}```\n\n"
+  if tryit_kind(item) == "fails"
+    return md + "Recorded with iyi 0.22.0. It does not compile, on purpose:\n\n```output\n#{item["recorded"].as_s}```\n\n"
+  end
+  md = md + "Recorded with iyi 0.22.0:\n\n```output\n#{item["expected"].as_s}```\n\n"
+  order = item["other_order"]?
+  md = md + "#{other_order_label(order)}\n\n```output\n#{order["stdout"].as_s}```\n\n" if order
+  md
 end
 
 pub def front_body(track : Any, scratch : Bool) : String
@@ -99,7 +267,7 @@ pub def level_body(track : Any, level : Any, guides : Guides) : String
   chapter_link = guides.chapter(chapter_slug)
   body = "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Level #{level["n"].as_i} of 10 · Act #{esc(level["act"].as_s)}</p><h1>#{esc(title)}</h1></div><p class=\"prompt\">#{esc(level["prompt"].as_s)}</p><div class=\"goal\"><p class=\"label\">Goal: the program prints exactly</p><pre tabindex=\"0\">#{esc(goal)}</pre></div>\n"
   body = body + "</div><div class=\"play\">\n"
-  body = body + editor("level", "/tour/#{id}", level["starter"].as_s, goal, level["solution"].as_s, level["hint"].as_s, level["heart"], id, false, level["recorded"]["text"].as_s)
+  body = body + cell_html("level", "/tour/#{id}", level["starter"].as_s, goal, level["solution"].as_s, level["hint"].as_s, level["heart"], id, false, level["recorded"]["text"].as_s, recording_label(level["recorded"]), "")
   body = body + "</div><div class=\"teach teach-more\">\n"
   body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
   body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p>\n"
@@ -109,7 +277,7 @@ end
 pub def finale_body(track : Any) : String
   finale = track["finale"]
   "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Finale</p><h1>Keep the dots</h1></div><p class=\"prompt\">#{esc(finale["prompt"].as_s)}</p><p>On your machine, use <code>iyi init</code>, write and test a module, then use <code>iyi mod release</code> and a git tag to publish it.</p></div><div class=\"play\">" +
-    editor("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s) + "</div></div></div>\n"
+    cell_html("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s, recording_label(finale["recorded"]), "") + "</div></div></div>\n"
 end
 
 pub def race_body(level : Any) : String
@@ -124,7 +292,7 @@ pub def level_md(level : Any, guides : Guides) : String
   read_more = guides.chapter(slug)
   read = read_more ? "- [#{read_more.title}](__BASE__/#{slug}.md)\n" : "No chapter for this level is published yet.\n"
   expected = level["goal"]["stdout"].as_s
-  "# Level #{level["n"].as_i}: #{level["title"].as_s}\n\nSource: __BASE__/tour/#{id}\n\n#{level["prompt"].as_s}\n\n## Goal\n\n```output\n#{expected}```\n\n## Starter\n\n```iyi\n#{level["starter"].as_s}```\n\n## What the starter does\n\nRecorded with iyi 0.22.0:\n\n```output\n#{level["recorded"]["text"].as_s}```\n\n## Check it\n\nSave the program as main.iyi, then run:\n\n```sh\ncurl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source,expect:{stdout:#{json_string(expected)},exit_code:0}}')\"\n```\n\nThe returned check says whether the output matches.\n\n## Read more\n\n#{read}"
+  "# Level #{level["n"].as_i}: #{level["title"].as_s}\n\nSource: __BASE__/tour/#{id}\n\n#{level["prompt"].as_s}\n\n## Goal\n\n```output\n#{expected}```\n\n## Starter\n\n```iyi\n#{level["starter"].as_s}```\n\n## What the starter does\n\n#{recording_label(level["recorded"])}:\n\n```output\n#{level["recorded"]["text"].as_s}```\n\n## Check it\n\nSave the program as main.iyi, then run:\n\n```sh\ncurl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source,expect:{stdout:#{json_string(expected)},exit_code:0}}')\"\n```\n\nThe returned check says whether the output matches.\n\n## Read more\n\n#{read}"
 end
 
 pub def public_track(track : Any, guides : Guides, commit : String) : String

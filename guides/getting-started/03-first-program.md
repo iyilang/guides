@@ -1,6 +1,6 @@
 ---
 title: Your first program
-order: 2
+order: 3
 summary: Two modules, an import that names what it uses, and the build that never reads the library's source.
 spec: []
 verified: 0.22.0
@@ -22,7 +22,14 @@ puts "Hello, world."
 Hello, world.
 ```
 
-Every `.iyi` file opens with a `module` line, and the name it gives is the file's path without the extension. `main.iyi` is the module `main`; a file at `app/greeter.iyi` is the module `app/greeter`. The compiler holds you to that, so a module's name always tells you where its file is.
+Run the file from its directory:
+
+```console
+$ iyi run main.iyi
+Hello, world.
+```
+
+The `module` line names this file's module. An imported module must match its path without the extension: `app/greeter.iyi` declares `module app/greeter`. The compiler checks that match when the file is imported. In iyi 0.22.0 an entry file can use a different module name or omit the header altogether.
 
 `iyi run` builds the program and runs it. `iyi build` builds it and leaves an executable behind, which is what you ship.
 
@@ -43,7 +50,7 @@ x is 10
 
 Programs grow by adding modules. Make a directory called `app` and put a greeter in `app/greeter.iyi`:
 
-```iyi
+```iyi fragment
 module app/greeter
 
 pub def polite(name : String) : String
@@ -55,7 +62,7 @@ Two things in that file do work. `pub` exports `polite`: without it, nothing out
 
 Now change `main.iyi` to use it:
 
-```iyi
+```iyi fragment
 module main
 
 import app/greeter::{polite}
@@ -63,7 +70,7 @@ import app/greeter::{polite}
 puts polite("world")
 ```
 
-This program needs `app/greeter.iyi` beside it, so it is not a cell: the run API takes one file. Run it in the folder that holds `app/`:
+This program needs `app/greeter.iyi` beside it. Run it in the folder that holds `app/`:
 
 ```console
 $ iyi run main.iyi
@@ -132,7 +139,7 @@ reaches       (nothing unsafe)
 ```
 
 > [!NOTE]
-> This is why rebuilds are short. When you change the body of one function, every module that imports it still checks against the same declarations, so only the module you edited is compiled again.
+> This is why rebuilds can be short. When only an ordinary function body changes, its consumers still check against the same declarations. Artifact reuse lets the build avoid recompiling those consumers.
 
 ## Did the change reach anybody?
 
@@ -188,7 +195,7 @@ puts double(21)
 
 ## Making it a project
 
-Two loose files are fine for an experiment. A program you will keep, share or give dependencies to wants an `iyi.mod`, and `iyi init` writes one in an empty directory:
+Two loose files are fine for an experiment. A program you will keep, share or give dependencies to wants an `iyi.mod`. In an empty directory, `iyi init` writes one and the root module in that directory:
 
 ```console
 $ iyi init hello
@@ -202,7 +209,7 @@ hello from hello
 
 `iyi.mod` names the project's module, the path other projects will import it by. Pass a full path such as `example.com/you/hello` when you mean to publish it. `iyi init` never writes over a file that is already there.
 
-> [!CHECK]
-> Checked against iyi 0.22.0 on macOS arm64: inside a project made with `iyi init hello`, `import hello/app/greeter::{polite}` is refused with "can't find module 'hello/app/greeter'", and `import app/greeter::{polite}` resolves. The error does not suggest a spelling, so the guides teach `app/greeter` for projects too.
+> [!WARNING]
+> In a project made with `iyi init hello`, put the `app/greeter.iyi` above beside `hello.iyi` and call `polite` after `import app/greeter`. In 0.22.0 the missing-import diagnostic suggests `import hello/app/greeter::{polite}`, but that import fails with `can't find module 'hello/app/greeter'`. Use `import app/greeter::{polite}` instead.
 
-The next chapter, on the tooling, shows the other commands you will reach for while you write.
+Next, [Tooling at a glance](04-tooling.md) shows the other commands you will reach for while you write.

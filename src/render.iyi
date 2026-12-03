@@ -23,6 +23,7 @@ end
 
 # One fenced example, as the examples check and the guides JSON need it.
 # kind: "check" (iyi, check and fmt), "run" (iyi run against output),
+# "fails" (a build that must fail with the compiler's headline as output),
 # "predict" (run against output the reader guesses first), "challenge"
 # (solution run against expect), "fragment", "console", "text".
 pub class Block
@@ -61,7 +62,8 @@ class Ctx
   @headings = [] of Heading
   @blocks = [] of Block
   @links = [] of String
-  @ids = {} of String => Int32
+  # The chapter page writes these ids for its try-it, so no heading takes them.
+  @ids = {"try-it" => 1, "try-it-h" => 1}
   @cells = 0
 
   def initialize(@chapter : Chapter, @guides : Guides, @root : String)
@@ -131,6 +133,24 @@ end
 
 def md_output(output : String) : String
   "Recorded with iyi #{COMPILER}:\n\n```output\n#{output}```\n\n"
+end
+
+# The recording a fails cell shows: the compiler's headline, cut from what it
+# printed, since the location line above it names the directory it ran in.
+def excerpt_html(excerpt : String) : String
+  "<div class=\"recorded\"><p class=\"recorded-label\">An excerpt of what iyi #{COMPILER} printed: it does not compile</p><pre class=\"output\" tabindex=\"0\"><code>#{esc(excerpt)}</code></pre></div>\n"
+end
+
+def md_excerpt(excerpt : String) : String
+  "An excerpt of what iyi #{COMPILER} printed. It does not compile:\n\n```output\n#{excerpt}```\n\n"
+end
+
+# What makes the output fence after an iyi fails block unusable, or nil. It
+# holds the compiler's headline as the compiler printed it, "Error: " first.
+pub def fails_excerpt_problem(excerpt : String) : String?
+  return "the output fence after iyi fails is empty" if excerpt.strip.empty?
+  return "the output fence after iyi fails starts with the compiler's \"Error: \" line" unless excerpt.starts_with?("Error: ")
+  nil
 end
 
 # Rewrites every Markdown link destination: a chapter's .md file becomes its
@@ -373,7 +393,7 @@ def fence(info : String, source : String, start_line : Int32, lines : Array(Stri
 
   if lang == "iyi"
     kind = flags.empty? ? "check" : flags[0]
-    raise "#{where}: iyi fences take one kind: run, fragment, predict or challenge" unless flags.empty? || ["run", "fragment", "predict", "challenge"].includes?(kind)
+    raise "#{where}: iyi fences take one kind: run, fails, fragment, predict or challenge" unless flags.empty? || ["run", "fails", "fragment", "predict", "challenge"].includes?(kind)
     if kind == "check"
       raise "#{where}: an iyi fence takes no flags" if flags.size > 0
       ctx.add_block(Block.new("check", chapter, start_line, source, nil, 0, nil, 0))
@@ -383,7 +403,7 @@ def fence(info : String, source : String, start_line : Int32, lines : Array(Stri
       raise "#{where}: iyi fragment takes no flags" if flags.size > 1
       return {index, Part.new("<figure class=\"code\" data-lang=\"iyi\" data-check=\"fragment\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n", "```iyi\n#{source}```\n\n")}
     end
-    if kind == "run" || kind == "predict"
+    if kind == "run" || kind == "predict" || kind == "fails"
       raise "#{where}: iyi #{kind} takes no flags" if flags.size > 1
       next_index = index
       while next_index < lines.size && lines[next_index].strip.empty?
@@ -400,12 +420,19 @@ def fence(info : String, source : String, start_line : Int32, lines : Array(Stri
       raise "#{where}: the output fence is not closed" if next_index >= lines.size
       next_index += 1
       output = out_body.empty? ? "" : out_body.join("\n") + "\n"
+      if kind == "fails"
+        problem = fails_excerpt_problem(output)
+        raise "#{where}: #{problem}" if problem
+      end
       cell = ctx.next_cell
       ctx.add_block(Block.new(kind, chapter, start_line, source, output, 0, nil, cell))
       figure = "<figure class=\"code\" data-lang=\"iyi\" data-check=\"#{kind}\"><pre tabindex=\"0\"><code class=\"language-iyi\">#{highlight(source)}</code></pre></figure>\n"
       if kind == "run"
         html = "<section class=\"cell\" data-kind=\"run\" id=\"cell-#{cell}\" aria-label=\"Runnable example #{cell}\">\n" + figure + recorded_html(output) + "</section>\n"
         md = "```iyi\n#{source}```\n\n" + md_output(output)
+      elsif kind == "fails"
+        html = "<section class=\"cell\" data-kind=\"fails\" id=\"cell-#{cell}\" aria-label=\"Runnable example #{cell}, which does not compile\">\n" + figure + excerpt_html(output) + "</section>\n"
+        md = "```iyi\n#{source}```\n\n" + md_excerpt(output)
       else
         html = "<section class=\"cell\" data-kind=\"predict\" id=\"cell-#{cell}\" aria-label=\"Predict the output #{cell}\">\n" + figure + "<details class=\"predict-answer\"><summary>Show the output</summary><pre class=\"output\" tabindex=\"0\"><code>#{esc(output)}</code></pre></details>\n</section>\n"
         md = "```iyi\n#{source}```\n\n## Answer\n\n" + md_output(output)
@@ -468,7 +495,7 @@ def fence(info : String, source : String, start_line : Int32, lines : Array(Stri
   end
 
   if lang == "output" || lang == "expect"
-    raise "#{where}: an #{lang} fence must follow an iyi run, predict or challenge block"
+    raise "#{where}: an #{lang} fence must follow an iyi run, fails, predict or challenge block"
   end
 
   raise "#{where}: a fence needs a language" if lang.empty?
