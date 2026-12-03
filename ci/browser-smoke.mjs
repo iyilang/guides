@@ -594,6 +594,59 @@ async function layoutMatrix(browser) {
   }
 }
 
+// The chapter try-its, against the track the site was built from: the heart
+// line that is true of each program, a Run that sends no goal, the line for
+// what came back, and the recording a failing try-it keeps until Show me.
+async function chapterTryits(browser) {
+  const track = JSON.parse(await readFile(new URL("../track/track.json", import.meta.url), "utf8"));
+  const hearts = track.chapter_heart;
+  const manifest = await (await fetch(new URL("/guides.json", site))).json();
+  const published = new Set(manifest.parts.flatMap((part) => part.chapters.map((chapter) => chapter.slug)));
+  const { context, page } = await contextFor(browser);
+  const coachLine = (cell) => cell.locator('[data-slot="coach"] .bubble-line');
+  const saysNext = (text) => page.waitForFunction((value) => [...document.querySelectorAll('#try-it [data-slot="coach"] .bubble-line')].some((node) => node.textContent === value), text);
+  async function openTryit(slug, kind) {
+    await goto(page, `/${slug}`);
+    const cell = page.locator(`#try-it > section.cell[data-kind="${kind}"]`);
+    assert.equal(await cell.count(), 1, `/${slug}: section#try-it holds no ${kind} cell`);
+    await ready(page, cell);
+    return cell;
+  }
+  async function runSendsNoGoal(cell, kind, label) {
+    const before = (await log()).length;
+    const result = await runAction(page, cell, "Run", "run", kind);
+    assert.equal(result.status, 200, `${label}: Run failed`);
+    const sent = (await log()).slice(before).filter((entry) => entry.method === "POST");
+    assert(sent.length === 1 && !Object.hasOwn(sent[0].body, "expect"), `${label}: a try-it Run sent a goal`);
+  }
+  const own = await openTryit("first-program", "run");
+  assert.equal(await coachLine(own).textContent(), hearts.runs.open, "first-program: the heart did not open on the chapter's first program");
+  const prose = await page.locator('.prose section.cell [data-slot="coach"]').evaluateAll((nodes) => nodes.filter((node) => !node.hidden).length);
+  assert.equal(prose, 0, "first-program: a cell in the prose shows the heart");
+  await runSendsNoGoal(own, "wrong", "first-program");
+  await saysNext(hearts.runs.ran.replace("{version}", "0.22.0"));
+  if (published.has("installing")) {
+    const standIn = await openTryit("installing", "run");
+    assert.equal(await coachLine(standIn).textContent(), hearts.stands_in.open, "installing: a stand-in did not get the stand-in heart");
+  }
+  const failing = Object.entries(track.tryit).filter(([slug, item]) => item.phase === "compile" && published.has(slug)).map(([slug]) => slug);
+  if (!failing.length) console.log("browser try-it: no chapter whose try-it fails on purpose is published, so the fails check has nothing to open");
+  for (const slug of failing) {
+    const cell = await openTryit(slug, "fails");
+    assert.equal(await coachLine(cell).textContent(), hearts.fails.open, `${slug}: the heart did not open on a failure`);
+    const recorded = cell.locator(".recorded").first();
+    assert(!(await recorded.isVisible()), `${slug}: the recording shows before Show me`);
+    await cell.getByRole("button", { name: "Show me", exact: true }).click();
+    assert((await recorded.isVisible()) && (await recorded.textContent()).includes("Error: "), `${slug}: Show me did not show the recorded error`);
+    await runSendsNoGoal(cell, "compile", slug);
+    await saysNext(hearts.fails.compile);
+    assert(!(await recorded.isVisible()), `${slug}: the recording stayed beside the server's answer`);
+    await layout(page, `${slug} try-it, light desktop`);
+  }
+  await context.close();
+  console.log(`browser try-it ok: heart lines on first-program${published.has("installing") ? " and installing" : ""}, Runs without a goal${failing.length ? `, failing try-its on ${failing.join(", ")}` : ""}`);
+}
+
 async function noScript(browser) {
   const { context, page } = await contextFor(browser, { javascript: false });
   await goto(page, levelPath);
@@ -601,8 +654,10 @@ async function noScript(browser) {
   assert(await cell.locator("figure.code code.language-iyi").first().isVisible(), "starter is missing without JavaScript");
   assert(await page.locator('pre.output[data-expected] code').first().isVisible(), "goal is missing without JavaScript");
   assert(await cell.locator(".recorded pre.output code").first().isVisible(), "recorded output is missing without JavaScript");
+  await goto(page, "/first-program");
+  assert(await page.locator("#try-it .recorded pre.output code").first().isVisible(), "the chapter try-it's recording is missing without JavaScript");
   await context.close();
-  console.log("browser no-JavaScript ok: starter, goal and recording");
+  console.log("browser no-JavaScript ok: starter, goal and recordings");
 }
 
 let browser;
@@ -621,6 +676,7 @@ try {
   await progressFlows(browser, journey);
   await raceFlow(journey);
   await apiBasePath(browser);
+  await chapterTryits(browser);
   await layoutMatrix(browser);
   await noScript(browser);
   const requests = await log();

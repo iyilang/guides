@@ -13,7 +13,9 @@ import src/text::{json_string}
 # posted program with the compiler on PATH, with no sandbox at all, so it
 # must never be deployed. The real front is iyilang/try, reached on the same
 # origin in production. It answers the C-A run shape the cells read: phase,
-# exit_code, stdout, stderr, and the duration fields.
+# exit_code, stdout, stderr, and the duration fields. It builds before it
+# runs, so a program that does not compile answers phase compile, and one
+# that builds and then exits nonzero answers phase run, as try does.
 # Its OpenAPI document is a minimal fake for discovery-link tests.
 def answer(request : Request, dir : String) : Response
   if request.method == "GET" && request.path == "/openapi.json"
@@ -25,13 +27,18 @@ def answer(request : Request, dir : String) : Response
   if request.header("Content-Type") != "application/json"
     return Response.new(415, "{\"status\":415}", {"Content-Type" => "application/problem+json"})
   end
-  source = JSON.parse(request.body)["source"].as_s
+  input = JSON.parse(request.body)
+  stdin = input["stdin"]?
   Dir.mkdir_p(dir)
-  file = "#{dir}/main.iyi"
-  File.write(file, source)
-  ran = run_command("iyi", ["run", file], nil, dir)
-  phase = ran.exit_code == 0 ? "run" : "compile"
-  body = "{\"phase\":#{json_string(phase)},\"exit_code\":#{ran.exit_code},\"signal\":null,\"timed_out\":false,\"stdout\":#{json_string(ran.stdout)},\"stderr\":#{json_string(ran.stderr)},\"stdout_truncated\":false,\"stderr_truncated\":false,\"cached\":false}\n"
+  File.write("#{dir}/main.iyi", input["source"].as_s)
+  built = run_command("iyi", ["build", "--no-color", "-o", "prog", "main.iyi"], nil, dir)
+  return ran_body("compile", built.exit_code, "", built.stderr) unless built.exit_code == 0
+  ran = run_command(File.expand_path("#{dir}/prog"), [] of String, stdin ? stdin.as_s? : nil, dir)
+  ran_body("run", ran.exit_code, ran.stdout, ran.stderr)
+end
+
+def ran_body(phase : String, exit_code : Int32, stdout : String, stderr : String) : Response
+  body = "{\"phase\":#{json_string(phase)},\"exit_code\":#{exit_code},\"signal\":null,\"timed_out\":false,\"stdout\":#{json_string(stdout)},\"stderr\":#{json_string(stderr)},\"stdout_truncated\":false,\"stderr_truncated\":false,\"cached\":false}\n"
   Response.new(200, body, {"Content-Type" => "application/json; charset=utf-8", "Cache-Control" => "no-store"})
 end
 

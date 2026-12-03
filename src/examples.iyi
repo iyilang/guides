@@ -2,13 +2,14 @@ module src/examples
 
 import std/dir::{Dir}
 import std/file::{File}
+import std/json::{Any}
 import std/regex
 import std/text
 
 import src/model::{Chapter, Guides, load}
 import src/render::{Block, COMPILER, render_chapter}
 import src/run::{Ran, run_command}
-import src/learning::{load_track, levels}
+import src/learning::{load_track, levels, tryit_kind}
 
 # The module file a program's first line names, relative to the scratch
 # directory: "module app/greeter" is app/greeter.iyi, and no module line means
@@ -32,11 +33,87 @@ def write_program(dir : String, relative : String, source : String) : String
   path
 end
 
+# Builds a program that must fail to compile, alone as main.iyi in dir, as a
+# page's Run sends it. Returns nil when the build fails and the compiler's
+# stderr holds the excerpt, or what went wrong.
+pub def fails_failure(source : String, excerpt : String, dir : String) : String?
+  Dir.mkdir_p(dir)
+  write_program(dir, "main.iyi", source)
+  built = run_command("iyi", ["build", "--no-color", "-o", "prog", "main.iyi"], nil, dir)
+  return "it compiled, but it is recorded as failing" if built.exit_code == 0
+  return "the compiler's error does not hold the recorded excerpt.\nexcerpt:\n#{excerpt}got:\n#{built.stderr}" unless built.stderr.includes?(excerpt)
+  nil
+end
+
+# The seeds a chaos build runs under to show both orders of a try-it whose
+# output depends on one the language leaves open.
+CHAOS_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]
+
+def other_order?(ran : Ran, order : Any) : Bool
+  ran.exit_code == order["exit_code"].as_i && ran.stdout == order["stdout"].as_s && ran.stderr.starts_with?(order["stderr_starts"].as_s)
+end
+
+# Shows both recordings of a try-it whose output depends on an order the
+# language leaves open, under the seeded scheduler `iyi test --chaos` uses
+# (SPEC.md III.4.17): a -Diyi_chaos build run with IYI_CHAOS set and one
+# worker. Each seed must print one of the two, and each must appear.
+def chaos_orders(slug : String, item : Any, order : Any, dir : String) : Tuple(Bool, String)
+  built = run_command("iyi", ["build", "--no-color", "-Diyi_chaos", "-o", "prog-chaos", "main.iyi"], nil, dir)
+  return {false, "try-it #{slug}: the chaos build failed:\n#{built.stderr}"} unless built.exit_code == 0
+  recorded = [] of Int32
+  other = [] of Int32
+  CHAOS_SEEDS.each do |seed|
+    ran = run_command("env", ["IYI_CHAOS=#{seed}", "IYI_WORKERS=1", "#{dir}/prog-chaos"], nil, dir)
+    if ran.exit_code == 0 && ran.stdout == item["expected"].as_s
+      recorded << seed
+    elsif other_order?(ran, order)
+      other << seed
+    else
+      return {false, "try-it #{slug}: chaos seed #{seed} printed neither recording:\n#{ran.stdout}#{ran.stderr}"}
+    end
+  end
+  return {false, "try-it #{slug}: no chaos seed of #{CHAOS_SEEDS.join(", ")} printed the recorded order"} if recorded.empty?
+  return {false, "try-it #{slug}: no chaos seed of #{CHAOS_SEEDS.join(", ")} printed the other order"} if other.empty?
+  {true, "chaos seeds #{recorded.join(", ")}: the recorded order, #{other.join(", ")}: the other"}
+end
+
+# Runs a chapter's try-it as its page says it ran, alone as main.iyi in dir.
+# A running one prints its recording and exits 0, or, where it records
+# another order, that order's output and exit code. One that fails on
+# purpose stops at compile time with exactly the stderr it recorded. Returns
+# whether it reproduced, with the line to log or what went wrong.
+pub def check_tryit(slug : String, item : Any, dir : String) : Tuple(Bool, String)
+  Dir.mkdir_p(dir)
+  write_program(dir, "main.iyi", item["source"].as_s)
+  if tryit_kind(item) == "fails"
+    built = run_command("iyi", ["build", "--no-color", "-o", "prog", "main.iyi"], nil, dir)
+    return {false, "try-it #{slug}: it compiled, but it is recorded as failing"} if built.exit_code == 0
+    recorded = item["recorded"].as_s
+    return {false, "try-it #{slug}: the compiler's error differs from the recording.\nrecorded:\n#{recorded}got:\n#{built.stderr}"} unless built.stderr == recorded
+    return {true, "try-it #{slug} ok (does not compile, as recorded)"}
+  end
+  ran = run_command("iyi", ["run", "main.iyi"], nil, dir)
+  expected = item["expected"].as_s
+  recorded_order = ran.exit_code == 0 && ran.stdout == expected
+  differs = "try-it #{slug}: exited #{ran.exit_code}, and its output is not its recording.\nexpected:\n#{expected}got:\n#{ran.stdout}#{ran.stderr}"
+  order = item["other_order"]?
+  if order.nil?
+    return {false, differs} unless recorded_order
+    return {true, "try-it #{slug} ok (#{ran.stdout.lines.size} lines)"}
+  end
+  return {false, differs} unless recorded_order || other_order?(ran, order)
+  orders = chaos_orders(slug, item, order, dir)
+  return orders unless orders[0]
+  {true, "try-it #{slug} ok (plain run: #{recorded_order ? "the recorded order" : "the other order"}; #{orders[1]})"}
+end
+
 # Runs every checkable example of every chapter against the compiler on PATH.
 # Check and fmt for iyi blocks, run and output for run and predict blocks,
-# and the solution of each challenge against its expect fence. A chapter's
-# earlier iyi blocks are present in each later block's directory, so a
-# program can import a module the chapter wrote before it. Returns the log.
+# a failing build for fails blocks, and the solution of each challenge
+# against its expect fence. A chapter's earlier iyi blocks are present in
+# each later block's directory, so a program can import a module the chapter
+# wrote before it. Then the track, the front program and every chapter's
+# try-it. Returns the log.
 pub def examples(root : String) : Array(String)
   guides = load(root)
   log = [] of String
@@ -69,6 +146,10 @@ pub def examples(root : String) : Array(String)
         raise "#{where}: output differs.\nexpected:\n#{expected}got:\n#{ran.stdout}" unless ran.stdout == expected
         earlier << {relative, block.source}
         log << "#{block.kind} #{where} ok (#{ran.stdout.lines.size} lines)"
+      when "fails"
+        failure = fails_failure(block.source, block.output || "", "#{dir}/alone")
+        raise "#{where}: #{failure}" if failure
+        log << "fails #{where} ok (does not compile, as recorded)"
       when "challenge"
         relative = module_path(block.source)
         starter = write_program(dir, relative, block.source)
@@ -110,15 +191,18 @@ pub def examples(root : String) : Array(String)
     raise "track #{id}: output differs.\nexpected:\n#{expected}got:\n#{ran.stdout}" unless ran.stdout == expected
     log << "track #{id} starter #{phase}, solution ok"
   end
-  samples = [track["front"]] + track["tryit"].as_h.values
-  samples.each_with_index do |sample, i|
-    dir = "#{scratch}/learning-example-#{i}"
-    Dir.mkdir_p(dir)
-    file = write_program(dir, "main.iyi", sample["source"].as_s)
-    ran = run_command("iyi", ["run", file], nil, dir)
-    raise "learning example #{i}: exited #{ran.exit_code}:\n#{ran.stderr}" unless ran.exit_code == 0
-    raise "learning example #{i}: output differs" unless ran.stdout == sample["expected"].as_s
-    log << "learning example #{i} ok"
+  front = track["front"]
+  dir = "#{scratch}/front"
+  Dir.mkdir_p(dir)
+  file = write_program(dir, "main.iyi", front["source"].as_s)
+  ran = run_command("iyi", ["run", file], nil, dir)
+  raise "front: exited #{ran.exit_code}:\n#{ran.stderr}" unless ran.exit_code == 0
+  raise "front: output differs" unless ran.stdout == front["expected"].as_s
+  log << "front ok"
+  track["tryit"].as_h.each do |slug, item|
+    verdict = check_tryit(slug, item, "#{scratch}/tryit-#{slug}")
+    raise verdict[1] unless verdict[0]
+    log << verdict[1]
   end
   log
 end

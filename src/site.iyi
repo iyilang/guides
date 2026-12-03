@@ -10,7 +10,7 @@ import src/model::{Chapter, Group, Guides, load}
 import src/render::{COMPILER, Rendered, render_chapter}
 import src/search::{SearchEntry}
 import src/text::{esc, json_string, plain}
-import src/learning::{load_track, levels, editor, chapter_tryit, front_body, tour_body, level_body, finale_body, race_body, level_md, public_track}
+import src/learning::{load_track, levels, editor, chapter_tryit, tryit_md, tryit_problems, front_body, tour_body, level_body, finale_body, race_body, level_md, public_track}
 
 # Placeholders the build writes where an absolute URL belongs. The pages
 # server replaces them at request time from its environment, so a custom
@@ -196,14 +196,12 @@ end
 # Writes one chapter's HTML and Markdown twin.
 def write_chapter(guides : Guides, track : Any, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
   description = chapter.summary
-  tryit = chapter_tryit(track, chapter.slug)
+  tryit = chapter_tryit(track, chapter.slug, chapter.body)
   body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{prev_next(guides, chapter)}</article>\n"
   html = head_html(chapter.title, description, "/#{chapter.slug}", ROBOTS, assets, commit, "/#{chapter.slug}.md") +
          chrome_html(guides, track, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
   File.write("#{target}/#{chapter.slug}.html", html)
-  example = track["tryit"].as_h[chapter.slug]?
-  try_md = example ? "## Try it\n\n```iyi\n#{example["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{example["expected"].as_s}```\n\n" : ""
-  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{try_md}#{rendered.md}"
+  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{tryit_md(track, chapter.slug)}#{rendered.md}"
   File.write("#{target}/#{chapter.slug}.md", twin)
 end
 
@@ -382,6 +380,9 @@ pub def build(source : String, target : String, commit : String, compiler : Stri
   raise "--commit must be a full commit id" unless commit.size == 40
   guides = load(source)
   track = load_track(source)
+  # Every published chapter opens with a try-it that runs, or fails on purpose.
+  problems = tryit_problems(track, guides.chapters.map { |c| c.slug })
+  raise "a chapter cannot be published without its try-it:\n#{problems.join("\n")}" unless problems.empty?
   rendered = {} of String => Rendered
   guides.chapters.each do |chapter|
     rendered[chapter.slug] = render_chapter(chapter, guides, source, unverified_intro(chapter))

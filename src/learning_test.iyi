@@ -1,12 +1,16 @@
 module src/learning_test
 
+import std/file::{File}
 import std/http::{Request}
 import std/json::{JSON}
 
-import src/learning::{load_track, levels, level_md, public_track}
-import src/model::{load}
+import src/examples::{check_tryit, fails_failure}
+import src/learning::{load_track, levels, level_md, public_track, chapter_tryit, tryit_md, tryit_problems, tryit_slugs, first_iyi_block}
+import src/model::{load, Chapter, Group, Guides}
+import src/render::{render_chapter, fails_excerpt_problem}
 import src/search::{SearchEntry}
 import src/serve::{Stored, Site, handle}
+import src/text::{esc, json_string}
 
 track = load_track(".")
 lessons = levels(track)
@@ -51,4 +55,92 @@ missing = handle(site, Request.new("GET", "/tour/missing", nil, {"Accept" => "te
 raise "unknown level did not return a Markdown 404" unless missing.status == 404 && missing.body == "# missing\n"
 post = handle(site, Request.new("POST", path, nil, {} of String => String, ""))
 raise "static route accepted POST" unless post.status == 405
-puts "learning: #{lessons.size} levels, public track, Markdown twins and 4 server routes passed"
+
+# No recording on a public page names the directory it was recorded in.
+(lessons + [track["finale"]]).each do |lesson|
+  text = lesson["recorded"]["text"].as_s
+  raise "#{lesson["id"].as_s}: the recording names a machine path" if text.includes?("/private/") || text.includes?("/var/folders/") || text.includes?("/tmp/")
+end
+raise "level twin hides that paths are shown as main.iyi" unless level_md(lessons[1], guides).includes?("Recorded with iyi 0.22.0, file paths shown as main.iyi:")
+
+# Every chapter of the approved book opens with a try-it the build accepts,
+# in the book's order.
+book = JSON.parse(File.read("docs/mock/chapters.json")).as_a.map { |chapter| chapter["slug"].as_s }
+raise "the approved book has sixteen chapters" unless book.size == 16
+problems = tryit_problems(track, book)
+raise "try-its missing or malformed:\n#{problems.join("\n")}" unless problems.empty?
+raise "the try-its are not the book's chapters in its order: #{tryit_slugs(track)}" unless tryit_slugs(track) == book
+
+# A chapter with no try-it, an entry of neither kind, or a missing heart line
+# is refused before anything is built.
+hearts = track["chapter_heart"].to_json
+
+def refused?(json : String, slug : String, reason : String) : Bool
+  tryit_problems(JSON.parse(json), [slug]).any? { |problem| problem.includes?(reason) }
+end
+
+raise "a chapter with no try-it was accepted" unless refused?("{\"tryit\":{},\"chapter_heart\":#{hearts}}", "first-program", "chapter first-program has no try-it")
+raise "a failing try-it with no recording was accepted" unless refused?("{\"tryit\":{\"tooling\":{\"source\":\"x\\n\",\"phase\":\"compile\"}},\"chapter_heart\":#{hearts}}", "tooling", "recorded must hold")
+raise "a try-it of both kinds was accepted" unless refused?("{\"tryit\":{\"odd\":{\"source\":\"x\\n\",\"expected\":\"1\\n\",\"recorded\":\"Error: x\\n\"}},\"chapter_heart\":#{hearts}}", "odd", "a running try-it has no recorded field")
+raise "a failing try-it in the run phase was accepted" unless refused?("{\"tryit\":{\"odd\":{\"source\":\"x\\n\",\"phase\":\"run\",\"recorded\":\"Error: x\\n\"}},\"chapter_heart\":#{hearts}}", "odd", "phase must be")
+raise "another order that prints the recording was accepted" unless refused?("{\"tryit\":{\"odd\":{\"source\":\"x\\n\",\"expected\":\"1\\n\",\"other_order\":{\"why\":\"y\",\"stdout\":\"1\\n\",\"exit_code\":1,\"stderr_starts\":\"z\"}}},\"chapter_heart\":#{hearts}}", "odd", "prints what expected does")
+raise "a missing heart line was accepted" unless refused?("{\"tryit\":{},\"chapter_heart\":{\"runs\":{\"open\":\"a\",\"ran\":\"b\"}}}", "odd", "chapter_heart fails needs a compile line")
+
+# The heart's try-it lines keep the voice rules: two sentences and 160
+# characters at most, no exclamation, no digit outside a slot.
+track["chapter_heart"].as_h.each do |name, lines|
+  lines.as_h.each do |key, line|
+    text = line.as_s
+    bare = text.gsub("{version}", "")
+    raise "chapter_heart #{name}.#{key} breaks the voice rules: #{text}" if text.size > 160 || bare.chars.count { |c| c == '.' } > 2 || bare.includes?("!") || bare.chars.any? { |c| c >= '0' && c <= '9' }
+  end
+end
+
+# The try-it on the page: section#try-it, the kind learn.js runs, a heart
+# that is true of the program, and the recording.
+opening = "## One file\n\n```iyi run\nmodule main\n\nputs \"Hello, world.\"\n```\n\n```output\nHello, world.\n```\n"
+raise "the first iyi block was not found" unless first_iyi_block(opening) == "module main\n\nputs \"Hello, world.\"\n"
+own = chapter_tryit(track, "first-program", opening)
+raise "the try-it is not section#try-it" unless own.starts_with?("<section class=\"tryit\" id=\"try-it\" aria-labelledby=\"try-it-h\">")
+raise "the first program's try-it is not a run cell" unless own.includes?("<section class=\"cell\" data-kind=\"run\"")
+raise "the first program's try-it lacks its heart" unless own.includes?("<template data-heart=\"open\">This is the chapter&#39;s first program") && own.includes?("<template data-heart=\"ran\">")
+stand_in = chapter_tryit(track, "installing", "## Install it\n\nNo program here.\n")
+raise "a stand-in calls itself the chapter's first program" if stand_in.includes?("first program") || !stand_in.includes?("This program goes with the chapter")
+tooling = chapter_tryit(track, "tooling", "")
+raise "the tooling try-it is not a fails cell" unless tooling.includes?("<section class=\"cell\" data-kind=\"fails\"") && !tooling.includes?("data-kind=\"run\"")
+raise "the tooling try-it lacks its recorded error" unless tooling.includes?("Recorded with iyi 0.22.0: it does not compile") && tooling.includes?(esc("Error: `double` is exported and does not say what `n` is"))
+raise "the tooling try-it lacks the fails heart" unless tooling.includes?("<template data-heart=\"compile\">That failure is the lesson.")
+ordered = chapter_tryit(track, "testing-concurrent-code", "")
+raise "the concurrent try-it does not show both orders" unless ordered.includes?("data-kind=\"run\"") && ordered.includes?("<pre class=\"output\" data-exit=\"1\" tabindex=\"0\"><code>FAIL - replies arrive")
+raise "the tooling twin hides that it does not compile" unless tryit_md(track, "tooling").includes?("Recorded with iyi 0.22.0. It does not compile, on purpose:\n\n```output\nShowing last frame.")
+raise "the concurrent twin lacks the other order" unless tryit_md(track, "testing-concurrent-code").includes?("Nothing in the language says the first task sends first. With iyi 0.22.0 and a seeded schedule that changes the order, it printed this and exited 1:")
+
+# A chapter's iyi fails block is a fails cell with its excerpt, labelled, and
+# no heading takes the try-it's ids.
+group = Group.new("getting-started", "Getting started")
+fails_body = "## Try it\n\nA heading of that name.\n\n```iyi fails\nmodule untyped\n\npub def double(n)\n  n * 2\nend\n```\n\n```output\nError: `double` is exported and does not say what `n` is\n```\n"
+fixture = Chapter.new("tooling", group, 4, "Tooling at a glance", "A summary.", "0.22.0", [] of String, [] of String, "guides/getting-started/04-tooling.md", fails_body, 6)
+rendered = render_chapter(fixture, Guides.new([group], [fixture]), ".", "")
+raise "a heading took the try-it's id" if rendered.headings.any? { |h| h.id == "try-it" || h.id == "try-it-h" }
+raise "iyi fails did not render a fails cell" unless rendered.html.includes?("<section class=\"cell\" data-kind=\"fails\"") && rendered.html.includes?("An excerpt of what iyi 0.22.0 printed: it does not compile")
+raise "iyi fails is missing from the twin" unless rendered.md.includes?("An excerpt of what iyi 0.22.0 printed. It does not compile:\n\n```output\nError: `double`")
+raise "iyi fails is not a block to check" unless rendered.blocks.any? { |b| b.kind == "fails" && b.output == "Error: `double` is exported and does not say what `n` is\n" }
+raise "an excerpt without the Error: line was accepted" unless fails_excerpt_problem("In main.iyi:3:9\n")
+raise "the Error: headline was refused" if fails_excerpt_problem("Error: `double` is exported and does not say what `n` is\n")
+
+# The checks behind guides examples hold their recordings to the compiler and
+# refuse what does not reproduce.
+scratch = "#{ENV.fetch("TMPDIR", "/tmp")}/guides-learning-test"
+tooling_source = track["tryit"]["tooling"]["source"].as_s
+verdict = check_tryit("tooling", track["tryit"]["tooling"], "#{scratch}/tooling")
+raise verdict[1] unless verdict[0]
+raise "a failing try-it that compiles was accepted" if check_tryit("compiles", JSON.parse("{\"source\":\"puts 1\\n\",\"phase\":\"compile\",\"recorded\":\"Error: x\\n\"}"), "#{scratch}/compiles")[0]
+raise "a failing try-it with another error was accepted" if check_tryit("other-error", JSON.parse("{\"source\":#{json_string(tooling_source)},\"phase\":\"compile\",\"recorded\":\"Error: something else\\n\"}"), "#{scratch}/other-error")[0]
+raise "a running try-it with other output was accepted" if check_tryit("wrong", JSON.parse("{\"source\":\"puts 1\\n\",\"expected\":\"2\\n\"}"), "#{scratch}/wrong")[0]
+order_source = track["tryit"]["testing-concurrent-code"]["source"].as_s
+raise "another order that never appears was accepted" if check_tryit("no-order", JSON.parse("{\"source\":#{json_string(order_source)},\"expected\":#{json_string(track["tryit"]["testing-concurrent-code"]["expected"].as_s)},\"other_order\":{\"why\":\"y\",\"stdout\":\"never printed\\n\",\"exit_code\":1,\"stderr_starts\":\"iyi: panic: assertion failed\\n\"}}"), "#{scratch}/no-order")[0]
+raise "a fails block that compiles was accepted" unless fails_failure("puts 1\n", "Error: x\n", "#{scratch}/fails-compiles")
+raise "a fails block with another error was accepted" unless fails_failure(tooling_source, "Error: something else\n", "#{scratch}/fails-other")
+accepted = fails_failure(tooling_source, "Error: `double` is exported and does not say what `n` is\n", "#{scratch}/fails-ok")
+raise "the recorded fails block was refused: #{accepted}" if accepted
+puts "learning: #{lessons.size} levels, public track, Markdown twins, 4 server routes, #{book.size} try-its and their refusals passed"

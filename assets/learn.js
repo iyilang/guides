@@ -475,8 +475,11 @@
     setStatus(view, labels[outcome] || "Result received");
     const diag = Array.isArray(result.diagnostics) && result.diagnostics.find(isRecord);
     if (view.mode === "lesson") {
+      // A heart line about what a program printed belongs to a run; Check and
+      // Format leave the line as it was.
+      const heartOutcome = outcome === "ran" && result.mode !== "run" ? result.mode : outcome;
       const frontOutcome = view.owner.kind === "front" && !changed && successfulRun(result) && view.owner.frontStage
-        ? (view.owner.frontStage === 1 ? "first" : "second") : outcome;
+        ? (view.owner.frontStage === 1 ? "first" : "second") : heartOutcome;
       coach(view.owner, frontOutcome, { version: result.version || "", n: view.owner.id && progress.levels[view.owner.id] ? progress.levels[view.owner.id].attempts.length : 0, got_line: difference ? difference.got : "", expected_line: difference ? difference.expected : "", line: diag ? diag.line : "", column: diag ? diag.column : "", headline: diag && typeof diag.message === "string" ? diag.message.split("\n")[0] : "" });
     }
   }
@@ -650,7 +653,7 @@
       tab.setAttribute("aria-selected", String(selected)); tab.tabIndex = selected ? 0 : -1;
       owner.panels[key].hidden = !selected;
     }
-    owner.coach.hidden = name === "scratch";
+    owner.coach.hidden = name === "scratch" || !owner.hearted;
     if (owner.recorded) owner.recorded.hidden = name !== "mine" || !owner.recordedVisible;
     if (focus) owner.tabs[name].focus();
   }
@@ -663,7 +666,7 @@
   }
   function enhanceCell(cell) {
     const kind = cell.dataset.kind;
-    if (!["front", "level", "finale", "run", "predict", "challenge", "example"].includes(kind)) return;
+    if (!["front", "level", "finale", "run", "fails", "predict", "challenge", "example"].includes(kind)) return;
     const figure = cell.querySelector("figure.code");
     const source = figure && figure.querySelector("code.language-iyi");
     if (!figure || !source) return;
@@ -679,6 +682,8 @@
     const id = kind === "finale" ? (cell.dataset.levelId || "finale") : cell.dataset.levelId || "";
     const stored = id && progress.levels[id] && progress.levels[id].source_saved ? progress.levels[id].source : original;
     const owner = { cell, kind, id, original, expected, solution: solutionNode ? solutionNode.textContent : "", hint: hintNode ? hintNode.content.textContent : "", recorded: cell.querySelector(".recorded"), recordedVisible: false, tabs: {}, panels: {}, active: "mine", prefix: "learn-cell-" + (++nextId), frontStage: 0, frontFirstSource: null };
+    // Only a cell with heart lines gets the heart; a chapter's other cells do not.
+    owner.hearted = !!cell.querySelector("template[data-heart]");
     owner.wrapper = element("div", "learn-editor");
     owner.coach = element("div", kind === "front" ? "coach coach--front" : "coach");
     owner.coach.dataset.slot = "coach"; owner.coach.setAttribute("aria-live", "polite");
