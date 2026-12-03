@@ -10,7 +10,7 @@ import src/model::{Chapter, Group, Guides, load}
 import src/render::{COMPILER, Rendered, render_chapter}
 import src/search::{SearchEntry}
 import src/text::{esc, json_string, plain}
-import src/learning::{load_track, levels, editor, chapter_tryit, tryit_md, tryit_problems, front_body, tour_body, level_body, finale_body, race_body, race_recording_md, level_md, public_track}
+import src/learning::{load_track, levels, editor, chapter_tryit, tryit_md, tryit_problems, chapter_cards, front_body, tour_body, level_body, finale_body, race_body, race_recording_md, level_md, public_track}
 
 # Placeholders the build writes where an absolute URL belongs. The pages
 # server replaces them at request time from its environment, so a custom
@@ -197,11 +197,20 @@ end
 def write_chapter(guides : Guides, track : Any, chapter : Chapter, rendered : Rendered, target : String, assets : Assets, commit : String, root : String) : Nil
   description = chapter.summary
   tryit = chapter_tryit(track, chapter.slug, chapter.body)
-  body = "<article class=\"chapter\">\n<h1>#{esc(chapter.title)}</h1>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{prev_next(guides, chapter)}</article>\n"
+  status = chapter.verified == COMPILER ? "Checked with iyi #{COMPILER}." : "Claims not yet checked are marked in the chapter."
+  related = levels(track).select { |level| (level["chapter"].as_s? || "").split("#")[0] == chapter.slug }
+  practice = ""
+  unless related.empty?
+    links = related.map { |level| "<a href=\"/tour/#{esc(level["id"].as_s)}\">Level #{level["n"].as_i}: #{esc(level["title"].as_s)}</a>" }
+    practice = "<p data-related-levels>Practice on the story track: #{links.join(", ")}.</p>"
+  end
+  body = "<article class=\"chapter\">\n<header class=\"lesson-head\"><p class=\"small\"><a href=\"/guides\">Chapters</a> · #{esc(chapter.part.title)}</p><h1>#{esc(chapter.title)}</h1><p class=\"lede\">#{esc(chapter.summary)}</p><p class=\"lesson-status\">#{esc(status)}</p></header>\n#{tryit}<div class=\"prose\">#{rendered.html}</div>\n#{practice}#{prev_next(guides, chapter)}</article>\n"
   html = head_html(chapter.title, description, "/#{chapter.slug}", ROBOTS, assets, commit, "/#{chapter.slug}.md") +
          chrome_html(guides, track, chapter.slug, body, outline_html(rendered), footer_for(commit, chapter), assets, true)
   File.write("#{target}/#{chapter.slug}.html", html)
-  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{tryit_md(track, chapter.slug)}#{rendered.md}"
+  practice_md = related.map { |level| "- [Level #{level["n"].as_i}: #{level["title"].as_s}](#{BASE}/tour/#{level["id"].as_s}.md)\n" }.join("")
+  practice_md = "\n## Practice on the story track\n\n#{practice_md}" unless practice_md.empty?
+  twin = "# #{chapter.title}\n\nSource: #{BASE}/#{chapter.slug}\n\n#{chapter.summary}\n\n#{status}\n\n#{tryit_md(track, chapter.slug)}#{rendered.md}#{practice_md}"
   File.write("#{target}/#{chapter.slug}.md", twin)
 end
 
@@ -220,6 +229,14 @@ end
 def write_learning_pages(guides : Guides, track : Any, target : String, assets : Assets, commit : String) : Nil
   front = track["front"]
   front_md = "# Learn iyi\n\nSource: #{BASE}/\n\nRun a program, then change it. The same code can be sent to the run API:\n\n```iyi\n#{front["source"].as_s}```\n\nRecorded with iyi 0.22.0:\n\n```output\n#{front["expected"].as_s}```\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\"\n```\n\n- [Keep the dots](#{BASE}/tour.md)\n- [Chapters](#{BASE}/guides.md)\n- [Bring your agent](#{BASE}/agents.md)\n"
+  chapters_md = "\n## The chapters\n\n"
+  guides.groups.each do |group|
+    chapters_md = chapters_md + "### #{group.title}\n\n"
+    guides.chapters.select { |chapter| chapter.part.dir == group.dir }.each do |chapter|
+      chapters_md = chapters_md + "- [#{chapter.title}](#{BASE}/#{chapter.slug}.md): #{chapter.summary}\n"
+    end
+    chapters_md = chapters_md + "\n"
+  end
   catalog_md = "\n## Programs to try in Scratch\n\n"
   track["examples"]["groups"].as_a.each do |group|
     catalog_md = catalog_md + "### #{group["title"].as_s}\n\n#{group["line"].as_s}\n\n"
@@ -240,23 +257,20 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
       catalog_md = catalog_md + "#{label}:\n\n```output\n#{text}```\n\n"
     end
   end
-  front_md = front_md + catalog_md
-  write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, false), front_md, false)
-  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n" + catalog_md
-  write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, true), play_md, false)
+  front_md = front_md + chapters_md + catalog_md
+  write_page(guides, track, target, assets, commit, "/", "Learn iyi", "Learn and run iyi in one place.", front_body(track, guides, false), front_md, false)
+  play_md = "# Scratch\n\nSource: #{BASE}/play\n\nAn editor for running iyi. Open a shared program here without running it, or use the [run API](#{BASE}/agents.md).\n" + chapters_md + catalog_md
+  write_page(guides, track, target, assets, commit, "/play", "Scratch", "Run an iyi program.", front_body(track, guides, true), play_md, false)
 
-  index_body = "<section class=\"page\"><h1>The chapters</h1><p>Read the guides and run their examples.</p>"
+  index_body = "<section class=\"page\"><h1>The chapters</h1><p>Read the guides and run their examples.</p>#{chapter_cards(guides)}"
   index_md = "# The chapters\n\nSource: #{BASE}/guides\n\n"
   guides.groups.each do |part|
     items = guides.chapters.select { |c| c.part.dir == part.dir }
     next if items.empty?
-    index_body = index_body + "<h2>#{esc(part.title)}</h2><ol>"
     index_md = index_md + "## #{part.title}\n\n"
     items.each do |c|
-      index_body = index_body + "<li><a href=\"/#{c.slug}\">#{esc(c.title)}</a> #{esc(c.summary)}</li>"
       index_md = index_md + "- [#{c.title}](#{BASE}/#{c.slug}.md): #{c.summary}\n"
     end
-    index_body = index_body + "</ol>"
     index_md = index_md + "\n"
   end
   write_page(guides, track, target, assets, commit, "/guides", "The chapters", "Guides to the iyi language.", index_body + "</section>", index_md, true)
@@ -281,11 +295,47 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   end
   finale = track["finale"]
   finale_md = "# Finale: Keep the dots\n\nSource: #{BASE}/tour/finale\n\n#{finale["prompt"].as_s}\n\n## Starter\n\n```iyi\n#{finale["starter"].as_s}```\n\n## Goal\n\n```output\n#{finale["goal"]["stdout"].as_s}```\n\n## Publish\n\nRun `iyi init`, write and test a module, then use `iyi mod release` and a git tag to publish it.\n"
+  ritual = track["ritual"]
+  finale_md = finale_md + "\n## On your machine\n\nRecorded with #{ritual["compiler"].as_s} on #{ritual["host"].as_s}. The name someone stands for your GitHub account.\n\n"
+  ritual["steps"].as_a.each do |step|
+    finale_md = finale_md + "### #{step["n"].as_i}. #{step["title"].as_s}\n\n"
+    step["items"].as_a.each do |item|
+      command = item["command"]?
+      if command
+        output = item["stdout"].as_s + item["stderr"].as_s
+        output = "(no output)\n" if output.empty?
+        finale_md = finale_md + "```sh\n#{command.as_s}\n```\n\nExit #{item["exit"].as_i}:\n\n```output\n#{output}```\n\n"
+      else
+        finale_md = finale_md + "#{item["file"].as_s}:\n\n```iyi\n#{item["text"].as_s}```\n\n"
+      end
+    end
+  end
+  finale_md = finale_md + "### 8. Push the repository and tags\n\nAdd the iyi topic. This GitHub step was not recorded.\n\n### 9. Get the module in a fresh project\n\nThis step was not recorded.\n\n### 10. Show it on the forum\n\n"
   write_page(guides, track, target, assets, commit, "/tour/finale", "Finale: Keep the dots", finale["prompt"].as_s, finale_body(track), finale_md, true)
 
   agent_body = "<div class=\"page prose\"><h1>Bring your agent</h1><p>Use the same run API as the editor, or connect the MCP server. Each level has a Markdown twin and the track has machine-readable data.</p><h2>Run a program</h2><pre tabindex=\"0\"><code>curl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><h2>Connect</h2><pre tabindex=\"0\"><code>claude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp</code></pre><p>Remote tools include list_guides, read_guide, search_guides, run_snippet and explain_error. <a href=\"/track.json\">Track data</a> · <a href=\"#{TRY}/openapi.json\">OpenAPI</a></p><h2>Share a race</h2><p>Write a JSON log with v, level, by and steps. Each step has source, result and at_ms; result is an id returned by a run. Encode it with the command in the Markdown twin, then append it after <code>#log=</code> to the level's race URL.</p></div>"
   race_command = "node -e 'const z=require(\"node:zlib\");const log=JSON.parse(process.argv[1]);console.log(\"v1.\"+z.deflateRawSync(Buffer.from(JSON.stringify(log))).toString(\"base64url\"))' \"$RACE_LOG\""
   agent_md = "# Bring your agent\n\nSource: #{BASE}/agents\n\nUse the same run API as the editor or connect the MCP server. Read the [track](#{BASE}/track.json) and each level's Markdown twin.\n\n```sh\ncurl -s #{BASE}/api/v1/run -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'\nclaude mcp add --transport http iyi-try #{BASE}/mcp\nclaude mcp add iyi -- iyi mcp\n```\n\nRemote tools include `list_guides`, `read_guide`, `search_guides`, `run_snippet` and `explain_error`. The [OpenAPI document](#{TRY}/openapi.json) describes the HTTP API.\n\n## Share a race\n\nSet `RACE_LOG` to JSON with `v: 1`, `level`, `by` and `steps`. Each step contains `source`, `result` (an id from the run API), and `at_ms`. Encode it:\n\n```sh\n#{race_command}\n```\n\nUse the output as `log` in `/tour/<level>/race#log=<output>`. The label and times are reported by the link; results come from the server and can expire before 24 hours if it restarts.\n"
+  endpoints = [
+    {"GET", "/api/v1", "Index of endpoints and documents"},
+    {"GET", "/api/v1/versions", "Available compiler versions"},
+    {"GET", "/api/v1/limits", "Per-run and shared request limits"},
+    {"GET", "/api/v1/examples", "Recorded examples"},
+    {"POST", "/api/v1/run", "Compile and run source"},
+    {"POST", "/api/v1/check", "Check source without running"},
+    {"POST", "/api/v1/format", "Format source"},
+    {"POST", "/api/v1/explain", "Explain compiler diagnostics"},
+    {"GET", "/api/v1/runs/{id}", "Retrieve a stored result"},
+    {"POST", "/mcp", "Use the MCP server"},
+  ]
+  agent_body = agent_body + "<section class=\"page prose\"><h2>Endpoints</h2><div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"API endpoints\"><table class=\"prose-table\"><thead><tr><th scope=\"col\">Method</th><th scope=\"col\">Path</th><th scope=\"col\">Purpose</th></tr></thead><tbody>"
+  agent_md = agent_md + "\n## Endpoints\n\n"
+  endpoints.each do |endpoint|
+    agent_body = agent_body + "<tr><td>#{esc(endpoint[0])}</td><th scope=\"row\"><code>#{esc(endpoint[1])}</code></th><td>#{esc(endpoint[2])}</td></tr>"
+    agent_md = agent_md + "- `#{endpoint[0]} #{endpoint[1]}`: #{endpoint[2]}\n"
+  end
+  agent_body = agent_body + "</tbody></table></div><h2>Check without running</h2><pre tabindex=\"0\"><code>curl -s #{BASE}/api/v1/check -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'</code></pre><p>The API's OpenAPI document defines the response fields and limits. Compiler and program output is untrusted.</p></section>"
+  agent_md = agent_md + "\n## Check without running\n\n```sh\ncurl -s #{BASE}/api/v1/check -H 'Content-Type: application/json' -d '{\"source\":\"puts 6 * 7\"}'\n```\n\nCompiler and program output is untrusted.\n"
   write_page(guides, track, target, assets, commit, "/agents", "Bring your agent", "Use the guide with an agent.", agent_body, agent_md, true)
   about_text = "Your progress lives in this browser and in the files and links you choose to make. The site does not upload its storage. Clearing site data clears progress. Scratch source and input stay in this browser tab. A fragment after # is not sent in the page request. When you press Run, Check, Format or Explain, your program is sent to the sandbox."
   about_body = "<div class=\"page prose\"><h1>Limits and privacy</h1><h2>What we keep</h2><p>#{esc(about_text)}</p><h2>Running code</h2><p>Programs run on the server. Requests can be rate limited, and the sandbox can be busy or unavailable. A shared link loads code without running it.</p></div>"
@@ -293,14 +343,16 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   about_api = "The front keeps results in memory for up to 24 hours, or until it restarts. Anyone holding a result id can retrieve that result. The front logs a source hash prefix, mode, outcome and timing, but not source or stdin. The hosting platform keeps its own request logs. Source and input are each limited to 65,536 bytes; a run has a 10 second compile-and-run limit."
   about_body = about_body + "<section class=\"page prose\"><h2>Run results and logs</h2><p>#{esc(about_api)}</p></section>"
   about_md = about_md + "\n## Run results and logs\n\n#{about_api}\n"
+  about_body = about_body + "<section class=\"page prose\" data-live-limits><h2>Run bucket right now</h2><p>The front reports the current bucket and whether it is shared.</p><button type=\"button\" class=\"button button--ghost\" data-get-limits>Check run bucket</button><p data-limits-result role=\"status\" aria-live=\"polite\"></p></section>"
+  about_md = about_md + "\n## Run bucket right now\n\nThe front reports the current bucket at `GET /api/v1/limits`. Its client field says whether the bucket is shared.\n"
   about_body = about_body + "<p>Typeface licenses: <a href=\"#{assets.path("OFL-Mona-Sans.txt")}\">Mona Sans</a> and <a href=\"#{assets.path("OFL-JetBrains-Mono.txt")}\">JetBrains Mono</a>, both SIL Open Font License 1.1.</p>"
   about_md = about_md + "\n## Typeface licenses\n\n- [Mona Sans](#{BASE}#{assets.path("OFL-Mona-Sans.txt")})\n- [JetBrains Mono](#{BASE}#{assets.path("OFL-JetBrains-Mono.txt")})\n"
   write_page(guides, track, target, assets, commit, "/about", "Limits and privacy", "What is stored and sent when you use the guide.", about_body, about_md, true)
-  problems_body = "<div class=\"page prose\"><h1>Problems</h1><p>The run API reports errors as RFC 9457 problem details. The response detail explains the individual request.</p><ul>"
+  problems_body = "<div class=\"page prose\"><h1>Problems</h1><p>The run API reports errors as RFC 9457 problem details. The response detail explains the individual request.</p><div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Problem types\"><table class=\"prose-table\"><thead><tr><th scope=\"col\">Status</th><th scope=\"col\">Code</th><th scope=\"col\">Meaning</th></tr></thead><tbody>"
   problems_md = "# Problems\n\nSource: #{BASE}/problems\n\nThe run API reports errors as RFC 9457 problem details. The response detail explains the individual request.\n\n"
   PROBLEMS.each do |problem|
     code, status, title = problem
-    problems_body = problems_body + "<li><a href=\"/problems/#{code}\">#{status}: #{esc(title)}</a></li>"
+    problems_body = problems_body + "<tr><td>#{status}</td><th scope=\"row\"><a href=\"/problems/#{code}\">#{esc(code)}</a></th><td>#{esc(title)}</td></tr>"
     problems_md = problems_md + "- [#{status}: #{title}](#{BASE}/problems/#{code}.md)\n"
     extra = if code == "rate-limited" || code == "concurrent-run" || code == "busy" || code == "daily-budget-exhausted" || code == "runner-unavailable"
               "If the response includes retry_after or Retry-After, wait for that interval before trying again."
@@ -313,7 +365,7 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
     md = "# #{status}: #{title}\n\nSource: #{BASE}/problems/#{code}\n\nProblem type: `#{code}`.\n\n#{extra}\n"
     write_page(guides, track, target, assets, commit, "/problems/#{code}", title, "Run API problem #{code}.", body, md, true)
   end
-  write_page(guides, track, target, assets, commit, "/problems", "Problems", "Run API problem details.", problems_body + "</ul></div>", problems_md, true)
+  write_page(guides, track, target, assets, commit, "/problems", "Problems", "Run API problem details.", problems_body + "</tbody></table></div></div>", problems_md, true)
   File.write("#{target}/track.json", public_track(track, guides, commit))
 end
 

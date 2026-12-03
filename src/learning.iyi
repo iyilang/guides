@@ -19,6 +19,7 @@ pub def load_track(root : String) : Any
   raise problems.join("\n") unless problems.empty?
   track.as_h["examples"] = JSON.parse(File.read("#{root}/track/examples.json"))
   track.as_h["race_example"] = JSON.parse(File.read("#{root}/track/race-example.json"))
+  track.as_h["ritual"] = JSON.parse(File.read("#{root}/docs/mock/ritual.json"))
   raise "the examples need iyi 0.22.0" unless track["examples"]["compiler"].as_s == "0.22.0"
   track
 end
@@ -236,7 +237,22 @@ pub def tryit_md(track : Any, slug : String) : String
   md
 end
 
-pub def front_body(track : Any, scratch : Bool) : String
+pub def chapter_cards(guides : Guides) : String
+  html = "<ol class=\"parts\">"
+  guides.groups.each_with_index do |group, index|
+    chapters = guides.chapters.select { |chapter| chapter.part.dir == group.dir }
+    next if chapters.empty?
+    html = html + "<li class=\"card\"><div class=\"card__bar\"><strong id=\"part-#{esc(group.dir)}\">#{esc(group.title)}</strong><span>part #{index + 1} · #{chapters.size} chapters</span></div><ol aria-labelledby=\"part-#{esc(group.dir)}\">"
+    chapters.each do |chapter|
+      number = chapter.order < 10 ? "0#{chapter.order}" : chapter.order.to_s
+      html = html + "<li><a href=\"/#{esc(chapter.slug)}\"><span class=\"num\">#{number}</span><b>#{esc(chapter.title)}</b><span class=\"sum\">#{esc(chapter.summary)}</span></a></li>"
+    end
+    html = html + "</ol></li>"
+  end
+  html + "</ol>"
+end
+
+pub def front_body(track : Any, guides : Guides, scratch : Bool) : String
   front = track["front"]
   html = "<div class=\"landing\"><h1 class=\"visually-hidden\">Learn iyi</h1><div class=\"front\">\n"
   html = html + editor("front", "/", front["source"].as_s, nil, nil, nil, front["heart"], nil, scratch, front["expected"].as_s)
@@ -244,9 +260,11 @@ pub def front_body(track : Any, scratch : Bool) : String
   html = html + "</div><section class=\"landing-sec\"><h2>Keep the dots</h2><p>The heart has an i on each cheek. In Turkish, its dot makes i different from ı. Ten levels, each with a program to change.</p><ol class=\"path-acts\">\n"
   track["acts"].as_a.each do |act|
     first = act["levels"].as_a[0]
-    html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p></li>\n"
+    dots = act["levels"].as_a.map { |level| "<span class=\"tittle\" data-tittle=\"#{esc(level["id"].as_s)}\"></span>" }.join("")
+    html = html + "<li><span class=\"act-n\">Act #{esc(act["id"].as_s)}</span><a href=\"/tour/#{esc(first["id"].as_s)}\">#{esc(act["title"].as_s)}</a><p>#{esc(act["card"].as_s)}</p><div class=\"tittles\" aria-hidden=\"true\">#{dots}</div></li>\n"
   end
-  html = html + "</ol><p><a href=\"/tour\">The whole track</a> · <a href=\"/guides\">The chapters</a> · <a href=\"/agents\">Bring your agent</a></p></section>"
+  html = html + "</ol><p class=\"kept-line\"><span data-slot=\"kept\">0</span> of #{levels(track).size} dots kept. <a href=\"/tour\">The whole track</a> · <button type=\"button\" class=\"linkish\" data-act=\"progress\">Your progress</button></p></section>"
+  html = html + "<section class=\"landing-sec\" data-chapter-cards><h2>The chapters</h2><p>#{guides.chapters.size} chapters in #{guides.groups.size} parts go deeper than the track.</p>#{chapter_cards(guides)}</section>"
   html = html + "<section class=\"landing-sec\" aria-labelledby=\"examples-h\"><h2 id=\"examples-h\">Just run something</h2><p>Pick a recorded program to open it in Scratch. It will not run until you press Run.</p>"
   catalog = track["examples"]
   catalog["groups"].as_a.each do |group|
@@ -265,7 +283,8 @@ pub def front_body(track : Any, scratch : Bool) : String
     end
     html = html + "</ul>"
   end
-  html + "</section></div>\n"
+  command = "curl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source}')\""
+  html + "<h3>Run without a browser</h3><div class=\"console\"><pre tabindex=\"0\"><code>#{esc(command)}</code></pre></div><p><a href=\"/agents\">Bring your agent</a></p></section></div>\n"
 end
 
 pub def tour_body(track : Any) : String
@@ -274,11 +293,22 @@ pub def tour_body(track : Any) : String
   track["acts"].as_a.each do |act|
     html = html + "<section class=\"sec act\"><div class=\"sec__head\"><h2>Act #{esc(act["id"].as_s)}: #{esc(act["title"].as_s)}</h2><p>#{esc(act["card"].as_s)}</p></div><ol class=\"items\">\n"
     act["levels"].as_a.each do |level|
-      html = html + "<li><a class=\"name\" href=\"/tour/#{esc(level["id"].as_s)}\">#{level["n"].as_i}. #{esc(level["title"].as_s)}</a><p class=\"desc\">#{esc(level["prompt"].as_s)}</p></li>\n"
+      html = html + "<li><a class=\"name\" href=\"/tour/#{esc(level["id"].as_s)}\">#{level["n"].as_i}. #{esc(level["title"].as_s)}</a><p class=\"desc\">#{esc(level["prompt"].as_s)}</p><p class=\"state todo\" data-tour-status=\"#{esc(level["id"].as_s)}\">#{level["starter_phase"].as_s == "compile" ? "starts with a compile error" : "starts with the wrong output"}</p></li>\n"
     end
     html = html + "</ol></section>\n"
+    if act["id"].as_s == "IV"
+      html = html + "<aside class=\"interlude\" data-limit-interlude><h2>Between acts: the sandbox's limits</h2><p>Two prior recordings, not levels.</p><ul><li><a href=\"/play#example=never-stops\">never-stops</a>: the run timed out.</li><li><a href=\"/play#example=too-much-output\">too-much-output</a>: the output was truncated.</li></ul></aside>"
+    end
   end
-  html + "<section class=\"sec\"><h2>Finale</h2><p>Keep the dots, then publish a module of your own.</p><p><a href=\"/tour/finale\">Go to the finale</a></p></section><p><a href=\"/agents\">Bring your agent</a></p></div>\n"
+  html + "<section class=\"sec\"><h2>Finale</h2><p>Keep the dots, then publish a module of your own.</p><p><a href=\"/tour/finale\">Go to the finale</a></p></section>" + agent_panel(levels(track)[2]) + "</div>\n"
+end
+
+def agent_panel(level : Any) : String
+  id = level["id"].as_s
+  goal = level["goal"]["stdout"].as_s
+  command = "curl -s __BASE__/tour/#{id}.md\ncurl -s __BASE__/api/v1/run -H 'Content-Type: application/json' -d \"$(jq -n --rawfile source main.iyi '{source:$source,expect:{stdout:#{json_string(goal)},exit_code:0}}')\""
+  prompt = "Read the level at __BASE__/tour/#{id}.md. Use run_snippet with the goal as expect, and keep the returned result IDs for your attempts."
+  "<details class=\"agent-panel\"><summary>Bring your agent</summary><p>Read this level as Markdown and check attempts with the run API or the existing MCP tools.</p><pre tabindex=\"0\"><code>#{esc(command)}</code></pre><p>Prompt to paste:</p><pre tabindex=\"0\"><code>#{esc(prompt)}</code></pre><p><a href=\"/agents\">API and MCP instructions</a></p></details>"
 end
 
 pub def level_body(track : Any, level : Any, guides : Guides) : String
@@ -315,18 +345,46 @@ pub def level_body(track : Any, level : Any, guides : Guides) : String
   end
   body = body + "<p><a href=\"/#{esc(chapter_slug)}\">Read #{esc(chapter_link.title)}</a></p>\n" if chapter_link
   body = body + "<p><a href=\"/tour/#{esc(id)}/race\">Race your agent on this level</a></p>\n"
+  body = body + "<p class=\"level-actions\"><button type=\"button\" class=\"button button--ghost\" data-act=\"progress\">Your progress</button></p>" + agent_panel(level)
+  all = levels(track)
+  position = all.index { |item| item["id"].as_s == id } || 0
+  before = position > 0 ? all[position - 1] : nil
+  after = position + 1 < all.size ? all[position + 1] : nil
+  previous = before ? "<a href=\"/tour/#{esc(before["id"].as_s)}\">Previous: #{esc(before["title"].as_s)}</a>" : "<a href=\"/tour\">Keep the dots</a>"
+  following = after ? "<a href=\"/tour/#{esc(after["id"].as_s)}\">Next: #{esc(after["title"].as_s)}</a>" : "<a href=\"/tour/finale\">The finale</a>"
+  body = body + "<nav class=\"pager\" data-level-nav aria-label=\"Levels\">#{previous}#{following}</nav>"
   body + "</div></div></div>\n"
 end
 
 pub def finale_body(track : Any) : String
   finale = track["finale"]
-  "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Finale</p><h1>Keep the dots</h1></div><p class=\"prompt\">#{esc(finale["prompt"].as_s)}</p><p>On your machine, use <code>iyi init</code>, write and test a module, then use <code>iyi mod release</code> and a git tag to publish it.</p></div><div class=\"play\">" +
-    cell_html("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s, recording_label(finale["recorded"]), "") + "</div></div></div>\n"
+  body = "<div class=\"level\"><div class=\"split\"><div class=\"teach\"><div class=\"pg-title\"><p class=\"small\"><a href=\"/tour\">Keep the dots</a> · Finale</p><h1>Keep the dots</h1></div><p class=\"prompt\">#{esc(finale["prompt"].as_s)}</p></div><div class=\"play\">" +
+         cell_html("finale", "/tour/finale", finale["starter"].as_s, finale["goal"]["stdout"].as_s, finale["solution"].as_s, finale["hint"].as_s, finale["heart"], "finale", false, finale["recorded"]["text"].as_s, recording_label(finale["recorded"]), "") + "</div></div>"
+  ritual = track["ritual"]
+  body = body + "<section class=\"page ritual\" data-finale-ritual><h2>On your machine</h2><p>These examples were recorded with #{esc(ritual["compiler"].as_s)} on #{esc(ritual["host"].as_s)}. The name someone stands for your GitHub account.</p><ol class=\"steps\">"
+  ritual["steps"].as_a.each do |step|
+    number = step["n"].as_i
+    body = body + "<li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"#{number}\"> <span>#{esc(step["title"].as_s)}</span></label>"
+    step["items"].as_a.each do |item|
+      command = item["command"]?
+      if command
+        output = item["stdout"].as_s + item["stderr"].as_s
+        output = "(no output)\n" if output.empty?
+        body = body + "<p><code>#{esc(command.as_s)}</code> · exit #{item["exit"].as_i}</p><pre tabindex=\"0\"><code>#{esc(output)}</code></pre>"
+      else
+        body = body + "<p>#{esc(item["file"].as_s)}</p><pre tabindex=\"0\"><code>#{esc(item["text"].as_s)}</code></pre>"
+      end
+    end
+    body = body + "</li>"
+  end
+  body = body + "<li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"8\"> Push the repository and tags, and add the iyi topic.</label><p>GitHub's part was not recorded.</p></li><li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"9\"> In a fresh project, get the module with iyi get.</label><p>This step was not recorded.</p></li><li><label class=\"step-tick\"><input type=\"checkbox\" data-ritual-step=\"10\"> Show it on the forum.</label></li></ol>"
+  body + "<div class=\"published\" data-module-check><label for=\"mod-path\">I published it. Its module path:</label><div class=\"published-row\"><input id=\"mod-path\" type=\"text\" spellcheck=\"false\" autocomplete=\"off\" placeholder=\"github.com/someone/noktali\"><button type=\"button\" class=\"button\" data-act=\"check-module\">Check its shape</button></div><div data-module-result aria-live=\"polite\"></div></div></section></div>\n"
 end
 
 pub def race_body(track : Any, level : Any) : String
   id = level["id"].as_s
   body = "<div class=\"page\"><h1>Race your agent: #{esc(level["title"].as_s)}</h1><section data-race data-level-id=\"#{esc(id)}\" data-expect-exit=\"0\"><p>Attempts and labels in a race link are reported by its author. Outcomes are read from the server. Results are available for up to 24 hours and may expire sooner if the service restarts.</p><div class=\"expect\"><p>Goal</p><pre class=\"output\" data-expected tabindex=\"0\"><code>#{esc(level["goal"]["stdout"].as_s)}</code></pre></div>"
+  body = body + "<div class=\"level-actions\" data-race-controls hidden><button type=\"button\" class=\"button button--ghost\" data-race-replay>Replay</button><button type=\"button\" class=\"button button--ghost\" data-race-share>Share this race</button></div><p class=\"small\">Replay changes the presentation, not the recorded results.</p>"
   race = track["race_example"]
   if race["level"].as_s == id
     body = body + "<section data-recorded-race><h2>Recorded example</h2><p>Written for this guide and recorded with iyi 0.22.0. These are saved compiler results, not a live agent or server run.</p><ol class=\"race-steps\">"

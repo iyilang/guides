@@ -9,6 +9,8 @@ import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { verifyRoutes, routeFailures } from "./route-browser.mjs";
+import { mockParityProblems } from "./mock-parity.mjs";
+import { verifyParity } from "./parity-browser.mjs";
 
 const [siteArg, fakeArg, negativeArg] = process.argv.slice(2);
 const site = new URL(siteArg || "http://127.0.0.1:8097");
@@ -753,6 +755,8 @@ try {
   await chapterTryits(browser);
   await layoutMatrix(browser);
   await noScript(browser);
+  assert.deepEqual(await mockParityProblems(origin), [], "approved mock surfaces are missing");
+  await verifyParity(browser, origin);
   if (!negative && process.env.RUNNER_TEMP) {
     const audit = await verifyRoutes({ base: origin, built: join(process.env.RUNNER_TEMP, "site") });
     assert.deepEqual(audit.metadataProblems, [], "route Markdown or discovery coverage failed");
