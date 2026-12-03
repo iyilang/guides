@@ -26,6 +26,12 @@ const listing = (await get('/guides')).body;
 const sidebar = listing.match(/<aside id="sidebar"[\s\S]*?<\/aside>/)?.[0];
 assert(sidebar, 'chapter sidebar missing');
 const llms = (await get('/llms.txt')).body;
+const front = (await get('/')).body;
+const sharedCard = front.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+assert(sharedCard, 'front share card missing');
+const card = await fetch(sharedCard);
+assert.equal(card.status, 200, 'shared chapter card status');
+assert(card.headers.get('content-type')?.startsWith('image/png'), 'shared chapter card is not a PNG');
 
 for (const chapter of mock) {
   const path = `/${chapter.slug}`;
@@ -40,6 +46,8 @@ for (const chapter of mock) {
   assert(twin, `${path}: missing Markdown twin`);
   assert(html.headers.get('content-type')?.startsWith('text/html'), `${path}: wrong HTML type`);
   assert(html.body.includes('id="try-it"'), `${path}: missing chapter try-it`);
+  const chapterCard = html.body.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  assert.equal(chapterCard, sharedCard, `${path}: expected the shared Scratch card`);
   assert(twin.headers.get('content-type')?.startsWith('text/markdown'), `${path}.md: wrong type`);
   assert.equal(negotiated.body, twin.body, `${path}: negotiated Markdown differs from twin`);
   const term = chapter.title.toLowerCase().match(/[a-z]{3,}/g)?.sort((a, b) => b.length - a.length)[0];
