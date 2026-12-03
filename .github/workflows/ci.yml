@@ -43,6 +43,7 @@ jobs:
           export PATH="$HOME/iyi/bin:$PATH"
           iyi fmt --check guides.iyi src ci negotiation_test.iyi highlight
           iyi run negotiation_test.iyi
+          node ci/model-fence.mjs
       - name: Build the compiler helpers
         run: |
           export PATH="$HOME/iyi/bin:$PATH"

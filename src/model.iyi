@@ -145,8 +145,16 @@ pub def load(root : String) : Guides
       body_start = front["__body_line"].to_i
       body = lines[body_start - 1, lines.size - body_start + 1].join("\n") + "\n"
       body_lines = body.lines
+      marker = ""
       body_lines.each_with_index do |line, offset|
-        raise "#{path}:#{body_start + offset}: a body starts at ## (the page writes the h1 from title)" if line.starts_with?("# ")
+        stripped = line.strip
+        if marker.empty? && (stripped.starts_with?("```") || stripped.starts_with?("~~~"))
+          marker = stripped[0, 3]
+        elsif !marker.empty? && stripped == marker
+          marker = ""
+        elsif marker.empty? && line.starts_with?("# ")
+          raise "#{path}:#{body_start + offset}: a body starts at ## (the page writes the h1 from title)"
+        end
       end
       chapters << Chapter.new(slug, part, order, title, summary, verified, spec, sources, path, body, body_start)
     end
