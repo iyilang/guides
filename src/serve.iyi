@@ -167,7 +167,7 @@ def search_response(site : Site, request : Request) : Response
     limit = parsed_limit
   end
   hits = rank(site.entries, query, limit)
-  accept = request.headers["Accept"]? || ""
+  accept = request.header("Accept") || ""
   if accept.includes?("application/json")
     items = hits.map { |h| "{\"slug\":#{json_string(h.slug)},\"title\":#{json_string(h.title)},\"heading\":#{json_string(h.heading)},\"url\":#{json_string(h.url)},\"snippet\":#{json_string(h.snippet)},\"score\":#{h.score}}" }
     return served(site, Stored.new("{\"query\":#{json_string(query)},\"results\":[#{items.join(",")}]}\n", "application/json; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
@@ -191,14 +191,14 @@ def proxy(site : Site, request : Request) : Response
   url = front + request.path + (query ? "?" + query : "")
   headers = {} of String => String
   ["Content-Type", "Accept", "Mcp-Method", "Mcp-Name"].each do |name|
-    value = request.headers[name]?
+    value = request.header(name)
     headers[name] = value if value
   end
   answer = HTTP.request(request.method, url, body: request.body, headers: headers)
   if answer.is_a?(Response)
-    response_headers = {"Content-Type" => answer.headers["Content-Type"]? || "application/json", "Cache-Control" => "no-store"}
+    response_headers = {"Content-Type" => answer.header("Content-Type") || "application/json", "Cache-Control" => "no-store"}
     ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"].each do |name|
-      value = answer.headers[name]?
+      value = answer.header(name)
       response_headers[name] = value if value
     end
     return Response.new(answer.status, answer.body, response_headers)
@@ -211,7 +211,7 @@ end
 pub def handle(site : Site, request : Request) : Response
   path = request.path
   path = path[0, path.size - 1] if path.size > 1 && path.ends_with?("/")
-  accept = request.headers["Accept"]? || ""
+  accept = request.header("Accept") || ""
 
   if path.starts_with?("/api/") || path == "/mcp" || path == "/api"
     return proxy(site, request)
