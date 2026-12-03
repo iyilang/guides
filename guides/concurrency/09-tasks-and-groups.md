@@ -80,11 +80,11 @@ There is one verb for starting a task, `spawn`, and four places a task can run. 
 
 A unit's tasks can interleave where one parks, and a pool unit's tasks may resume on different workers. A unit is not necessarily one thread.
 
-The rule underneath is the `Share` trait. A task that runs on another core may capture only `Share` values, which are values that are safe on two threads at once. The group above captures `results`, an array the tasks write to, and an `Array` is not `Share`. So the compiler keeps those tasks in the spawner's unit, and `iyi check` tells you it did, and why. The absolute path below is from a macOS run; yours depends on where you saved the file:
+The rule underneath is the `Share` trait. A task that runs on another core may capture only `Share` values, which are values that are safe on two threads at once. The group above captures `results`, an array the tasks write to, and an `Array` is not `Share`. So the compiler keeps those tasks in the spawner's unit, and `iyi check` tells you it did, and why. The directory in this macOS output is shortened:
 
 ```console
 $ iyi check tasks.iyi
-/var/folders/cx/smp6389s35gds6b_bfywv_8h0000gn/T/iyi-guides-concurrency.7cFy41QY/tasks.iyi:10:7: note: spawn stays in its spawner's unit (SPEC.md III.4.18): line 11: the block captures `results : Array(Int32)`, which is not Share: Array(Int32)'s field @size is assigned in `append` (SPEC.md III.4.4)
+/.../tasks.iyi:10:7: note: spawn stays in its spawner's unit (SPEC.md III.4.18): line 11: the block captures `results : Array(Int32)`, which is not Share: Array(Int32)'s field @size is assigned in `append` (SPEC.md III.4.4)
 ```
 
 That note identifies a data race the unit placement avoids, before the program ran. The program is still correct; it just does not use more than one core for that group.

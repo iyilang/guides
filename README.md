@@ -39,7 +39,7 @@ Every page is at its address with `.md` as well. The same address answers Markdo
 
 ## Status
 
-The track has ten levels and a finale. The generator currently publishes two chapters, `installing` and `first-program`; the other chapters remain in the approved mock and are not published as verified guides. The try front that answers `/api/**` and `/mcp` lives in `iyilang/try`.
+The track has ten levels and a finale. The guides follow the sixteen-chapter sequence in the approved mock. The try front that answers `/api/**` and `/mcp` lives in `iyilang/try`.
 
 The examples and level solutions are checked with iyi 0.22.0. The production front and Hosting rewrite still need live integration proof.
 
