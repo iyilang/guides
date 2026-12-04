@@ -22,6 +22,12 @@ export async function verifyParity(browser, base) {
     await page.goto(new URL('/play#example=fizzbuzz', base).href, { waitUntil: 'load' });
     await page.locator('.scratch .out-body').getByText('Recorded with iyi 0.22.0.', { exact: true }).waitFor({ state: 'visible' });
     assert.match(await page.locator('.scratch .out-body').textContent(), /FizzBuzz/);
+    const hello = await page.evaluate(async () => (await (await fetch('/examples.json')).json()).examples.find((example) => example.slug === 'hello'));
+    assert(hello, 'the Hello example is missing');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.goto(new URL('/play#example=hello', base).href, { waitUntil: 'load' });
+    await page.waitForFunction((source) => document.querySelector('.scratch textarea.ed-ta')?.value === source, hello.source);
+    assert((await page.locator('.scratch .out-body').textContent()).includes(hello.recorded.stdout), 'Scratch did not show the recorded Hello output');
     await page.goto(new URL('/tour', base).href, { waitUntil: 'load' });
     assert.equal(await page.locator('[data-tour-status]').count(), 10);
     assert.equal(await page.locator('[data-limit-interlude] a').count(), 2);

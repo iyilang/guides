@@ -61,7 +61,7 @@
     },
     {
      "file": "noktali_test.iyi",
-     "text": "import noktali::*\n\ntest \"keeps the dots\" do\n  assert_eq \"İYİ\", upcase_tr(\"iyi\")\nend\n\ntest \"leaves other letters to upcase\" do\n  assert_eq \"MERHABA\", upcase_tr(\"merhaba\")\nend\n"
+     "text": "import noktali::*\n\ntest \"keeps the dots\" do\n  assert_eq \"İYİ\", upcase_tr(\"iyi\")\nend\n\ntest \"leaves other letters to upcase\" do\n  assert_eq \"HELLO\", upcase_tr(\"hello\")\nend\n"
     },
     {
      "command": "iyi test",
@@ -69,7 +69,8 @@
      "stderr": "",
      "exit": 0
     }
-   ]
+   ],
+   "recorded_at": "2026-12-03T22:20:26.039Z"
   },
   {
    "n": 5,

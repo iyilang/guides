@@ -2,10 +2,10 @@
   "compiler": "0.22.0",
   "examples": [
     {
-      "slug": "merhaba",
+      "slug": "hello",
       "phase": "run",
       "exit_code": 0,
-      "stdout": "Merhaba, dünya!\n5 letters in that name\n"
+      "stdout": "Hello, world!\n5 letters in that name\n"
     },
     {
       "slug": "fizzbuzz",
@@ -47,7 +47,7 @@
       "slug": "untidy",
       "phase": "run",
       "exit_code": 0,
-      "stdout": "Merhaba, Ada\n"
+      "stdout": "Hello, Ada\n"
     },
     {
       "slug": "a-typo",

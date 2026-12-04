@@ -35,7 +35,7 @@ The guide is iyi.dev's Learn section, so it wears iyi.dev's chrome and tokens: t
 | `programs/` | Every program the mock can run, by group: `tour` and `track` (levels), `front`, `ex`, `err`, `race`, `guides` (extracted from the chapters), `extra` (try-it programs written for chapters whose first block prints nothing) and `play` (Scratch's empty editor). |
 | `records.json`, `ritual.json` | What iyi 0.22.0 printed for each program, and for the finale's publishing steps. |
 | `build.mjs` | Builds `guides-mock.html` and `chapters.json`, and refuses a level whose starter is over fifteen lines or already passes, a heart line that breaks the voice rules, and a try-it program that does not run or prints nothing. |
-| `shots/` | Screenshots of this build, the route sweep and the design gate's output. |
+| `shots/` | Screenshots of the build at `2a3333c`, before the greetings were in English, with that build's route sweep and design gate output. |
 
 ## Building and recording
 
@@ -46,6 +46,8 @@ bun build.mjs
 ```
 
 Recording needs `./iyi` from the iyi 0.22.0 release, `iyi-0.22.0-darwin-arm64.tar.gz` checked against the release's `SHA256SUMS` (`e5bf385f86ad4eddf4515f3f55c3715ba71b47c08b7428f1c236dcb991e383de`). Every program is compiled and run the way the runner does it: `main.iyi` in a fresh directory, `iyi build --no-color -o prog`, then `./prog` with its input, a 10,000 ms wall clock and 65,536-byte caps.
+
+To re-record selected programs, name them with `bun record.mjs --only ex/hello err/typo`. Their fixed and formatted variants are recorded again, and each updated recording carries its own timestamp. The other recordings stay unchanged.
 
 Of the 26 iyi blocks in the chapters, 17 compile and run, 2 fail on purpose (`tooling-01`, `coming-from-crystal-01`) and are runnable because the failure is the lesson, and 7 are files of multi-file projects, so they stay plain code blocks.
 

@@ -7,7 +7,7 @@ end
 
 impl Greet for Cat
   def greet : String
-    "miyav"
+    "meow"
   end
 end
 

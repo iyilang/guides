@@ -948,7 +948,7 @@
       id: D.ids[mode][id], version: D.version, mode, phase: r.phase, exit_code: r.exit_code, signal: r.signal, timed_out: r.timed_out,
       stdout: r.stdout, stderr: r.stderr, stdout_truncated: r.stdout_truncated, stderr_truncated: r.stderr_truncated,
       diagnostics: r.diagnostics, formatted: null, check: null, duration_ms: r.duration_ms, cached: false,
-      ran_at: D.recorded_at, limits: { wall_ms: D.limits.wall_ms, output_bytes: D.limits.output_bytes },
+      ran_at: r.recorded_at ? r.recorded_at.replace(/\.\d+Z$/, "Z") : D.recorded_at, limits: { wall_ms: D.limits.wall_ms, output_bytes: D.limits.output_bytes },
     };
   }
   const fence = (lang, body) => "```" + lang + "\n" + body.replace(/\n$/, "") + "\n```";
@@ -1737,7 +1737,7 @@
       <div>
         <section aria-labelledby="a-run"><h2 id="a-run">Run code</h2>
           ${blocks.map(([k, t, c]) => `<div class="stack">${consoleHTML("c-" + k, t, c)}</div>`).join("")}
-          <h3>What a run answers</h3><p>Keys always in this order, <code>null</code> when they do not apply. This one is the Merhaba example, recorded.</p>
+          <h3>What a run answers</h3><p>Keys always in this order, <code>null</code> when they do not apply. This one is the Hello example, recorded.</p>
           ${consoleHTML("c-answer", "json · 200 OK", JSON.stringify(hello, null, 2))}
         </section>
         <section aria-labelledby="a-err"><h2 id="a-err">When it says no</h2>

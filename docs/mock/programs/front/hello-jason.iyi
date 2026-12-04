@@ -1,5 +1,5 @@
 # Your first line of iyi.
 # Press Run, then change the name.
 name = "Jason"
-puts "Merhaba, #{name}!"
+puts "Hello, #{name}!"
 puts "#{name.size} letters in that name"

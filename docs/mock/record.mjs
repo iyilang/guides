@@ -76,7 +76,16 @@ async function record(source, stdin = "") {
   }
 }
 
-const out = { compiler: version, recorded_at: new Date().toISOString(), host: `${process.platform}-${process.arch}`, programs: {} };
+// Selective recordings keep every other program and its original timestamp.
+const host = `${process.platform}-${process.arch}`;
+const onlyAt = process.argv.indexOf("--only");
+const only = onlyAt < 0 ? null : new Set(process.argv.slice(onlyAt + 1));
+if (only && only.size === 0) throw new Error("--only needs at least one program id");
+const prior = only ? JSON.parse(readFileSync(join(ROOT, "records.json"), "utf8")) : null;
+if (prior && (prior.compiler !== version || prior.host !== host)) throw new Error(`records.json is from ${prior.compiler} on ${prior.host}, not ${version} on ${host}`);
+const stamp = only ? { recorded_at: new Date().toISOString() } : {};
+const found = new Set();
+const out = prior ? { compiler: prior.compiler, recorded_at: prior.recorded_at, host: prior.host, programs: {} } : { compiler: version, recorded_at: new Date().toISOString(), host, programs: {} };
 const P = join(ROOT, "programs");
 for (const group of ["ex", "err", "tour", "track", "race", "front", "guides", "extra", "play"]) {
   for (const f of readdirSync(join(P, group)).filter((f) => f.endsWith(".iyi")).sort()) {
@@ -84,23 +93,29 @@ for (const group of ["ex", "err", "tour", "track", "race", "front", "guides", "e
     const source = readFileSync(join(P, group, f), "utf8");
     const sin = join(P, group, f.replace(/\.iyi$/, ".stdin"));
     const stdin = existsSync(sin) ? readFileSync(sin, "utf8") : "";
+    if (only && !only.has(id)) {
+      for (const k of [id, `${id}.fixed`, `${id}.formatted`]) if (prior.programs[k]) out.programs[k] = prior.programs[k];
+      continue;
+    }
+    found.add(id);
     const r = await record(source, stdin);
-    out.programs[id] = { source, stdin, ...r };
+    out.programs[id] = { source, stdin, ...r, ...stamp };
     console.log(id, r.phase, r.exit_code, r.timed_out ? "timed out" : "", r.stdout_truncated ? "truncated" : "", `${r.duration_ms.total} ms`);
     // A suggested edit gets its own recording, so Apply fix can be followed by a real Run.
     for (const d of r.diagnostics || []) {
       if (!d.suggested_edit) continue;
       const fixed = applyEdit(source, d.suggested_edit);
       const fr = await record(fixed, stdin);
-      out.programs[`${id}.fixed`] = { source: fixed, stdin, ...fr };
+      out.programs[`${id}.fixed`] = { source: fixed, stdin, ...fr, ...stamp };
       console.log(`${id}.fixed`, fr.phase, fr.exit_code, `${fr.duration_ms.total} ms`);
     }
     if (r.formatted && r.formatted !== source) {
       const fr = await record(r.formatted, stdin);
-      out.programs[`${id}.formatted`] = { source: r.formatted, stdin, ...fr };
+      out.programs[`${id}.formatted`] = { source: r.formatted, stdin, ...fr, ...stamp };
       console.log(`${id}.formatted`, fr.phase, fr.exit_code);
     }
   }
 }
+if (only) for (const id of only) if (!found.has(id)) throw new Error(`no program ${id}`);
 writeFileSync(join(ROOT, "records.json"), JSON.stringify(out, null, 1));
 console.log(`wrote records.json, ${Object.keys(out.programs).length} programs, ${version}`);
