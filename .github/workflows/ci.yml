@@ -86,8 +86,10 @@ jobs:
           FAKE_FRONT_PORT=8098 FAKE_FRONT_DIR="$RUNNER_TEMP/fake-front-run" "$RUNNER_TEMP/fake-front" > "$RUNNER_TEMP/fake.log" 2>&1 &
           PATH="$HOME/iyi/bin:$PATH" PUBLIC_BASE_URL=http://127.0.0.1:8099 TRY_URL=http://127.0.0.1:8098 FRONT_URL=http://127.0.0.1:8098 "$RUNNER_TEMP/guides" serve "$RUNNER_TEMP/site" --port 8099 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8099/health && break; sleep 1; done
-      # The preceding step starts the services used by these checks.
+      # The preceding step starts services outside the trace.
       - name: Agent smoke, search security, parity and cell run
+        env:
+          STOOP_FULL: "1"
         shell: stoop sh {0}
         run: |
           EXPECT_TRY_ORIGIN=http://127.0.0.1:8098 node ci/agent-smoke.mjs http://127.0.0.1:8099
@@ -111,12 +113,17 @@ jobs:
       - name: Browser journeys, WCAG, CSP and layout
         shell: stoop sh {0}
         env:
+          STOOP_FULL: "1"
           CONFIG_SITE_URL: http://127.0.0.1:8095
         run: node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096
       - name: Chapter editors, themes and accessibility
+        env:
+          STOOP_FULL: "1"
         shell: stoop sh {0}
         run: node ci/chapter-browser.mjs http://127.0.0.1:8097
       - name: Browser smoke negative controls
+        env:
+          STOOP_FULL: "1"
         shell: stoop sh {0}
         run: |
           if node ci/browser-smoke.mjs http://127.0.0.1:8097 http://127.0.0.1:8096 --negative=csp > "$RUNNER_TEMP/browser-negative-csp.log" 2>&1; then
