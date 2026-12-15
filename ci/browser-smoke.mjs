@@ -176,6 +176,23 @@ async function goto(page, path, pageOrigin = origin) {
   const response = await page.goto(target.href, { waitUntil: "domcontentloaded" });
   assert(response ? response.ok() : sameDocument, `${path} did not serve a page`);
   await page.waitForTimeout(100);
+  if (pageOrigin === origin) {
+    const links = await page.locator("#site-nav a").evaluateAll((items) =>
+      items.map((item) => [item.textContent.trim(), item.getAttribute("href"), item.getAttribute("aria-current")])
+    );
+    assert.deepEqual(links, [
+      ["Why iyi", "https://iyi.dev/why/", null],
+      ["Guides", "https://guides.iyi.dev/", "page"],
+      ["Agents", "https://iyi.dev/agents/", null],
+      ["Blog", "https://iyi.dev/blog/", null],
+      ["Install", "https://iyi.dev/install/", null],
+      ["Try", "https://try.iyi.dev/", null],
+      ["Docs", "https://docs.iyi.dev/", null],
+      ["Packages", "https://packs.iyi.dev/", null],
+      ["Forum", "https://forum.iyi.dev/", null],
+      ["GitHub", "https://github.com/iyilang/iyi", null],
+    ], `masthead on ${path}`);
+  }
   browserClean();
 }
 
