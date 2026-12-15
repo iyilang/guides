@@ -31,6 +31,8 @@ jobs:
           npm ci --prefix ci
           ./ci/node_modules/.bin/playwright install --with-deps chromium
       - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+        with:
+          scope: ci
       - name: Test installer retry
         shell: stoop sh {0}
         run: bash ci/test-install-iyi.sh
