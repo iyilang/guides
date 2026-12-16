@@ -475,6 +475,9 @@ pub def build(source : String, target : String, commit : String, compiler : Stri
   end
   Dir.mkdir_p(target)
   assets = write_assets(source, target)
+  File.write("#{target}/search-head.txt", assets.chrome("head.html"))
+  File.write("#{target}/search-masthead.txt", assets.chrome("masthead.html").gsub("data-nav=\"guides\"", "data-nav=\"guides\" aria-current=\"page\""))
+  File.write("#{target}/search-footer.txt", assets.chrome("footer.html").gsub("{{footer}}", footer_for(commit, nil)))
   write_learning_pages(guides, track, target, assets, commit)
   write_not_found(guides, track, target, assets, commit)
   entries = [] of SearchEntry
