@@ -1,5 +1,7 @@
 # iyi guides
 
+[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/lpqqrvci2trg4ce5xfeneql7tw.svg)](https://stoop.build/docs/privacy.html#totals)
+
 Learn [iyi](https://github.com/iyilang/iyi) in one site: run a program, follow the Keep the dots track, and read chapters with runnable examples. Every page has a Markdown twin for agents and readers.
 
 The intended public address is `https://guides.iyi.dev`. Production API routing and live execution have not yet been verified.
