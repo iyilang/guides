@@ -47,6 +47,7 @@ def content_type_for(path : String) : String
   return "text/plain; charset=utf-8" if path.ends_with?(".txt")
   return "image/svg+xml" if path.ends_with?(".svg")
   return "image/png" if path.ends_with?(".png")
+  return "image/webp" if path.ends_with?(".webp")
   return "font/woff2" if path.ends_with?(".woff2")
   "application/octet-stream"
 end

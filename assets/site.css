@@ -1,123 +1,5 @@
-/* guides.iyi.dev is where you learn iyi and play in it, so it is drawn with iyi.dev's own
- * design system: the tokens below are copied from iyilang/website
- * src/styles/tokens.css at 45d9fb7 (the live site), and the masthead,
- * colophon, buttons, cards, source heads, consoles and the playground's
- * side list follow that site's rules as measured on iyi.dev. One accent, the
- * mascot's red, for anything you can act on; dark by default on a screen,
- * with the site's light scheme one switch away. */
-:root {
-  color-scheme: light dark;
-
-  /* Light ---------------------------------------------------------------- */
-  --paper: #ffffff;
-  --raise: #f6f5f3;
-  --card: #ffffff;
-  --code: #f8f7f5;
-  --ink: #0e0c0b;
-  --graphite: #4a4540;
-  --mute: #746d67;
-  --hairline: #e8e7e6;
-  --track: #e8e7e6;
-  --brand: #e5203a;
-  --brand-deep: #c8102e;
-  --brand-soft: #fdeff1;
-  --on-brand: #ffffff;
-  --glove: #ecb643;
-  --signal: var(--brand-deep);
-  --signal-deep: #8a151d;
-  --ok: #167d3b;
-  --ok-soft: #e8f2ec;
-  --warn: #9a5b00;
-  --warn-soft: #f7f0e6;
-  --boundary: #8d8c8b;
-  --masthead: rgba(255, 255, 255, 0.78);
-
-  /* Dark ----------------------------------------------------------------- */
-  --paper-dark: #0a0908;
-  --raise-dark: #100e0c;
-  --card-dark: #14110f;
-  --code-dark: #0e0c0b;
-  --ink-dark: #f4f1ee;
-  --graphite-dark: #a49d96;
-  --mute-dark: #837d76;
-  --hairline-dark: #1e1b19;
-  --track-dark: #1e1b19;
-  --brand-dark: #df3228;
-  --brand-deep-dark: #ff6157;
-  --brand-soft-dark: #210e0c;
-  --glove-dark: #f0c25e;
-  --signal-deep-dark: #ffb3b8;
-  --ok-dark: #5fd98a;
-  --ok-soft-dark: #142218;
-  --warn-dark: #f5b451;
-  --warn-soft-dark: #2b2112;
-  --boundary-dark: #66625f;
-  --masthead-dark: rgba(10, 9, 8, 0.72);
-
-  --font-sans: "Mona Sans Variable", "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-text: var(--font-sans);
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --step--2: 0.8125rem;
-  --step--1: 0.875rem;
-  --step-0: 1rem;
-  --step-1: 1.25rem;
-  --step-2: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
-  --step-3: clamp(1.875rem, 1.2rem + 2.6vw, 2.875rem);
-  --step-4: clamp(2.25rem, 1.3rem + 3.8vw, 3.75rem);
-
-  --measure: 68ch;
-  --rail: 21ch;
-  --edge: 1.25rem;
-  --page: 70rem;
-  --lead-tight: 1.04;
-  --lead-snug: 1.3;
-  --hair: 1px;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --quick: 150ms ease;
-  --lh: 22px;
-}
-
-/* Dark is the default on a screen; the masthead's switch writes
- * data-theme="light" onto <html>, exactly as iyi.dev does. */
-@media screen {
-  :root:not([data-theme="light"]) {
-    --paper: var(--paper-dark);
-    --raise: var(--raise-dark);
-    --card: var(--card-dark);
-    --code: var(--code-dark);
-    --ink: var(--ink-dark);
-    --graphite: var(--graphite-dark);
-    --mute: var(--mute-dark);
-    --hairline: var(--hairline-dark);
-    --track: var(--track-dark);
-    --brand: var(--brand-dark);
-    --brand-deep: var(--brand-deep-dark);
-    --brand-soft: var(--brand-soft-dark);
-    --glove: var(--glove-dark);
-    --signal-deep: var(--signal-deep-dark);
-    --ok: var(--ok-dark);
-    --ok-soft: var(--ok-soft-dark);
-    --warn: var(--warn-dark);
-    --warn-soft: var(--warn-soft-dark);
-    --boundary: var(--boundary-dark);
-    --masthead: var(--masthead-dark);
-    color-scheme: dark;
-  }
-  :root[data-theme="light"] { color-scheme: light; }
-}
-
-/* ------------------------------------------------------------------ base */
-*, *::before, *::after { box-sizing: border-box; }
-html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font-family: var(--font-text); font-size: var(--step-0); line-height: 1.5;
-  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: hidden;
-}
-::selection { background: var(--brand); color: var(--on-brand); }
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+:root { --lh: 22px; }
+body { overflow-x: hidden; }
 a { color: var(--brand-deep); text-decoration: none; }
 a:hover { color: var(--ink); }
 p a, dd a, td a, li a, .prose a { text-decoration: underline; text-underline-offset: 0.18em; }
@@ -161,8 +43,6 @@ button { font: inherit; color: inherit; }
 .linkish:hover { color: var(--ink); }
 
 /* ----------------------------------------------------------- skip, notice */
-.skip { position: absolute; left: -9999px; }
-.skip:focus { z-index: 50; left: 16px; top: 12px; background: var(--ink); color: var(--paper); border-radius: 8px; padding: 8px 12px; }
 .mock-notice {
   border-bottom: var(--hair) solid var(--hairline); background: var(--warn-soft); color: var(--warn);
   font: 12px/1.5 var(--font-mono);
@@ -171,29 +51,6 @@ button { font: inherit; color: inherit; }
 .mock-notice p { margin: 0; }
 .mock-notice .copy { margin: 0; }
 
-/* ----------------------------------------------------------- masthead */
-.masthead { position: sticky; top: 0; z-index: 20; background: var(--masthead); border-bottom: var(--hair) solid var(--hairline); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); }
-.masthead-inner { max-width: calc(var(--page) + 2 * var(--edge)); min-height: 60px; padding: 0 var(--edge); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.wordmark { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-decoration: none; }
-.wordmark:hover { color: var(--ink); }
-.wordmark img { width: 28px; height: auto; display: block; }
-.masthead nav { flex: 1 1 0%; }
-.masthead nav ul { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.masthead nav a { display: block; color: var(--graphite); border-radius: 8px; padding: 8px 11px; font-size: 14.5px; font-weight: 500; text-decoration: none; transition: background var(--quick), color var(--quick); }
-.masthead nav a:hover, .masthead nav a[aria-current="page"] { color: var(--ink); background: var(--raise); }
-.masthead-controls { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.icon-button { appearance: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: var(--hair) solid var(--boundary); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; transition: background var(--quick), border-color var(--quick); }
-.icon-button:hover { background: var(--raise); border-color: var(--graphite); }
-.scheme-toggle svg { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; width: 18px; height: 18px; }
-.scheme-toggle .to-dark { display: none; }
-:root[data-theme="light"] .scheme-toggle .to-dark { display: block; }
-:root[data-theme="light"] .scheme-toggle .to-light { display: none; }
-.menu-toggle { display: none; }
-.bars { display: grid; gap: 4px; width: 18px; }
-.bars i { display: block; height: 1.5px; background: currentColor; border-radius: 1px; transition: transform var(--quick), opacity var(--quick); }
-.masthead[data-open="true"] .bars i:first-child { transform: translateY(5.5px) rotate(45deg); }
-.masthead[data-open="true"] .bars i:nth-child(2) { opacity: 0; }
-.masthead[data-open="true"] .bars i:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 
 /* The Playground's own sections, under the site's masthead. */
 .subnav { border-bottom: var(--hair) solid var(--hairline); }
@@ -446,28 +303,11 @@ dialog::backdrop { background: rgba(10, 9, 8, 0.6); }
 .sim-list button { width: 100%; text-align: left; font: 13px var(--font-mono); color: var(--ink); background: var(--card); border: var(--hair) solid var(--boundary); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
 .sim-list button[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 2px 0 0 var(--brand); }
 
-/* ----------------------------------------------------------- colophon */
-.colophon { margin-top: clamp(64px, 9vw, 104px); border-top: var(--hair) solid var(--hairline); background: var(--raise); }
-.colophon-inner { max-width: calc(var(--page) + 2 * var(--edge)); margin: 0 auto; padding: clamp(40px, 6vw, 64px) var(--edge) 28px; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 48px); }
-.colophon-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 32px 56px; }
-.colophon-brand { display: flex; flex-direction: column; gap: 16px; flex: 1 1 340px; max-width: 480px; }
-.wordmark--large { font-size: 26px; font-weight: 750; font-stretch: 108%; }
-.wordmark--large img { width: 40px; }
-.colophon-brand p { margin: 0; color: var(--graphite); font-size: 15px; line-height: 1.6; }
-.colophon-brand strong { color: var(--ink); font-weight: 600; }
-.button--ink { background: var(--ink); color: var(--paper); }
-.button--ink:hover { color: var(--paper); filter: none; opacity: 0.88; }
-.colophon-links { display: grid; grid-template-columns: repeat(2, minmax(140px, auto)); gap: 12px 48px; }
-.colophon-links ul { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.colophon-links a { color: var(--ink); font-size: 15px; text-decoration: none; }
-.colophon-links a:hover { color: var(--brand-deep); }
-.colophon-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin: 0; padding-top: 20px; border-top: var(--hair) solid var(--hairline); font: 12px var(--font-mono); color: var(--mute); }
-.colophon-bottom a { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 0.18em; }
 
 /* ----------------------------------------------------------- the story */
 /* The heart and the compiler, kept apart: the heart speaks in sans in a
  * bubble; the compiler speaks verbatim in mono, labelled. */
-:root { --tittle: 4px; --map-dot: calc(var(--tittle) * 3); }
+:root { --map-dot: calc(var(--tittle) * 3); }
 .coach { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 14px; }
 .coach:has(.says) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
 .coach-heart { width: 64px; height: auto; display: block; }
@@ -586,17 +426,6 @@ details.formats[open] > label { display: block; margin-top: 8px; }
 .dev-notes .tag { font: 600 11.5px var(--font-mono); color: var(--warn); border: var(--hair) solid var(--warn); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
 
 /* ----------------------------------------------------------- narrower */
-@media (max-width: 959px) {
-  .menu-toggle { display: flex; }
-  .icon-button { width: 44px; height: 44px; }
-  .masthead nav { order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--edge)); padding: 4px var(--edge) 18px; border-top: var(--hair) solid var(--hairline); display: none; }
-  .masthead[data-open="true"] nav { display: block; }
-  .masthead nav ul { flex-direction: column; }
-  .masthead nav li + li { border-top: var(--hair) solid var(--hairline); }
-  .masthead nav a { color: var(--ink); border-radius: 0; padding: 13px 0; font-size: 17px; }
-  .masthead nav a:hover { background: none; }
-  .masthead nav a[aria-current="page"] { color: var(--brand-deep); background: none; }
-}
 @media (max-width: 859px) {
   .pg { grid-template-columns: minmax(0, 1fr); }
   .pg-side { position: static; max-height: none; flex-direction: row; gap: 4px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: var(--boundary) transparent; }
@@ -845,7 +674,7 @@ h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
  * layout: the frame, the drawer, the teach-and-play split, the guided
  * steps, the runnable cells and the landing's path.
  * =================================================================== */
-:root { --side-w: 16.5rem; --bar-h: 60px; --scrim: rgba(14, 12, 11, 0.4); --scrim-dark: rgba(0, 0, 0, 0.6);
+:root { --side-w: 16.5rem; --bar-h: 61px; --scrim: rgba(14, 12, 11, 0.4); --scrim-dark: rgba(0, 0, 0, 0.6);
   --shadow: 0 30px 70px -30px rgba(40, 20, 10, 0.28); --shadow-dark: 0 40px 100px -40px rgba(0, 0, 0, 0.6); }
 @media screen { :root:not([data-theme="light"]) { --scrim: var(--scrim-dark); --shadow: var(--shadow-dark); } }
 
@@ -860,13 +689,7 @@ h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
  * contents move into the drawer, opened from the bar under the masthead. */
 .guidebar { display: none; }
 body.wide-main .frame { grid-template-columns: minmax(0, 1fr); max-width: calc(var(--page) + 2 * var(--edge)); }
-body.wide-main .guidebar, .guidebar.always {
-  position: sticky; top: var(--bar-h); z-index: 25;
-  display: flex; align-items: center; gap: 12px; min-height: 52px;
-  padding: 0 max(var(--edge), calc((100% - var(--page)) / 2)); background: var(--masthead);
-  backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
-  border-bottom: var(--hair) solid var(--hairline);
-}
+body.wide-main .guidebar, .guidebar.always { display: block; }
 .contents-toggle {
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; flex: none;
   border-radius: 9px; border: var(--hair) solid var(--boundary); background: var(--card); color: var(--ink);
@@ -997,13 +820,7 @@ li.fail .st-state { background: var(--brand-soft); color: var(--brand-deep); }
   .path-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 959px) {
-  :root { --bar-h: 61px; }
-  .guidebar {
-    position: sticky; top: var(--bar-h); z-index: 25;
-    display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 var(--edge);
-    background: var(--masthead); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
-    border-bottom: var(--hair) solid var(--hairline);
-  }
+  .guidebar { display: block; }
   html { scroll-padding-top: 128px; }
   .frame { grid-template-columns: minmax(0, 1fr); }
   .sidebar {

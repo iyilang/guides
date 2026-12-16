@@ -21,7 +21,7 @@ try {
     for (const theme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme });
       try {
-        await context.addInitScript((value) => localStorage.setItem('iyi-guides-theme', value), theme);
+        await context.addCookies([{ name: 'iyi-theme', value: theme, url: base.origin }]);
         await context.route('**/*', (route) => {
           const url = new URL(route.request().url());
           return url.origin === base.origin ? route.continue() : route.abort();

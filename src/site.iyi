@@ -54,6 +54,10 @@ pub class Assets
     hashed = @names[name]? || raise "no asset named #{name}"
     "/assets/#{hashed}"
   end
+
+  def chrome(name : String) : String
+    (@names[name]? || raise "no chrome partial named #{name}").gsub("{{chrome}}", @names["chrome-prefix"])
+  end
 end
 
 # Hashes an asset into its served name: site.css becomes site.<12 hex>.css.
@@ -71,8 +75,7 @@ def write_assets(source : String, target : String) : Assets
   dir = "#{source}/assets"
   Dir.mkdir_p("#{target}/assets")
   paths = Dir.glob("#{dir}/*").sorted
-  paths = paths + Dir.glob("#{source}/docs/mock/fonts/*.woff2").sorted
-  paths = paths + Dir.glob("#{source}/docs/mock/fonts/OFL-*.txt").sorted
+  paths = paths + Dir.glob("#{source}/chrome/fonts/OFL-*.txt").sorted
   paths = paths + Dir.glob("#{source}/docs/mock/brand/*.png").sorted
   paths.each do |path|
     name = path.split('/').last
@@ -81,17 +84,24 @@ def write_assets(source : String, target : String) : Assets
     File.write("#{target}/assets/#{hashed}", content)
     names[name] = hashed
   end
-  assets = Assets.new(names)
-  fonts = [
-    "@font-face{font-family:'Mona Sans Variable';font-style:normal;font-weight:200 900;font-stretch:75% 125%;font-display:swap;src:url('#{assets.path("mona-sans-latin-wdth-normal.woff2")}') format('woff2')}",
-    "@font-face{font-family:'Mona Sans Variable';font-style:normal;font-weight:200 900;font-stretch:75% 125%;font-display:swap;src:url('#{assets.path("mona-sans-latin-ext-wdth-normal.woff2")}') format('woff2');unicode-range:U+0100-02FF,U+1D00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}",
-    "@font-face{font-family:'JetBrains Mono Variable';font-style:normal;font-weight:100 800;font-display:swap;src:url('#{assets.path("jetbrains-mono-latin-wght-normal.woff2")}') format('woff2')}",
-    "@font-face{font-family:'JetBrains Mono Variable';font-style:normal;font-weight:100 800;font-display:swap;src:url('#{assets.path("jetbrains-mono-latin-ext-wght-normal.woff2")}') format('woff2');unicode-range:U+0100-02FF,U+1D00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}",
-  ].join("\n")
-  font_file = hashed_name("fonts.css", fonts)
-  File.write("#{target}/assets/#{font_file}", fonts)
-  names["fonts.css"] = font_file
-  assets
+  chrome_dir = "#{source}/chrome"
+  digest = SHA256.hexdigest(File.read("#{chrome_dir}/chrome.lock"))
+  prefix = "chrome-#{digest[0, 12]}"
+  names["chrome-prefix"] = "/assets/#{prefix}"
+  ["head.html", "masthead.html", "footer.html"].each do |name|
+    names[name] = File.read("#{chrome_dir}/#{name}")
+  end
+  Dir.glob("#{chrome_dir}/**/*").each do |path|
+    next if Dir.exists?(path)
+    next unless path.ends_with?(".css") || path.ends_with?(".js") || path.ends_with?(".woff2") || path.ends_with?(".png") || path.ends_with?(".webp")
+    relative = path[chrome_dir.size + 1, path.size - chrome_dir.size - 1]
+    destination = "#{target}/assets/#{prefix}/#{relative}"
+    parts = destination.split('/')
+    parts.pop
+    Dir.mkdir_p(parts.join("/"))
+    File.write(destination, File.read(path))
+  end
+  Assets.new(names)
 end
 
 def head_html(title : String, description : String, path : String, robots : String, assets : Assets, commit : String, alternate : String?) : String
@@ -117,12 +127,10 @@ def head_html(title : String, description : String, path : String, robots : Stri
     "<meta property=\"og:image\" content=\"#{BASE}#{assets.path(card)}\">\n" +
     "<meta property=\"og:image:width\" content=\"1200\">\n" +
     "<meta property=\"og:image:height\" content=\"630\">\n" +
-    "<link rel=\"icon\" type=\"image/png\" href=\"#{assets.path("favicon-32.png")}\">\n" +
     alt +
-    "<link rel=\"stylesheet\" href=\"#{assets.path("fonts.css")}\">\n" +
+    assets.chrome("head.html") + "\n" +
     "<link rel=\"stylesheet\" href=\"#{assets.path("site.css")}\">\n" +
-    "<link rel=\"stylesheet\" href=\"#{assets.path("learning.css")}\">\n" +
-    "<script src=\"#{assets.path("theme.js")}\"></script>\n</head>\n"
+    "<link rel=\"stylesheet\" href=\"#{assets.path("learning.css")}\">\n</head>\n"
 end
 
 def chrome_html(guides : Guides, track : Any, current : String?, body : String, outline : String, footer : String, assets : Assets, sidebar : Bool) : String
@@ -148,13 +156,11 @@ def chrome_html(guides : Guides, track : Any, current : String?, body : String, 
   nav = nav + "</ul></div><div class=\"tree-sec\"><p class=\"tree-h\">More</p><ul class=\"tree-list\"><li><a href=\"/agents\"><span class=\"num\"></span><span>For agents</span></a></li><li><a href=\"/about\"><span class=\"num\"></span><span>Limits and privacy</span></a></li></ul></div>"
   wide = sidebar ? "" : " class=\"wide-main\""
   aside = outline.empty? ? "" : "<nav class=\"on-this-page\" aria-label=\"On this page\"><h2>On this page</h2>#{outline}</nav>"
-  "<body#{wide}>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n" +
-    "<header class=\"masthead\"><div class=\"masthead-inner\"><a class=\"wordmark\" href=\"https://iyi.dev/\" aria-label=\"iyi, home\"><img src=\"#{assets.path("mascot-56.png")}\" alt=\"\" width=\"28\" height=\"26\"><span>iyi</span></a>" +
-    "<nav id=\"site-nav\" aria-label=\"Sections\"><ul><li><a href=\"https://iyi.dev/why/\">Why iyi</a></li><li><a href=\"https://guides.iyi.dev/\" aria-current=\"page\">Guides</a></li><li><a href=\"https://iyi.dev/agents/\">Agents</a></li><li><a href=\"https://iyi.dev/blog/\">Blog</a></li><li><a href=\"https://iyi.dev/install/\">Install</a></li><li><a href=\"https://try.iyi.dev/\">Try</a></li><li><a href=\"https://docs.iyi.dev/\">Docs</a></li><li><a href=\"https://packs.iyi.dev/\">Packages</a></li><li><a href=\"https://forum.iyi.dev/\">Forum</a></li><li><a href=\"https://github.com/iyilang/iyi\">GitHub</a></li></ul></nav>" +
-    "<div class=\"masthead-controls\"><button type=\"button\" class=\"icon-button\" data-theme-toggle aria-label=\"Switch the color scheme\">◐</button><button type=\"button\" class=\"icon-button menu-toggle\" data-nav-toggle aria-expanded=\"false\" aria-controls=\"site-nav\" aria-label=\"Menu\"><span class=\"bars\" aria-hidden=\"true\"><i></i><i></i><i></i></span></button></div></div></header>\n" +
-    "<div class=\"guidebar\"><button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button><span class=\"guidebar-where\">Learn iyi</span></div>\n" +
+  masthead = assets.chrome("masthead.html").gsub("data-nav=\"guides\"", "data-nav=\"guides\" aria-current=\"page\"")
+  "<body#{wide}>\n" + masthead + "\n" +
+    "<div class=\"iyi-subbar iyi-subbar--sticky guidebar\"><div class=\"iyi-subbar-inner\"><div class=\"iyi-subbar-lead\"><button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button><span class=\"guidebar-where\">Learn iyi</span></div></div></div>\n" +
     "<div class=\"frame\"><aside id=\"sidebar\" class=\"sidebar\" aria-label=\"Guide\"><form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guide</label><input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form><nav class=\"tree\" data-track data-progress-version=\"1\" aria-label=\"Contents\">#{nav}</nav>#{aside}</aside><button type=\"button\" class=\"scrim\" data-drawer-close aria-label=\"Close contents\" hidden></button><main id=\"main\" tabindex=\"-1\">#{body}</main></div>\n" +
-    "<footer class=\"colophon\"><div class=\"colophon-inner\"><div class=\"colophon-top\"><div class=\"colophon-brand\"><a class=\"wordmark wordmark--large\" href=\"https://iyi.dev/\"><img src=\"#{assets.path("mascot-80.png")}\" alt=\"The iyi mascot, a waving heart\" width=\"40\" height=\"37\"><span>iyi</span></a><p><strong>iyi is Turkish for good.</strong> iyi is a compiled programming language for developers and the agents working beside them.</p><a class=\"button button--ink\" href=\"https://iyi.dev/install/\">Install iyi</a></div><nav class=\"colophon-links\" aria-label=\"Footer\"><ul><li><a href=\"https://guides.iyi.dev/\">Guides</a></li><li><a href=\"/tour\">Keep the dots</a></li><li><a href=\"/agents\">For agents</a></li><li><a href=\"/about\">Limits and privacy</a></li></ul><ul><li><a href=\"https://packs.iyi.dev/\">Packages</a></li><li><a href=\"https://github.com/iyilang/iyi\">Source on GitHub</a></li><li><a href=\"https://forum.iyi.dev/\">Forum</a></li></ul></nav></div><p class=\"colophon-bottom\">#{footer}</p></div></footer>\n" +
+    assets.chrome("footer.html").gsub("{{footer}}", "<span>#{footer}</span>") + "\n" +
     "<script src=\"#{assets.path("search.js")}\" defer></script>\n" +
     "<script src=\"#{assets.path("site.js")}\" defer></script>\n" +
     "<script src=\"#{assets.path("learn.js")}\" defer></script>\n</body>\n</html>\n"

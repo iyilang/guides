@@ -129,12 +129,12 @@ function instrument(page, pageOrigin) {
 async function contextFor(browser, { width = 1440, height = 900, theme = "light", javascript = true, pageOrigin = origin } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, javaScriptEnabled: javascript, acceptDownloads: true });
   await context.exposeBinding("__guidesSmokeCsp", (_source, violation) => problems.csp.push(violation));
-  await context.addInitScript(({ theme }) => {
-    try { localStorage.setItem("iyi-guides-theme", theme); } catch {}
+  await context.addCookies([{ name: "iyi-theme", value: theme, url: pageOrigin }]);
+  await context.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (event) => {
       window.__guidesSmokeCsp(`${event.effectiveDirective}: ${event.blockedURI}`);
     });
-  }, { theme });
+  });
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if ((url.protocol === "http:" || url.protocol === "https:") && url.origin !== pageOrigin) {
@@ -177,7 +177,7 @@ async function goto(page, path, pageOrigin = origin) {
   assert(response ? response.ok() : sameDocument, `${path} did not serve a page`);
   await page.waitForTimeout(100);
   if (pageOrigin === origin) {
-    const links = await page.locator("#site-nav a").evaluateAll((items) =>
+    const links = await page.locator("#iyi-site-nav a").evaluateAll((items) =>
       items.map((item) => [item.textContent.trim(), item.getAttribute("href"), item.getAttribute("aria-current")])
     );
     assert.deepEqual(links, [
