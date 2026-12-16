@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  chrome:
+    name: shared chrome
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          scope: ci
+      - shell: stoop sh {0}
+        run: sh chrome/sync.sh check chrome assets/site.css assets/learning.css
+
   build:
     name: build, examples, agent smoke, cells
     # Playwright's pinned browser dependencies support this Ubuntu release.

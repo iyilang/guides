@@ -21,7 +21,7 @@ try {
     for (const theme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme });
       try {
-        await context.addInitScript((value) => localStorage.setItem('iyi-guides-theme', value), theme);
+        await context.addCookies([{ name: 'iyi-theme', value: theme, url: base.origin }]);
         await context.route('**/*', (route) => {
           const url = new URL(route.request().url());
           return url.origin === base.origin ? route.continue() : route.abort();
@@ -41,6 +41,8 @@ try {
           assert(await textarea.isVisible(), `${path}: Scratch editor is not visible`);
           if (path === pages[0][0]) await textarea.fill(source);
           else assert.equal(await textarea.inputValue(), source, `${path}: Scratch did not survive navigation`);
+          await page.locator('img').evaluateAll((images) => images.forEach((img) => { img.loading = 'eager'; }));
+          await page.waitForFunction(() => [...document.images].every((img) => img.complete));
           const badImages = await page.locator('img').evaluateAll((images) => images.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src));
           assert.deepEqual(badImages, [], `${path}: images failed to load`);
           const overflow = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: innerWidth }));
