@@ -160,7 +160,7 @@ def chrome_html(guides : Guides, track : Any, current : String?, body : String, 
   "<body#{wide}>\n" + masthead + "\n" +
     "<div class=\"iyi-subbar iyi-subbar--sticky guidebar\"><div class=\"iyi-subbar-inner\"><div class=\"iyi-subbar-lead\"><button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button><span class=\"guidebar-where\">Learn iyi</span></div></div></div>\n" +
     "<div class=\"frame\"><aside id=\"sidebar\" class=\"sidebar\" aria-label=\"Guide\"><form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guide</label><input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form><nav class=\"tree\" data-track data-progress-version=\"1\" aria-label=\"Contents\">#{nav}</nav>#{aside}</aside><button type=\"button\" class=\"scrim\" data-drawer-close aria-label=\"Close contents\" hidden></button><main id=\"main\" tabindex=\"-1\">#{body}</main></div>\n" +
-    assets.chrome("footer.html").gsub("{{footer}}", "<span>#{footer}</span>") + "\n" +
+    assets.chrome("footer.html").gsub("{{footer}}", footer) + "\n" +
     "<script src=\"#{assets.path("search.js")}\" defer></script>\n" +
     "<script src=\"#{assets.path("site.js")}\" defer></script>\n" +
     "<script src=\"#{assets.path("learn.js")}\" defer></script>\n</body>\n</html>\n"
@@ -187,8 +187,8 @@ def prev_next(guides : Guides, chapter : Chapter) : String
 end
 
 def footer_for(commit : String, chapter : Chapter?) : String
-  source = chapter ? "<a href=\"https://github.com/iyilang/guides/blob/#{esc(commit)}/guides/#{esc(chapter.path.split("/guides/").last)}\">Source of this page</a>. " : ""
-  "#{source}Checked with iyi #{COMPILER}. Apache-2.0 licence."
+  source = chapter ? "<span><a href=\"https://github.com/iyilang/guides/blob/#{esc(commit)}/guides/#{esc(chapter.path.split("/guides/").last)}\">Source of this page.</a></span>" : ""
+  "#{source}<span>Checked with iyi #{COMPILER}. Apache-2.0 licence.</span>"
 end
 
 def unverified_intro(chapter : Chapter) : String

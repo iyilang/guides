@@ -751,6 +751,19 @@ async function noScript(browser) {
   console.log("browser no-JavaScript ok: starter, goal and recordings");
 }
 
+async function legacyTheme(browser) {
+  const context = await browser.newContext();
+  try {
+    await context.addInitScript(() => localStorage.setItem("iyi-guides-theme", "light"));
+    const page = await context.newPage();
+    await page.goto(new URL("/", origin).href);
+    await page.waitForFunction(() => document.cookie.includes("iyi-theme=light"));
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  } finally {
+    await context.close();
+  }
+}
+
 let browser;
 let journey;
 try {
@@ -759,6 +772,7 @@ try {
     headless: true,
     ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}),
   });
+  await legacyTheme(browser);
   journey = await coreJourney(browser);
   await recordedExperience(browser);
   await legacyAndMissing(browser);

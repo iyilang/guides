@@ -46,7 +46,7 @@ export async function verifyRoutes({ base, built, metadataOnly = false, offset =
     for (const theme of ['light', 'dark']) {
       for (const width of [1440, 390]) {
         const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
-        await context.addCookies([{ name: 'iyi-theme', value: theme, url: base.origin }]);
+        await context.addCookies([{ name: 'iyi-theme', value: theme, url: new URL(base).origin }]);
         const page = await context.newPage();
         const cdp = await context.newCDPSession(page);
         await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
