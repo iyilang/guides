@@ -58,7 +58,23 @@ export async function verifyRoutes({ base, built, metadataOnly = false, offset =
           try {
             const response = await page.goto(new URL(path, base).href, { waitUntil: 'load', timeout: 10000 });
             await page.evaluate(() => document.fonts.ready);
-            const geometry = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, theme: document.documentElement.getAttribute('data-theme'), sheets: [...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => !!link.sheet) }));
+            const geometry = await page.evaluate(() => ({
+              overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              theme: document.documentElement.getAttribute('data-theme'),
+              sheets: [...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => !!link.sheet),
+              // The kit's order: the masthead, one second row that holds the only search form, one main, the footer.
+              structure: (() => {
+                const nodes = ['.iyi-masthead', '.iyi-subbar', 'main#main', '.iyi-colophon'].map((selector) => document.querySelectorAll(selector));
+                const follows = (a, b) => !!(a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+                const subbar = document.querySelector('.iyi-subbar');
+                return {
+                  ordered: nodes.every((list) => list.length === 1) && follows(nodes[0], nodes[1]) && follows(nodes[1], nodes[2]) && follows(nodes[2], nodes[3]),
+                  searchForms: document.querySelectorAll('form[role="search"]').length,
+                  inSubbar: document.querySelectorAll('.iyi-subbar form.iyi-search[role="search"]').length,
+                  sticky: !!subbar && getComputedStyle(subbar).position === 'sticky',
+                };
+              })(),
+            }));
             const axe = await new AxeBuilder({ page }).withTags(tags).analyze();
             const contrastTargets = axe.incomplete.filter((v) => v.id === 'color-contrast').flatMap((v) => v.nodes.map((n) => n.target));
             const contrast = await page.evaluate((targets) => {
@@ -108,7 +124,7 @@ export async function verifyRoutes({ base, built, metadataOnly = false, offset =
 }
 
 export function routeFailures(result) {
-  return (result.rows || []).filter((row) => row.status !== row.expectedStatus || row.overflow !== 0 || row.theme !== row.requestedTheme || !row.sheets || row.errors.length || row.violations.length || row.contrast.unresolved.length || row.contrast.editors.some((editor) => editor.ratio === null || editor.ratio < 4.5));
+  return (result.rows || []).filter((row) => row.status !== row.expectedStatus || row.overflow !== 0 || row.theme !== row.requestedTheme || !row.sheets || !row.structure?.ordered || row.structure.searchForms !== 1 || row.structure.inSubbar !== 1 || !row.structure.sticky || row.errors.length || row.violations.length || row.contrast.unresolved.length || row.contrast.editors.some((editor) => editor.ratio === null || editor.ratio < 4.5));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

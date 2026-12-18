@@ -1,7 +1,4 @@
 /* Adapt the approved guide shell to generated, progressively enhanced pages. */
-.search label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--graphite); }
-.search input { padding-left: 12px; }
-.search button { margin-top: 8px; min-height: 36px; color: var(--ink); background: var(--card); border: 1px solid var(--boundary); border-radius: 8px; padding: 0 12px; cursor: pointer; }
 .on-this-page { margin: 24px 8px; color: var(--graphite); }
 .on-this-page h2 { font-size: 14px; }
 .on-this-page ul { padding-left: 1rem; }
@@ -24,7 +21,7 @@
 .learn-editor .keys { margin: 10px 0 0; }
 .learn-editor .tabs { margin-bottom: -4px; }
 .learn-editor .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
-.learn-editor .toolbar .button { min-height: 36px; height: auto; }
+.learn-editor .toolbar button { min-height: 36px; height: auto; }
 .learn-editor .ed-body { min-width: 0; }
 .learn-editor .ed-scroll { width: 100%; }
 .learn-editor .hint { margin-top: 6px; }
@@ -67,5 +64,5 @@ body.drawer button.scrim { display: block; }
   .level .play { gap: 8px; }
   .level .coach-heart { width: 40px; }
   .level .source-head, .level .bar { padding-block: 6px; }
-  .learn-editor .toolbar .button { padding-inline: 9px; font-size: 12px; }
+  .learn-editor .toolbar button { padding-inline: 9px; font-size: 12px; }
 }

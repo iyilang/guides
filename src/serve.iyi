@@ -190,8 +190,9 @@ def search_response(site : Site, request : Request) : Response
   items = hits.map { |h| "<li><a href=\"#{esc(h.url)}\">#{esc(h.title)}</a>#{h.heading.empty? ? "" : " in " + esc(h.heading)}<p>#{esc(h.snippet)}</p></li>\n" }
   chrome_head = site.files["/search-head.txt"].body
   masthead = site.files["/search-masthead.txt"].body
+  subbar = site.files["/search-subbar.txt"].body.gsub("{{query}}", esc(query))
   footer = site.files["/search-footer.txt"].body
-  page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n#{chrome_head}\n<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n#{masthead}\n<main id=\"main\" class=\"wrap\"><h1>Search</h1>\n<form role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guides</label><input id=\"q\" name=\"q\" type=\"search\" value=\"#{esc(query)}\"><button type=\"submit\">Search</button></form>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n#{footer}\n</body>\n</html>\n"
+  page = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search: #{esc(query)} · iyi guides</title>\n<meta name=\"robots\" content=\"#{site.robots}\">\n#{chrome_head}\n<link rel=\"stylesheet\" href=\"#{site.files.keys.find { |k| k.starts_with?("/assets/site.") && k.ends_with?(".css") } || "/assets/site.css"}\">\n</head>\n<body>\n#{masthead}\n#{subbar}\n<main id=\"main\" class=\"iyi-wrap search-page\"><h1>Search</h1>\n<p>#{hits.size} #{hits.size == 1 ? "result" : "results"}</p>\n<ol>\n#{items.join("")}</ol>\n</main>\n#{footer}\n</body>\n</html>\n"
   served(site, Stored.new(page, "text/html; charset=utf-8"), 200, "/search", {"Cache-Control" => "no-store", "Vary" => "Accept"})
 end
 

@@ -22,6 +22,11 @@ TRY    = "__TRY__"
 # The search index must stay under this size (G6).
 SEARCH_LIMIT = 300000
 
+# The second row's accessible name and the section's name in its lead, and the
+# name of the search field in its centre.
+SUBBAR_LABEL = "Learn iyi"
+SEARCH_LABEL = "Search the guides"
+
 # The front's RFC 9457 problem types, from iyilang/try's src/problem.iyi.
 PROBLEMS = [
   {"invalid-request", 400, "The request is not valid"},
@@ -88,7 +93,7 @@ def write_assets(source : String, target : String) : Assets
   digest = SHA256.hexdigest(File.read("#{chrome_dir}/chrome.lock"))
   prefix = "chrome-#{digest[0, 12]}"
   names["chrome-prefix"] = "/assets/#{prefix}"
-  ["head.html", "masthead.html", "footer.html"].each do |name|
+  ["head.html", "masthead.html", "subbar.html", "search.html", "footer.html"].each do |name|
     names[name] = File.read("#{chrome_dir}/#{name}")
   end
   Dir.glob("#{chrome_dir}/**/*").each do |path|
@@ -133,6 +138,18 @@ def head_html(title : String, description : String, path : String, robots : Stri
     "<link rel=\"stylesheet\" href=\"#{assets.path("learning.css")}\">\n</head>\n"
 end
 
+# The second row of a page, from the kit's subbar.html and search.html
+# (chrome/README.md, "The second row"). The lead slot holds the contents button,
+# which shows only where the contents are in the drawer, and the section's name.
+# The row sticks under the masthead. query is the text the search field starts
+# with. It is written last, so a query that spells a slot is never read as one.
+def subbar_html(assets : Assets, contents : Bool, query : String) : String
+  button = contents ? "<button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button>" : ""
+  lead = button + "<span class=\"guidebar-where\">#{SUBBAR_LABEL}</span>"
+  search = assets.chrome("search.html").gsub("{{placeholder}}", SEARCH_LABEL).gsub("{{query}}", query)
+  assets.chrome("subbar.html").gsub("class=\"iyi-subbar\"", "class=\"iyi-subbar iyi-subbar--sticky\"").gsub("{{label}}", SUBBAR_LABEL).gsub("{{lead}}", lead).gsub("{{end}}", "").gsub("{{search}}", search)
+end
+
 def chrome_html(guides : Guides, track : Any, current : String?, body : String, outline : String, footer : String, assets : Assets, sidebar : Bool) : String
   nav = "<div class=\"tree-sec\"><p class=\"tree-h\"><a href=\"/tour\">Keep the dots</a></p><ul class=\"tree-list\">"
   track["acts"].as_a.each do |act|
@@ -158,8 +175,8 @@ def chrome_html(guides : Guides, track : Any, current : String?, body : String, 
   aside = outline.empty? ? "" : "<nav class=\"on-this-page\" aria-label=\"On this page\"><h2>On this page</h2>#{outline}</nav>"
   masthead = assets.chrome("masthead.html").gsub("data-nav=\"guides\"", "data-nav=\"guides\" aria-current=\"page\"")
   "<body#{wide}>\n" + masthead + "\n" +
-    "<div class=\"iyi-subbar iyi-subbar--sticky guidebar\"><div class=\"iyi-subbar-inner\"><div class=\"iyi-subbar-lead\"><button type=\"button\" class=\"contents-toggle\" data-drawer-toggle aria-expanded=\"false\" aria-controls=\"sidebar\">Contents</button><span class=\"guidebar-where\">Learn iyi</span></div></div></div>\n" +
-    "<div class=\"frame\"><aside id=\"sidebar\" class=\"sidebar\" aria-label=\"Guide\"><form class=\"search\" role=\"search\" action=\"/search\" method=\"get\"><label for=\"q\">Search the guide</label><input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\"><button type=\"submit\">Search</button></form><nav class=\"tree\" data-track data-progress-version=\"1\" aria-label=\"Contents\">#{nav}</nav>#{aside}</aside><button type=\"button\" class=\"scrim\" data-drawer-close aria-label=\"Close contents\" hidden></button><main id=\"main\" tabindex=\"-1\">#{body}</main></div>\n" +
+    subbar_html(assets, true, "") + "\n" +
+    "<div class=\"frame\"><aside id=\"sidebar\" class=\"sidebar\" aria-label=\"Guide\"><nav class=\"tree\" data-track data-progress-version=\"1\" aria-label=\"Contents\">#{nav}</nav>#{aside}</aside><button type=\"button\" class=\"scrim\" data-drawer-close aria-label=\"Close contents\" hidden></button><main id=\"main\" tabindex=\"-1\">#{body}</main></div>\n" +
     assets.chrome("footer.html").gsub("{{footer}}", footer) + "\n" +
     "<script src=\"#{assets.path("search.js")}\" defer></script>\n" +
     "<script src=\"#{assets.path("site.js")}\" defer></script>\n" +
@@ -349,7 +366,7 @@ def write_learning_pages(guides : Guides, track : Any, target : String, assets :
   about_api = "The front keeps results in memory for up to 24 hours, or until it restarts. Anyone holding a result id can retrieve that result. The front logs a source hash prefix, mode, outcome and timing, but not source or stdin. The hosting platform keeps its own request logs. Source and input are each limited to 65,536 bytes; a run has a 10 second compile-and-run limit."
   about_body = about_body + "<section class=\"page prose\"><h2>Run results and logs</h2><p>#{esc(about_api)}</p></section>"
   about_md = about_md + "\n## Run results and logs\n\n#{about_api}\n"
-  about_body = about_body + "<section class=\"page prose\" data-live-limits><h2>Run bucket right now</h2><p>The front reports the current bucket and whether it is shared.</p><button type=\"button\" class=\"button button--ghost\" data-get-limits>Check run bucket</button><p data-limits-result role=\"status\" aria-live=\"polite\"></p></section>"
+  about_body = about_body + "<section class=\"page prose\" data-live-limits><h2>Run bucket right now</h2><p>The front reports the current bucket and whether it is shared.</p><button type=\"button\" class=\"iyi-button iyi-button--ghost\" data-get-limits>Check run bucket</button><p data-limits-result role=\"status\" aria-live=\"polite\"></p></section>"
   about_md = about_md + "\n## Run bucket right now\n\nThe front reports the current bucket at `GET /api/v1/limits`. Its client field says whether the bucket is shared.\n"
   about_body = about_body + "<p>Typeface licenses: <a href=\"#{assets.path("OFL-Mona-Sans.txt")}\">Mona Sans</a> and <a href=\"#{assets.path("OFL-JetBrains-Mono.txt")}\">JetBrains Mono</a>, both SIL Open Font License 1.1.</p>"
   about_md = about_md + "\n## Typeface licenses\n\n- [Mona Sans](#{BASE}#{assets.path("OFL-Mona-Sans.txt")})\n- [JetBrains Mono](#{BASE}#{assets.path("OFL-JetBrains-Mono.txt")})\n"
@@ -477,6 +494,8 @@ pub def build(source : String, target : String, commit : String, compiler : Stri
   assets = write_assets(source, target)
   File.write("#{target}/search-head.txt", assets.chrome("head.html"))
   File.write("#{target}/search-masthead.txt", assets.chrome("masthead.html").gsub("data-nav=\"guides\"", "data-nav=\"guides\" aria-current=\"page\""))
+  # The results page fills the query in per request, so the slot stays as it is.
+  File.write("#{target}/search-subbar.txt", subbar_html(assets, false, "{{query}}"))
   File.write("#{target}/search-footer.txt", assets.chrome("footer.html").gsub("{{footer}}", footer_for(commit, nil)))
   write_learning_pages(guides, track, target, assets, commit)
   write_not_found(guides, track, target, assets, commit)

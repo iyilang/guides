@@ -252,7 +252,7 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
-  function button(label, action, className = "button button--ghost") {
+  function button(label, action, className = "iyi-button iyi-button--ghost") {
     const node = element("button", className, label);
     node.type = "button";
     if (action) node.dataset.act = action;
@@ -361,7 +361,7 @@
       url.searchParams.set("title", "Show and tell: " + value);
       url.searchParams.set("category", "community");
       url.searchParams.set("body", "I published " + value + ", the module I wrote at the end of the iyi tour.\n\n    iyi get " + value + "\n");
-      const link = element("a", "button button--ghost", "Post it on the forum"); link.href = url.href; link.target = "_blank"; link.rel = "noopener"; result.appendChild(link);
+      const link = element("a", "iyi-button iyi-button--ghost", "Post it on the forum"); link.href = url.href; link.target = "_blank"; link.rel = "noopener"; result.appendChild(link);
     });
     paintRitual();
   }
@@ -672,7 +672,7 @@
     const toolbar = element("div", "bar-actions toolbar"); toolbar.setAttribute("role", "toolbar"); toolbar.setAttribute("aria-label", "Program"); toolbar.setAttribute("aria-controls", prefix + "-ta");
     const actions = {};
     for (const [action, label] of [["run", "Run"], ["check", "Check"], ["explain", "Explain"], ["format", "Format"], ["share", "Share"], ["input", "Input"]]) {
-      const b = button(label, action, action === "run" ? "button run" : "button button--ghost");
+      const b = button(label, action, action === "run" ? "iyi-button iyi-button--brand run" : "iyi-button iyi-button--ghost");
       if (action === "run") b.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
       if (["run", "check", "explain", "format"].includes(action)) controls.push(b);
       actions[action] = b; toolbar.appendChild(b);
@@ -795,7 +795,7 @@
         const target = new URL(firstLevel.href, root.location.href);
         if (target.origin === root.location.origin) {
           owner.coachAction = element("p", "bubble-action"); owner.coachAction.hidden = true;
-          const link = element("a", "button", "Start level 1"); link.href = target.href;
+          const link = element("a", "iyi-button iyi-button--brand", "Start level 1"); link.href = target.href;
           owner.coachAction.appendChild(link); bubble.appendChild(owner.coachAction);
         }
       }
@@ -912,7 +912,7 @@
     body.appendChild(element("h3", "", "As a file"));
     const json = exportProgress();
     const fileURL = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    const download = element("a", "button", "Download my progress"); download.href = fileURL; download.download = "iyi-progress.json"; body.appendChild(download);
+    const download = element("a", "iyi-button iyi-button--brand", "Download my progress"); download.href = fileURL; download.download = "iyi-progress.json"; body.appendChild(download);
     d.addEventListener("close", () => URL.revokeObjectURL(fileURL), { once: true });
     const fileLabel = element("label", "", "Choose a file"); fileLabel.htmlFor = "imp-file";
     const file = element("input"); file.type = "file"; file.id = "imp-file"; file.accept = "application/json,.json";

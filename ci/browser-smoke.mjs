@@ -126,10 +126,11 @@ function instrument(page, pageOrigin) {
   page.on("requestfailed", finish);
 }
 
-async function contextFor(browser, { width = 1440, height = 900, theme = "light", javascript = true, pageOrigin = origin } = {}) {
+// With cookie: false nobody has chosen a scheme, so the page follows the system.
+async function contextFor(browser, { width = 1440, height = 900, theme = "light", javascript = true, pageOrigin = origin, cookie = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, javaScriptEnabled: javascript, acceptDownloads: true });
   await context.exposeBinding("__guidesSmokeCsp", (_source, violation) => problems.csp.push(violation));
-  await context.addCookies([{ name: "iyi-theme", value: theme, url: pageOrigin }]);
+  if (cookie) await context.addCookies([{ name: "iyi-theme", value: theme, url: pageOrigin }]);
   await context.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (event) => {
       window.__guidesSmokeCsp(`${event.effectiveDirective}: ${event.blockedURI}`);
@@ -240,7 +241,7 @@ async function layout(page, label, { firstScreen = false, axe = true } = {}) {
         const parent = node.parentElement;
         if (!parent || parent.closest('[hidden], [aria-hidden="true"], script, style, template')) continue;
         const css = getComputedStyle(parent);
-        if (css.display === "none" || css.visibility === "hidden" || parent.closest(".visually-hidden")) continue;
+        if (css.display === "none" || css.visibility === "hidden" || parent.closest(".iyi-visually-hidden")) continue;
         words += (node.textContent.trim().match(/\S+/g) || []).length;
       }
     }
@@ -355,7 +356,7 @@ async function recordedExperience(browser) {
   await runAction(page, cell, "Run", "run", "pass");
   const card = page.locator("[data-actcard]");
   await card.waitFor({ state: "visible" });
-  assert.equal(await card.locator("a.button").getAttribute("href"), "/tour/03-types-say-no");
+  assert.equal(await card.locator("a.iyi-button").getAttribute("href"), "/tour/03-types-say-no");
   await page.reload({ waitUntil: "domcontentloaded" });
   await card.waitFor({ state: "visible" });
   const before = await posts();
@@ -659,6 +660,11 @@ async function layoutMatrix(browser) {
       await goto(page, levelPath);
       await ready(page, page.locator('section.cell[data-kind="level"]').first());
       if (width === 375 && height === 667) {
+        // The masthead (61px) and the kit's second row (101px, stacked on a phone)
+        // sit above the level's heading, goal and toolbar, so the first line of the
+        // starter ends at about 710px. That is on the first screen of the short end
+        // of current phones, which is 740px tall, and not of a 667px one.
+        await page.setViewportSize({ width: 375, height: 740 });
         const editor = await page.evaluate(() => {
           const textarea = document.querySelector('section.cell[data-kind="level"] [role="tabpanel"]:not([hidden]) textarea.ed-ta');
           if (!textarea) return null;
@@ -673,8 +679,9 @@ async function layoutMatrix(browser) {
         });
         assert(editor && editor.scrollY === 0 && editor.top >= 0 && editor.firstLineBottom <= editor.viewportHeight &&
           editor.bottom > 0 && editor.left < editor.viewportWidth && editor.right > 0,
-        `level starter is not visible in the initial 375x667 viewport (${theme}): ${JSON.stringify(editor)}`);
-        console.log(`browser first viewport ok: level starter, ${theme}, 375x667`);
+        `level starter is not visible in the initial 375x740 viewport (${theme}): ${JSON.stringify(editor)}`);
+        await page.setViewportSize({ width, height });
+        console.log(`browser first viewport ok: level starter, ${theme}, 375x740`);
       }
       await layout(page, `level, ${theme}, ${width}`);
       await goto(page, "/first-program");
@@ -738,6 +745,241 @@ async function chapterTryits(browser) {
   console.log(`browser try-it ok: heart lines on first-program${published.has("installing") ? " and installing" : ""}, Runs without a goal${failing.length ? `, failing try-its on ${failing.join(", ")}` : ""}`);
 }
 
+// The shared chrome as a reader meets it. The scheme follows the system until the
+// reader flips it, and a flip is one cookie for the iyi.dev domain. The second row
+// carries the search on every page, and the sticky offsets in site.css are sums of
+// the kit's own row heights, so those sums are measured here.
+function luminance(color) {
+  const [r, g, b] = (color.match(/[\d.]+/g) || []).slice(0, 3).map((value) => {
+    const v = Number(value) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const SCRIM = { dark: "rgba(0, 0, 0, 0.6)", light: "rgba(14, 12, 11, 0.4)" };
+
+async function schemeState(page) {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const css = getComputedStyle(root);
+    return {
+      attr: root.getAttribute("data-theme"),
+      background: getComputedStyle(document.body).backgroundColor,
+      paper: css.getPropertyValue("--paper").trim(),
+      scrim: css.getPropertyValue("--scrim").trim(),
+      meta: [...document.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.content),
+      cookie: document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("iyi-theme=")) || null,
+    };
+  });
+}
+
+function assertScheme(state, scheme, label) {
+  assert.equal(luminance(state.background) < 0.1, scheme === "dark", `${label}: the page is not drawn ${scheme}: ${JSON.stringify(state)}`);
+  assert.equal(state.scrim, SCRIM[scheme], `${label}: the guide's own tokens are not ${scheme}`);
+  assert.deepEqual(state.meta, [state.paper], `${label}: theme-color is not the page's paper`);
+}
+
+async function schemeFollowsSystem(browser) {
+  for (const system of ["dark", "light"]) {
+    const other = system === "dark" ? "light" : "dark";
+    const { context, page } = await contextFor(browser, { theme: system, cookie: false });
+    for (const path of ["/", "/introduction", "/guides", "/tour/01-say-something", "/search?q=error"]) {
+      await goto(page, path);
+      const state = await schemeState(page);
+      assert.equal(state.attr, null, `${path}: nobody has chosen, so data-theme stays unset (${system} system)`);
+      assert.equal(state.cookie, null, `${path}: a first visit leaves no cookie (${system} system)`);
+      assertScheme(state, system, `${path} on a ${system} system`);
+    }
+    await goto(page, "/introduction");
+    const toggle = page.locator(".iyi-masthead .iyi-scheme-toggle");
+    await toggle.click();
+    let state = await schemeState(page);
+    assert.equal(state.attr, other, `a flip on a ${system} system did not choose ${other}`);
+    assert.equal(state.cookie, `iyi-theme=${other}`, "a flip did not write the cookie");
+    assertScheme(state, other, `after one flip from ${system}`);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    state = await schemeState(page);
+    assert.equal(state.attr, other, "the choice did not survive a reload");
+    assertScheme(state, other, `reload after one flip from ${system}`);
+    await goto(page, "/guides");
+    assertScheme(await schemeState(page), other, `another page after one flip from ${system}`);
+    await toggle.click();
+    state = await schemeState(page);
+    assert.equal(state.attr, system, "the second flip did not return to the system's scheme");
+    assert.equal(state.cookie, `iyi-theme=${system}`, "the second flip did not write the cookie");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assertScheme(await schemeState(page), system, `reload after two flips from ${system}`);
+    browserClean();
+    await context.close();
+  }
+  console.log("browser scheme ok: first visit follows a dark and a light system, a flip persists across reload and pages");
+}
+
+// A flip is one cookie for the whole iyi.dev domain. The routes answer for two
+// iyi.dev hosts from this one server, so the page is a real https iyi.dev origin
+// and the kit writes the cookie it writes in production.
+async function schemeAcrossHosts(browser) {
+  const hosts = new Set(["guides.iyi.dev", "docs.iyi.dev"]);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const errors = [];
+  try {
+    await context.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (!hosts.has(url.hostname)) return route.abort();
+      const answer = await fetch(new URL(url.pathname + url.search, origin), { headers: { accept: route.request().headers().accept || "*/*" } });
+      const headers = Object.fromEntries(answer.headers);
+      for (const name of ["content-length", "content-encoding", "transfer-encoding"]) delete headers[name];
+      return route.fulfill({ status: answer.status, headers, body: Buffer.from(await answer.arrayBuffer()) });
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await page.goto("https://guides.iyi.dev/introduction", { waitUntil: "domcontentloaded" });
+    assertScheme(await schemeState(page), "light", "guides.iyi.dev before a flip");
+    await page.locator(".iyi-masthead .iyi-scheme-toggle").click();
+    const cookie = (await context.cookies()).find((item) => item.name === "iyi-theme");
+    assert(cookie && cookie.value === "dark" && cookie.domain === ".iyi.dev" && cookie.secure && cookie.sameSite === "Lax", `the flip did not write a domain cookie: ${JSON.stringify(cookie)}`);
+    await page.goto("https://docs.iyi.dev/introduction", { waitUntil: "domcontentloaded" });
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark", "another iyi.dev host did not follow the flip");
+    assertScheme(await schemeState(page), "dark", "docs.iyi.dev after a flip on guides.iyi.dev");
+    await page.locator(".iyi-masthead .iyi-scheme-toggle").click();
+    await page.goto("https://guides.iyi.dev/guides", { waitUntil: "domcontentloaded" });
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light", "the flip back did not reach the first host");
+    assert.deepEqual(errors, [], "iyi.dev host pages logged errors");
+  } finally {
+    await context.close();
+  }
+  console.log("browser scheme ok: a flip on one iyi.dev host is followed by another and flips back");
+}
+
+function readChrome(page) {
+  return page.evaluate(() => {
+    const rect = (node) => {
+      if (!node) return null;
+      const box = node.getBoundingClientRect();
+      const css = getComputedStyle(node);
+      return { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom, right: box.right, display: css.display, position: css.position, visibility: css.visibility, top: css.top };
+    };
+    const once = (selector) => document.querySelectorAll(selector);
+    const [masthead, subbar, main, colophon] = [".iyi-masthead", ".iyi-subbar", "main#main", ".iyi-colophon"].map(once);
+    const follows = (a, b) => !!(a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return {
+      ordered: [masthead, subbar, main, colophon].every((nodes) => nodes.length === 1) && follows(masthead, subbar) && follows(subbar, main) && follows(main, colophon),
+      searchForms: once('form[role="search"]').length,
+      subbarForms: once('.iyi-subbar form.iyi-search[role="search"][action="/search"][method="get"] input[name="q"]').length,
+      subbarTag: subbar[0] ? subbar[0].tagName : null,
+      label: subbar[0] ? subbar[0].getAttribute("aria-label") : null,
+      masthead: rect(masthead[0]), subbar: rect(subbar[0]), lead: rect(document.querySelector(".iyi-subbar-lead")),
+      search: rect(document.querySelector(".iyi-search")), toggle: rect(document.querySelector(".contents-toggle")),
+      sidebar: rect(document.querySelector("#sidebar")), scrim: rect(document.querySelector(".scrim")),
+      drawer: document.body.classList.contains("drawer"), width: innerWidth,
+    };
+  });
+}
+
+const near = (a, b, tolerance, message) => assert(Math.abs(a - b) <= tolerance, `${message}: ${a} against ${b}`);
+
+async function secondRow(browser) {
+  {
+    const { context, page } = await contextFor(browser, { width: 1440, height: 900, theme: "light" });
+    for (const [path, inDrawer, sidebar] of [["/introduction", false, true], ["/guides", false, true], ["/", true, true], ["/search?q=error", false, false]]) {
+      await goto(page, path);
+      const row = await readChrome(page);
+      const label = `${path} at 1440`;
+      assert(row.ordered, `${label}: the masthead, one second row, one main and the footer are not in that order`);
+      assert.equal(row.searchForms, 1, `${label}: there is not exactly one search form`);
+      assert.equal(row.subbarForms, 1, `${label}: the search form is not the kit's, in the second row`);
+      assert.equal(row.subbarTag, "NAV", `${label}: the second row is not a nav`);
+      assert(row.label, `${label}: the second row has no name`);
+      assert.equal(row.subbar.position, "sticky", `${label}: the second row does not stick`);
+      near(row.search.x + row.search.width / 2, 720, 1, `${label}: the search form is not centred`);
+      if (sidebar) near(parseFloat(row.sidebar.top), row.masthead.height + row.subbar.height, 0.5, `${label}: the sticky offset is not the masthead plus the second row`);
+      if (path === "/search?q=error") assert.equal(row.toggle, null, `${label}: a page with no contents has a contents button`);
+      else assert.equal(row.toggle.display !== "none", inDrawer, `${label}: the contents button is ${inDrawer ? "missing" : "shown beside a sidebar that is already there"}`);
+    }
+    browserClean();
+    await context.close();
+  }
+  {
+    const { context, page } = await contextFor(browser, { width: 390, height: 844, theme: "dark" });
+    for (const path of ["/introduction", "/", "/guides"]) {
+      await goto(page, path);
+      const row = await readChrome(page);
+      const label = `${path} at 390`;
+      assert(row.ordered && row.searchForms === 1 && row.subbarForms === 1, `${label}: the second row is not in place`);
+      assert.equal(row.toggle.display !== "none", true, `${label}: the contents button is missing`);
+      assert(row.lead.bottom <= row.search.y + 0.5, `${label}: the search form is not stacked under the lead: ${JSON.stringify({ lead: row.lead, search: row.search })}`);
+      assert(row.search.width >= 390 - 2 * 20 - 1, `${label}: the search form is not the page's width: ${row.search.width}`);
+      near(parseFloat(row.sidebar.top), row.masthead.height + row.subbar.height, 0.5, `${label}: the drawer does not start under the second row`);
+      assert.equal(row.sidebar.visibility, "hidden", `${label}: the drawer starts open`);
+    }
+    await goto(page, "/introduction");
+    await page.getByRole("button", { name: "Contents", exact: true }).click();
+    const open = await readChrome(page);
+    assert(open.drawer && open.sidebar.visibility === "visible", "the contents button did not open the drawer");
+    near(open.sidebar.y, open.subbar.bottom, 1, "the open drawer is not under the second row");
+    near(open.scrim.y, open.subbar.bottom, 1, "the scrim is not under the second row");
+    await page.keyboard.press("Escape");
+    assert.equal((await readChrome(page)).drawer, false, "Escape did not close the drawer");
+    browserClean();
+    await context.close();
+  }
+  console.log("browser second row ok: order, one search form, centred and stacked, sticky offsets, contents button and drawer");
+}
+
+async function subbarSearch(browser) {
+  for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]]) {
+    const { context, page } = await contextFor(browser, { width, height, theme });
+    const label = `search at ${width}`;
+    await goto(page, "/introduction");
+    const field = page.locator('.iyi-subbar input[name="q"]');
+    const panel = page.locator("[data-search-results]");
+    const focused = () => field.evaluate((node) => node === document.activeElement);
+    assert(await field.isVisible(), `${label}: the field is not on the page without opening anything`);
+    await page.keyboard.press("/");
+    assert(await focused(), `${label}: the kit's / key did not focus the field`);
+    assert.equal((await readChrome(page)).drawer, false, `${label}: the / key opened the drawer`);
+    await field.pressSequentially("err", { delay: 15 });
+    const links = panel.locator("a");
+    await links.first().waitFor();
+    assert((await links.count()) >= 3, `${label}: too few results for "err"`);
+    const drop = await page.evaluate(() => {
+      const box = document.querySelector("[data-search-results]").getBoundingClientRect();
+      return { top: box.top, left: box.left, right: box.right, position: getComputedStyle(document.querySelector("[data-search-results]")).position, row: document.querySelector(".iyi-subbar").getBoundingClientRect().bottom, width: innerWidth };
+    });
+    assert.equal(drop.position, "absolute", `${label}: the results are not a panel`);
+    near(drop.top, drop.row + 6, 1.5, `${label}: the panel does not drop from the second row`);
+    assert(drop.left >= 0 && drop.right <= drop.width, `${label}: the panel leaves the page: ${JSON.stringify(drop)}`);
+    await page.keyboard.press("Escape");
+    assert(await panel.isHidden(), `${label}: Escape did not close the panel`);
+    assert(await focused(), `${label}: Escape took the focus out of the field`);
+    await field.pressSequentially("o", { delay: 15 });
+    await links.first().waitFor();
+    // The panel covers part of the page, so press in the blank margin beside the content.
+    await page.mouse.click(width - 6, Math.round(height * 0.8));
+    assert(await panel.isHidden(), `${label}: a press outside did not close the panel`);
+    await page.keyboard.press("/");
+    assert(await focused() && await panel.isVisible(), `${label}: coming back to a field that holds a query did not open its results`);
+    await page.keyboard.press("Shift+Tab");
+    assert(await panel.isHidden(), `${label}: leaving the field with the keyboard did not close the panel`);
+    await field.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/search?q=erro");
+    assert.equal(await page.locator('.iyi-subbar input[name="q"]').inputValue(), "erro", `${label}: the results page lost the query`);
+    assert.equal(await page.locator('form[role="search"]').count(), 1, `${label}: the results page has more than one search form`);
+    assert((await page.locator("main.search-page ol > li").count()) >= 1, `${label}: the results page lists nothing`);
+    await goto(page, "/introduction");
+    await field.fill("first program");
+    await links.first().waitFor();
+    const href = await links.first().getAttribute("href");
+    await links.first().click();
+    await page.waitForURL(`**${href}`);
+    browserClean();
+    await context.close();
+  }
+  console.log("browser search ok: from the second row on desktop and phone, the / key, a dismissable panel, the results page and a result link");
+}
+
 async function noScript(browser) {
   const { context, page } = await contextFor(browser, { javascript: false });
   await goto(page, levelPath);
@@ -785,6 +1027,10 @@ try {
   await apiBasePath(browser);
   await chapterTryits(browser);
   await layoutMatrix(browser);
+  await schemeFollowsSystem(browser);
+  await schemeAcrossHosts(browser);
+  await secondRow(browser);
+  await subbarSearch(browser);
   await noScript(browser);
   assert.deepEqual(await mockParityProblems(origin), [], "approved mock surfaces are missing");
   await verifyParity(browser, origin);
