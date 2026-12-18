@@ -13,7 +13,8 @@ The intended public address is `https://guides.iyi.dev`. Production API routing 
 - `guides/`: the chapters, grouped by `guides/groups.yml`. Each chapter is `NN-slug.md` with frontmatter (`title`, `order`, `summary`, and optionally `verified`, `spec`, `sources`).
 - `solutions/`: reference solutions for `iyi challenge` blocks, checked against each block's `expect` fence.
 - `highlight/`: the compiler's own highlighter, built with `iyi build --crystal`.
-- `assets/`: the browser scripts, iyi.dev stylesheet, and static share cards. `search.js` ranks exactly as `src/search.iyi` does.
+- `assets/`: the browser scripts, the guides stylesheets that sit on top of the shared kit, and static share cards. `search.js` ranks exactly as `src/search.iyi` does.
+- `chrome/`: the shared iyi masthead, search sub-row, footer, tokens and content primitives, vendored from `iyilang/website` at the commit in `chrome/chrome.lock`. Update it with `sh chrome/sync.sh pull <commit> chrome`. CI runs `sh chrome/sync.sh check`, which fails on a local edit to the vendored files and on guides CSS that mentions an `.iyi-` class or redeclares a kit token.
 - `track/track.json`: the ten level starters, solutions, goals and the finale. Recorded starter output was captured with the checksummed iyi 0.22.0 release.
 - `ci/`: the agent and browser checks, including a browser-only fake API that does not execute code and a separate fake front for the compiler-backed cell check.
 - `Dockerfile`: the image. The final stage runs `guides serve` as uid 10001.

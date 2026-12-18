@@ -100,13 +100,20 @@
         if (current === generation) results.textContent = "Suggestions unavailable. Press Search to search the guides.";
       }
     });
-    document.addEventListener("keydown", function (event) {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
+    // The panel drops over the page from the sub-row, so it has to be able to
+    // leave: a press or focus outside the form closes it, and so does Escape.
+    // Coming back to a field that still holds a query opens what it had. The "/"
+    // key that focuses the field is the kit's (chrome/chrome.js).
+    function close() { results.hidden = true; }
+    document.addEventListener("pointerdown", function (event) { if (!form.contains(event.target)) close(); });
+    document.addEventListener("focusin", function (event) { if (!form.contains(event.target)) close(); });
+    form.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || results.hidden) return;
       event.preventDefault();
-      var drawer = document.querySelector("[data-drawer-toggle]");
-      if (drawer && window.getComputedStyle(drawer).display !== "none" && !document.body.classList.contains("drawer")) drawer.click();
+      close();
       input.focus();
     });
+    input.addEventListener("focus", function () { results.hidden = !input.value.trim() || !results.firstChild; });
     form.setAttribute("data-enhanced", "true");
   }
 
