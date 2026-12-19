@@ -1,6 +1,6 @@
 # iyi guides
 
-[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/lpqqrvci2trg4ce5xfeneql7tw.svg)](https://github.com/iyilang/guides/actions/workflows/stoop-report.yml)
+[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/lpqqrvci2trg4ce5xfeneql7tw.svg)](https://reports.stoop.build/iyilang/guides)
 
 Learn [iyi](https://github.com/iyilang/iyi) in one site: run a program, follow the Keep the dots track, and read chapters with runnable examples. Every page has a Markdown twin for agents and readers.
 
