@@ -776,7 +776,8 @@ async function schemeState(page) {
 function assertScheme(state, scheme, label) {
   assert.equal(luminance(state.background) < 0.1, scheme === "dark", `${label}: the page is not drawn ${scheme}: ${JSON.stringify(state)}`);
   assert.equal(state.scrim, SCRIM[scheme], `${label}: the guide's own tokens are not ${scheme}`);
-  assert.deepEqual(state.meta, [state.paper], `${label}: theme-color is not the page's paper`);
+  // The kit's head ships a media-keyed pair of theme-color metas and chrome.js repaints every one of them.
+  assert.ok(state.meta.length >= 1 && state.meta.every((color) => color === state.paper), `${label}: theme-color is not the page's paper: ${JSON.stringify(state.meta)}`);
 }
 
 async function schemeFollowsSystem(browser) {
