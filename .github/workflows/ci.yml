@@ -11,6 +11,7 @@ permissions:
 jobs:
   chrome:
     name: shared chrome
+    if: ${{ !(github.event_name == 'push' && github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,6 +20,26 @@ jobs:
       - uses: jwaldrip/stoop@v0
         with:
           scope: ci
+      - shell: stoop sh {0}
+        run: sh chrome/sync.sh check chrome assets/site.css assets/learning.css
+
+  chrome-main:
+    name: shared chrome (main)
+    if: ${{ github.event_name == 'push' && github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jwaldrip/stoop@v0
+        with:
+          scope: ci
+          shared-passes: ${{ github.event_name == 'push' && github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login && 'managed' || '' }}
+        env:
+          STOOP_SECRET_KEY: ${{ github.event_name == 'push' && github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login && secrets.STOOP_SECRET_KEY || '' }}
       - shell: stoop sh {0}
         run: sh chrome/sync.sh check chrome assets/site.css assets/learning.css
 
@@ -46,6 +67,9 @@ jobs:
       - uses: jwaldrip/stoop@v0
         with:
           scope: ci
+          shared-passes: ${{ github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.user.type == 'User' && github.event.pull_request.head.repo.full_name == github.repository)) && 'managed' || '' }}
+        env:
+          STOOP_SECRET_KEY: ${{ github.event.sender.type == 'User' && github.triggering_actor == github.event.sender.login && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.user.type == 'User' && github.event.pull_request.head.repo.full_name == github.repository)) && secrets.STOOP_SECRET_KEY || '' }}
       - name: Test installer retry
         shell: stoop sh {0}
         run: bash ci/test-install-iyi.sh
