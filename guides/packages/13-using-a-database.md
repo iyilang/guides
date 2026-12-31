@@ -1,6 +1,6 @@
 ---
 title: Using a database
-order: 12
+order: 13
 summary: The db package's common interface with the SQLite driver, and errors that come back as values.
 spec: [III.7]
 verified: 0.22.0

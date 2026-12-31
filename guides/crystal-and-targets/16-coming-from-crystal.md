@@ -1,6 +1,6 @@
 ---
 title: Coming from Crystal
-order: 15
+order: 16
 summary: The syntax is Crystal's; what moved is where things may be written, and a build can still use Crystal's library.
 spec: [R-1, R-2, R-3, III.6]
 sources: [https://raw.githubusercontent.com/iyilang/iyi/v0.22.0/README.md, https://raw.githubusercontent.com/iyilang/iyi/v0.22.0/INSTALL.md]
@@ -18,6 +18,7 @@ iyi is its own language, and it is compatible with Crystal. The same compiler bu
 | `include` or `extend` a module into a class | `trait`, and `impl Trait for Type` in the trait's module or the type's | R-3's orphan rule; 0.22.0 also accepts ordinary module `include`, but refuses including a trait |
 | everything public unless `private` | everything the module's own unless `pub`, and `pub` writes its types | R-2 |
 | exceptions | errors as union members, `!` to propagate | [Errors are values](../language-basics/08-errors-are-values.md) |
+| `macro method_missing` answers undeclared calls | refused; `included`, `extended`, `inherited`, `method_added` and `finished` work as before | [Macros and hooks](../language-basics/09-macros-and-hooks.md) |
 
 ## Crystal's library in an iyi program
 

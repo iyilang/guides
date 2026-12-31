@@ -1,6 +1,6 @@
 ---
 title: Channels
-order: 10
+order: 11
 summary: Tasks talk by sending values, a closed channel says there will be no more, and every receive is a union you answer.
 spec: [III.4.2, III.4.4, III.4.6, III.4.13]
 verified: 0.22.0
@@ -69,4 +69,4 @@ end
 A channel is `Share` when its element type is, so a task started with `unit: :new` may capture a `Channel(Int32)` and send on it from another core. Sending, receiving and closing take the channel's own lock.
 
 > [!TIP]
-> When the order in which values arrive matters to your program, test it under [seeded schedules](../testing/14-testing-concurrent-code.md). An order that holds on your machine is not an order the language promises.
+> When the order in which values arrive matters to your program, test it under [seeded schedules](../testing/15-testing-concurrent-code.md). An order that holds on your machine is not an order the language promises.

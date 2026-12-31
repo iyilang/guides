@@ -1,6 +1,6 @@
 ---
 title: Targets and linking
-order: 16
+order: 17
 summary: Release targets, linking, static Linux builds and WebAssembly.
 verified: 0.22.0
 spec: [III.4.8]

@@ -378,6 +378,10 @@
       "source": "# An error is a value in the return type, and `case` has to handle it.\nstruct NotANumber\n  def initialize(@text : String)\n  end\nend\n\nimpl Error for NotANumber\n  def message : String\n    \"#{@text.inspect} is not a number\"\n  end\nend\n\ndef parse(text : String) : Int32 | NotANumber\n  text.to_i? || NotANumber.new(text)\nend\n\n[\"12\", \"x\", \"7\"].each do |input|\n  case parse(input)\n  in Int32      then puts \"#{input} doubled is #{it * 2}\"\n  in NotANumber then puts it.message\n  end\nend\n",
       "expected": "12 doubled is 24\n\"x\" is not a number\n7 doubled is 14\n"
     },
+    "macros-and-hooks": {
+      "source": "# The compiler runs `included` for every type that includes Describes.\n# Press Run, then add a second struct.\nmodule Describes\n  macro included\n    def describe : String\n      \"a {{ @type }}\"\n    end\n  end\nend\n\nstruct Card\n  include Describes\nend\n\nputs Card.new.describe\n",
+      "expected": "a Card\n"
+    },
     "tasks-and-groups": {
       "source": "def slow_square(n : Int32) : Int32\n  sleep 10   # milliseconds\n  n * n\nend\n\nresults = [] of Int32\n\ngroup do |g|\n  (1..4).each do |n|\n    g.spawn do\n      results << slow_square(n)\n      0\n    end\n  end\nend\n\nputs results.sorted\n",
       "expected": "[1, 4, 9, 16]\n"

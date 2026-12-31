@@ -21,7 +21,7 @@ export const CELL_FAILS_OK = ["guides/tooling-01", "guides/coming-from-crystal-0
 export const TRYIT = {
   introduction: "ex/hello", installing: "ex/hello", "first-program": "guides/first-program-01", tooling: "guides/tooling-01",
   "values-and-types": "guides/values-and-types-01", "modules-and-imports": "extra/modules-and-imports", "traits-and-impls": "guides/traits-and-impls-01",
-  "errors-are-values": "ex/errors", "tasks-and-groups": "guides/tasks-and-groups-01", channels: "guides/channels-01",
+  "errors-are-values": "ex/errors", "macros-and-hooks": "ex/hello", "tasks-and-groups": "guides/tasks-and-groups-01", channels: "guides/channels-01",
   dependencies: "extra/dependencies", "using-a-database": "ex/errors", "writing-tests": "extra/writing-tests",
   "testing-concurrent-code": "guides/testing-concurrent-code-01", "coming-from-crystal": "guides/coming-from-crystal-01", "targets-and-linking": "extra/targets",
 };

@@ -1,6 +1,6 @@
 ---
 title: Writing tests
-order: 13
+order: 14
 summary: Test files are programs, and named cases make failures easier to find.
 spec: []
 verified: 0.22.0
@@ -97,7 +97,7 @@ The report names the file, the line of the `assert`, and the case it was in, the
 | `--json` | Prints every file's and every case's verdict as JSON. |
 | `-v` | Shows a passing test's output too. |
 | `--release`, `-D FLAG` | Builds every test that way. |
-| `--chaos` | Runs each test under up to 100 seeded schedules by default. See [Testing concurrent code](14-testing-concurrent-code.md). |
+| `--chaos` | Runs each test under up to 100 seeded schedules by default. See [Testing concurrent code](15-testing-concurrent-code.md). |
 
 The `--cached` flag is not supported by iyi 0.22.0: `iyi test --cached` reports `unknown flag --cached`.
 

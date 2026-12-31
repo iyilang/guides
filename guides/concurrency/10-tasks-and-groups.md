@@ -1,6 +1,6 @@
 ---
 title: Tasks and groups
-order: 9
+order: 10
 summary: Every task belongs to a group, no task outlives its group, and the compiler decides which tasks may share a core.
 spec: [III.4.1, III.4.2, III.4.3, III.4.4, III.4.9, III.4.12, III.4.13, III.4.16, III.4.18]
 verified: 0.22.0
@@ -124,4 +124,4 @@ end
 
 When a task's block returns an error value, the group's default policy cancels its siblings. An `end!` group returns the first failure, rather than an error caused by a sibling's cancellation. A cancelled task can see `Cancelled` when it next waits, on a channel receive for example; a value already handed to a parked receiver is still returned. The next chapter shows cancellation in a `case`.
 
-Next, [Channels](10-channels.md) shows how tasks pass values to each other instead of sharing them.
+Next, [Channels](11-channels.md) shows how tasks pass values to each other instead of sharing them.

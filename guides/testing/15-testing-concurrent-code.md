@@ -1,6 +1,6 @@
 ---
 title: Testing concurrent code
-order: 14
+order: 15
 summary: Use seeded schedules to find tests that depend on task execution order.
 spec: ["III.4.17"]
 verified: 0.22.0

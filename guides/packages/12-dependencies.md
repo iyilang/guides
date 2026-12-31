@@ -1,6 +1,6 @@
 ---
 title: Dependencies with iyi get
-order: 11
+order: 12
 summary: A dependency is one line in iyi.mod, resolved from git tags and pinned in iyi.sum.
 spec: [III.7]
 verified: 0.22.0

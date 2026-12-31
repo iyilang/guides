@@ -96,6 +96,18 @@
     "tryit": "ex/errors"
   },
   {
+    "slug": "macros-and-hooks",
+    "title": "Macros and hooks",
+    "part": "language-basics",
+    "status": "verified",
+    "words": 983,
+    "proseWords": 635,
+    "checks": 0,
+    "headings": 10,
+    "cells": 0,
+    "tryit": "ex/hello"
+  },
+  {
     "slug": "tasks-and-groups",
     "title": "Tasks and groups",
     "part": "concurrency",
