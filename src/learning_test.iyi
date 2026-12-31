@@ -67,7 +67,7 @@ raise "level twin hides that paths are shown as main.iyi" unless level_md(lesson
 # Every chapter of the approved book opens with a try-it the build accepts,
 # in the book's order.
 book = JSON.parse(File.read("docs/mock/chapters.json")).as_a.map { |chapter| chapter["slug"].as_s }
-raise "the approved book has sixteen chapters" unless book.size == 16
+raise "the approved book has seventeen chapters" unless book.size == 17
 problems = tryit_problems(track, book)
 raise "try-its missing or malformed:\n#{problems.join("\n")}" unless problems.empty?
 raise "the try-its are not the book's chapters in its order: #{tryit_slugs(track)}" unless tryit_slugs(track) == book

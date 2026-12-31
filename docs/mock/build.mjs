@@ -340,7 +340,7 @@ const aboutMd = C.ABOUT.map((s) => `## ${s.h}\n\n${s.p.join("\n\n")}\n\n${s.note
 const S = C.SITE, A = C.BASE;
 const llmsTxt = `# iyi guides
 
-> Learn iyi: a story track of ten levels and sixteen chapters with runnable cells, and a Scratch tab beside every editor for running anything. Programs run on a server, in a confined sandbox, from a web page, curl or an MCP client. No account, no key, no CAPTCHA. Every page has a Markdown twin at its path plus .md.
+> Learn iyi: a story track of ten levels and seventeen chapters with runnable cells, and a Scratch tab beside every editor for running anything. Programs run on a server, in a confined sandbox, from a web page, curl or an MCP client. No account, no key, no CAPTCHA. Every page has a Markdown twin at its path plus .md.
 
 ## Learn
 

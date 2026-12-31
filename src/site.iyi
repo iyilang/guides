@@ -440,7 +440,7 @@ def write_discovery(guides : Guides, track : Any, target : String, commit : Stri
   File.write("#{target}/guides.json", "{\"compiler\":#{json_string(COMPILER)},\"commit\":#{json_string(commit)},\"parts\":[#{parts.join(",")}]}\n")
 
   llms = "# iyi guides\n\n> Guides to the iyi programming language, with runnable examples. Every page has a Markdown twin at the same address with .md, and the same page is served as Markdown to a client that asks for text/markdown.\n\n"
-  llms = llms + "## Start here\n\n- [Learn iyi](#{BASE}/index.md): the first program and recorded examples\n- [Scratch](#{BASE}/play.md): write or load a program\n- [The chapters](#{BASE}/guides.md): all sixteen chapters\n\n"
+  llms = llms + "## Start here\n\n- [Learn iyi](#{BASE}/index.md): the first program and recorded examples\n- [Scratch](#{BASE}/play.md): write or load a program\n- [The chapters](#{BASE}/guides.md): all seventeen chapters\n\n"
   guides.groups.each do |part|
     items = guides.chapters.select { |c| c.part.dir == part.dir }
     next if items.empty?

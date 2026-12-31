@@ -170,7 +170,7 @@ In notfound.iyi:3:1
 Error: can't find module 'db'. A module's path is its file's path, so this one is `db.iyi`, resolved from the directory of the file being built and then from `IYI_PATH`
 ```
 
-Packages you add with `iyi get` resolve the same way, under the short name you give them. [Dependencies with iyi get](../packages/11-dependencies.md) covers that.
+Packages you add with `iyi get` resolve the same way, under the short name you give them. [Dependencies with iyi get](../packages/12-dependencies.md) covers that.
 
 > [!NOTE]
 > Module initialization, the order in which each module's top-level code runs, is specified in `SPEC.md` III.5. The section marks rules 1, 2 and 4 as built; the rest is proposed.

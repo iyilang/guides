@@ -15,7 +15,7 @@ verified: 0.22.0
 | `iyi fmt` | Formats files in place. `--check` makes a change the exit code. |
 | `iyi vet` | Reports code that is never reached. Findings are the exit code. |
 | `iyi fix` | Applies the compiler's available did-you-mean edits, stopping if an error has no edit. |
-| `iyi test` | Runs every `*_test.iyi`. See [Writing tests](../testing/13-writing-tests.md). |
+| `iyi test` | Runs every `*_test.iyi`. See [Writing tests](../testing/14-writing-tests.md). |
 | `iyi lsp` | Serves the language to an editor over stdio. |
 | `iyi mcp` | Serves the compiler's verbs to a coding agent as MCP tools. |
 
