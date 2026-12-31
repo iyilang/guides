@@ -49,9 +49,9 @@ pub macro traced(name, value)
 end
 ```
 
-Then import it:
+Then put this beside it in `main.iyi` and run `iyi run main.iyi`:
 
-```iyi run
+```iyi fragment
 import lib/traced::{traced}
 
 traced greeting, "hi"
@@ -59,7 +59,8 @@ traced greeting, "hi"
 puts greeting
 ```
 
-```output
+```console
+$ iyi run main.iyi
 called greeting
 hi
 ```
@@ -237,9 +238,11 @@ A macro written inside a macro needs its tags kept from the outer one, or the ou
 # Including Audited installs a second hook.
 module Audited
   macro included
+    METHODS = [] of String
+
     {% verbatim do %}
       macro method_added(method)
-        {% puts "#{@type} added #{method.name}" %}
+        METHODS << {{ method.name.stringify }}
       end
     {% end %}
   end
@@ -248,19 +251,19 @@ end
 struct Account
   include Audited
 
+  def open
+  end
+
   def close
   end
 end
 
-puts "built"
+puts Account::METHODS
 ```
 
 ```output
-Account added close
-built
+["open", "close"]
 ```
-
-The first line is from the compiler: `{% puts %}` prints while the program compiles. The program itself prints only `built`.
 
 ## derive
 
